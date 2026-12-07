@@ -1,7 +1,8 @@
 import json,io,base64,sys
-from items2 import *
+from items3 import *
+ITEMS.update(ITEMS3)
 meta={m['id']:m for m in json.load(open('meta_w1.json'))}
-animated={'guindaste':6,'lampiao':4,'farol':4,'checkpoint':4,'moeda':8,'diamante':6}
+animated={'bandeira':4,'fim':6,'veleiro':4,'grama':4,'alga':6,'gaivota':2,'peixe':4,'guindaste':6,'lampiao':4,'farol':4,'checkpoint':4,'moeda':8,'diamante':6}
 out=[]
 for id_,fn in ITEMS.items():
     m=meta[id_];n=m['frames'];fw,fh=m['fw']*K,m['fh']*K
