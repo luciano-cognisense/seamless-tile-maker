@@ -101,6 +101,45 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .pal.on{border-color:var(--acc);color:var(--acc)}
 .tgrid{display:flex;gap:5px;flex-wrap:wrap}
 .inp{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.modes{display:none!important}
+#flowNav{margin:4px 0 8px}
+.fstep{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:7px 8px;cursor:pointer;color:var(--txt);margin-bottom:2px;transition:background .15s,border-color .15s}
+.fstep:hover{background:var(--panel2)}
+.fstep.on{background:#1b2a24;border-color:var(--acc)}
+.fstep .n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.fstep.on .n{background:var(--acc);border-color:var(--acc);color:#04210f}
+.fstep.done .n{border-color:var(--acc);color:var(--acc)}
+.fstep b{display:block;font-size:13px;font-weight:600}
+.fstep small{display:block;color:var(--mut);font-size:11.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:218px}
+.fstep small.ok{color:var(--acc)}.fstep small.aviso{color:var(--warn)}.fstep small.falha{color:var(--bad)}
+.ftools{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--mut);margin:6px 2px 2px;flex-wrap:wrap}
+.ftools button{background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:0;font-size:11.5px}.ftools button.on{color:var(--acc)}
+#flowSave{font-size:11px;color:var(--mut);margin:0 2px 6px;min-height:15px}
+.flowfoot{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px;background:linear-gradient(transparent,var(--panel) 28%);display:flex;gap:8px;z-index:3}
+.flowfoot .btn{flex:1}.flowfoot .btn.pri{flex:2}
+.main:not([hidden]){animation:fin .22s ease}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wcard{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;background:var(--panel2);padding:0;text-align:left;transition:transform .12s,border-color .12s}
+.wcard:hover{transform:translateY(-1px);border-color:#4a5262}
+.wcard.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.wcard i{display:block;height:46px;position:relative}
+.wcard i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:13px;background:var(--g,#765)}
+.wcard span{display:block;padding:5px 8px 6px;font-size:11.5px;line-height:1.2}
+.wcard span b{display:block;font-size:12px}
+#welcome{position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+#welcome[hidden]{display:none}
+#welcome .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;max-width:760px;width:calc(100% - 32px);max-height:92vh;overflow:auto}
+#welcome h2{margin:0 0 4px;font-size:20px}#welcome p{color:var(--mut);margin:0 0 14px}
+#welcome .wgrid{grid-template-columns:repeat(4,1fr)}
+#welcome .wcard i{height:70px}
+@media (max-width:720px){#welcome .wgrid{grid-template-columns:1fr 1fr}}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.xrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.xrow:last-child{border:0}.xrow span:first-child{color:var(--mut)}
+.xbody{padding:14px 16px}
+.xbody ol{margin:6px 0 0;padding-left:20px;color:var(--mut);font-size:13px}.xbody ol li{margin:4px 0}
+.xbody code{background:var(--panel2);padding:1px 5px;border-radius:5px;color:var(--txt)}
+.xbtns{display:grid;gap:8px}
 input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
 </style>
 </head>
@@ -109,6 +148,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <aside class="side">
   <div class="brand"><div class="logo"></div><div><h1>Seamless Tile Maker</h1><small>Tiles contínuos, sem emendas</small></div></div>
 
+  <div id="flowNav"></div>
+  <div id="sideExp" hidden><div class="sec" style="border-top:0"><h3>Pronto para exportar</h3><p class="hint">Confira o resumo ao lado e baixe o projeto completo. Você pode voltar a qualquer etapa; tudo é salvo automaticamente.</p></div></div>
   <div class="modes"><button class="on" data-mode="seam">Seamless</button><button data-mode="terr">Terreno</button><button data-mode="wld">Cenários</button><button data-mode="lvl">Level</button></div>
   <div id="sideSeam">
   <div class="sec" style="border-top:0">
@@ -212,13 +253,13 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 </div>
 <div id="sideWld" hidden>
   <div class="sec" style="border-top:0">
-    <h3>1 · Mundo</h3>
+    <h3>Mundo</h3>
     <div class="row"><select id="wWorld" style="flex:1;min-width:0"></select><select id="wSize" title="Tamanho do tile"></select></div>
     <p class="hint" id="wDesc"></p>
     <p class="hint">Cada mundo já vem com materiais e cores tirados da arte conceitual. Tudo pode ser trocado abaixo.</p>
   </div>
   <div class="sec">
-    <h3>2 · Materiais</h3>
+    <h3>Materiais</h3>
     <div class="fld"><span>Bloco A</span><select id="wMatA"></select></div>
     <div class="chk3"><label><input type="checkbox" id="wCapA">Topo</label><label><input type="checkbox" id="wFrA">Franja</label></div>
     <div class="fld"><span>Bloco B</span><select id="wMatB"></select></div>
@@ -235,11 +276,11 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <p class="hint">Bloco A = chão principal, Bloco B = rocha/parede secundária. “Topo” põe neve, musgo ou grama nas bordas de cima; “Franja” põe pingentes ou cipós nas bordas de baixo.</p>
   </div>
   <div class="sec">
-    <h3>3 · Cores</h3>
+    <h3>Cores</h3>
     <div class="colors" id="wColors"></div>
   </div>
   <div class="sec">
-    <h3>4 · Acabamento</h3>
+    <h3>Acabamento</h3>
     <div class="field"><div class="lb"><span>Cantos arredondados</span><output id="oRound">9 px</output></div><input type="range" id="wRound" min="0" max="24" value="9"></div>
     <div class="field"><div class="lb"><span>Contorno</span><output id="oOut2">2.4 px</output></div><input type="range" id="wOut" min="0" max="40" value="24"></div>
     <div class="field"><div class="lb"><span>Espessura do topo</span><output id="oCapT">15 px</output></div><input type="range" id="wCapT" min="6" max="30" value="15"></div>
@@ -249,7 +290,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div class="row" style="margin-top:6px"><button class="btn sm" id="wSeed">Sortear variações</button><button class="btn sm" id="wReset">Restaurar mundo</button></div>
   </div>
   <div class="sec">
-    <h3>5 · Texturas e estilo</h3>
+    <h3>Textura própria</h3>
     <div class="fld"><span>Importar para</span><select id="wImpSlot"><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option></select></div>
     <div class="fld"><span>Emenda</span><select id="wImpMethod"><option value="mistura">Mistura suave</option><option value="espelho">Espelhar (garantida)</option><option value="nenhum">Já é seamless</option></select></div>
     <div class="fld"><span>Força</span><input type="range" id="wImpAmt" min="15" max="100" value="55"></div>
@@ -257,7 +298,10 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <label class="chk"><input type="checkbox" id="wImpQ">Usar as cores da paleta do bloco</label>
     <div class="row" style="margin-top:6px"><label class="btn sm" style="flex:1;text-align:center;cursor:pointer">Importar textura…<input type="file" id="wImpFile" accept="image/*" hidden></label><button class="btn sm" id="wImpClear">Remover</button></div>
     <p class="hint" id="wImpInfo"></p>
-    <div class="fld" style="margin-top:10px"><span>Aplicar estilo a</span><select id="wRefTarget"><option value="tudo">Tudo (A, B, plat., céu)</option><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option><option value="ceu">Só o céu</option></select></div>
+  </div>
+  <div class="sec">
+    <h3>Estilo a partir de imagem</h3>
+    <div class="fld"><span>Aplicar estilo a</span><select id="wRefTarget"><option value="tudo">Tudo (A, B, plat., céu)</option><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option><option value="ceu">Só o céu</option></select></div>
     <div class="row"><label class="btn sm" style="flex:1;text-align:center;cursor:pointer">Imagem de referência…<input type="file" id="wRefFile" accept="image/*" hidden></label><button class="btn sm" id="wRefApply">Aplicar</button></div>
     <div id="wRefPrev"></div>
     <p class="hint">A referência (arte conceitual, screenshot) é analisada em cores: o software extrai uma paleta de 5 tons por bloco, as cores do céu e um destaque.</p>
@@ -268,7 +312,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div id="wChk" style="margin-top:8px"></div>
   </div>
   <div class="sec">
-    <h3>6 · Exportar</h3>
+    <h3>Exportar (kit)</h3>
     <button class="btn pri" id="wZip" style="width:100%;margin-bottom:8px">Baixar kit deste mundo (.zip)</button>
     <button class="btn" id="wZipAll" style="width:100%;margin-bottom:8px">Baixar os 8 mundos (.zip)</button>
     <div class="row"><button class="btn sm" id="wAtlas" style="flex:1">Atlas PNG</button><button class="btn sm" id="wScenePng" style="flex:1">Cena PNG</button></div>
@@ -312,6 +356,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <p class="hint">O projeto é salvo sozinho neste navegador. “Salvar projeto” gera um arquivo com o mundo e todas as fases.</p>
   </div>
 </div>
+<div class="flowfoot" id="flowFoot"></div>
 </aside>
 
 <main class="main" id="mainSeam">
@@ -390,8 +435,27 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div class="lwrap"><canvas id="lCanvas"></canvas></div>
   </section>
 </main>
+<main class="main" id="mainExp" hidden>
+  <section class="card"><header><h2>Exportar projeto</h2><span class="grow"></span></header>
+   <div class="xbody"><div class="xgrid">
+    <div><h3 style="margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Resumo</h3><div id="xSummary"></div></div>
+    <div><h3 style="margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Baixar</h3><div class="xbtns">
+      <button class="btn pri" id="xAll">Projeto completo (.zip): tiles, fases e fundo</button>
+      <button class="btn" id="xKit">Só o tileset deste mundo (.zip)</button>
+      <button class="btn" id="xAllWorlds">Os 8 mundos (.zip)</button>
+      <div class="row"><button class="btn sm" id="xAtlas" style="flex:1">Atlas PNG</button><button class="btn sm" id="xScene" style="flex:1">Cena PNG</button><button class="btn sm" id="xLvPng" style="flex:1">Fase PNG</button></div>
+      <div class="row"><button class="btn sm" id="xSave" style="flex:1">Salvar projeto (.json)</button><button class="btn sm" id="xLoad" style="flex:1">Abrir projeto…</button></div>
+      <button class="btn sm" id="xBack">← Voltar e ajustar a fase</button></div></div>
+   </div></div></section>
+  <section class="card"><header><h2>Como usar no Godot 4.3+</h2></header><div class="xbody"><ol>
+    <li>Extraia o .zip dentro da pasta do projeto (ele cria uma pasta com o nome do mundo).</li>
+    <li>O <code>tileset.tres</code> já traz colisão, terreno autotile e a animação da água.</li>
+    <li>Abra <code>fases/&lt;nome&gt;.tscn</code> e rode: as camadas, os marcadores e o fundo com parallax são criados por script.</li>
+    <li>Procure os marcadores pelos grupos <code>marcador_&lt;tipo&gt;</code>.</li></ol></div></section>
+</main>
 </div>
 
+<div id="welcome" hidden><div class="box"><h2>Vamos criar o cenário do seu jogo</h2><p>Escolha um mundo para começar. Você ajusta cores e materiais, confere as emendas, desenha a fase e baixa tudo pronto para o Godot, em quatro etapas.</p><div class="wgrid" id="welcomeGrid"></div><div style="text-align:right;margin-top:16px"><button class="btn pri" id="welcomeGo">Começar com este mundo →</button></div></div></div>
 <div class="busy" id="busy"><i></i>Processando…</div>
 <div class="drop" id="drop">Solte a imagem aqui</div>
 <div class="toast" id="toast"></div>
@@ -1777,7 +1841,7 @@ function swatchRow(st){const d=document.createElement('div');d.style.cssText='di
 
 function initExtra(){
  const slotLbl={A:'Bloco A',B:'Bloco B',P:'Plataforma'};
- const upd=()=>{const l=$('#wImpInfo'),a=Object.keys(IMP).map(k=>slotLbl[k]);l.textContent=a.length?'Importadas: '+a.join(', '):'Nenhuma textura importada.'};
+ const upd=window.__wldUpd=()=>{const l=$('#wImpInfo'),a=Object.keys(IMP).map(k=>slotLbl[k]);l.textContent=a.length?'Importadas: '+a.join(', '):'Nenhuma textura importada.'};
  $('#wImpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const im=await loadImg(f),slot=$('#wImpSlot').value,method=$('#wImpMethod').value;
    let sq=srcToSquare(im,512);
@@ -1795,7 +1859,7 @@ function initExtra(){
  $('#wRefApply').onclick=()=>{if(refImg)applyStyle(extractStyle(refImg,$('#wRefTarget').value))};
  $('#wRefApply').disabled=true;
  loadImports().then(()=>{upd();if(Object.keys(IMP).length)run()});upd();
- window.__wld.IMP=IMP;window.__wld.checkSeams=checkSeams;window.__wld.renderCheck=renderCheck;window.__wld.extractStyle=extractStyle;window.__wld.applyStyle=applyStyle;window.__wld.seamBlend=seamBlend;window.__wld.srcToSquare=srcToSquare;window.__wld.seamMirror=seamMirror}
+ window.__wld.useTexture=(cv,slot)=>{IMP[slot]={src:srcToSquare(cv,512),rep:1,quant:false};CFG[slot].mat='import';saveImports();upd();syncUI();run()};window.__wld.IMP=IMP;window.__wld.checkSeams=checkSeams;window.__wld.renderCheck=renderCheck;window.__wld.extractStyle=extractStyle;window.__wld.applyStyle=applyStyle;window.__wld.seamBlend=seamBlend;window.__wld.srcToSquare=srcToSquare;window.__wld.seamMirror=seamMirror}
 
 initExtra();
 })();
@@ -2062,7 +2126,7 @@ const enc=lv=>({nome:lv.nome,cols:lv.cols,rows:lv.rows,camadas:Object.fromEntrie
 function dec(o){const lv={nome:o.nome||'Fase',cols:o.cols,rows:o.rows,L:{},mk:(o.marcadores||[]).map(m=>({c:m.c,r:m.r,t:m.tipo}))};
  for(const l of LAYERS){const a=new Uint8Array(o.cols*o.rows);(o.camadas[l]||[]).forEach((row,r)=>{for(let c=0;c<o.cols;c++){const ch=row[c];if(ch&&ch!=='.')a[r*o.cols+c]=ch.charCodeAt(0)}});lv.L[l]=a}return lv}
 const projJson=()=>({versao:1,programa:'Seamless Tile Maker',config:W().CFG,atual:PROJ.cur,fases:PROJ.levels.map(enc)});
-let saveT=0;function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('stm-proj-v1',JSON.stringify(projJson()))}catch(e){}},900)}
+let saveT=0;function scheduleSave(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('stm-proj-v1',JSON.stringify(projJson()));window.dispatchEvent(new Event('proj-saved'))}catch(e){}},900)}
 function loadProject(o){
  if(!o||!o.fases||!o.fases.length)throw new Error('Arquivo de projeto inválido');
  PROJ.levels=o.fases.map(dec);PROJ.cur=clamp(o.atual|0,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();
@@ -2140,7 +2204,121 @@ function start(){
  if(W().TS){go();return}
  window.addEventListener('kit-updated',function f(){window.removeEventListener('kit-updated',f);go()});W().start()}
 initUI();
-window.__lvl={doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
+window.__lvl={exportZip,save:scheduleSave,doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
+})();
+
+</script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const W=()=>window.__wld,L=()=>window.__lvl;
+const STEPS=[
+ {id:'estilo',n:1,nome:'Estilo',mode:'wld',next:'tiles'},
+ {id:'tiles',n:2,nome:'Tiles',mode:'wld',next:'fase'},
+ {id:'fase',n:3,nome:'Fase',mode:'lvl',next:'exportar'},
+ {id:'exportar',n:4,nome:'Exportar',mode:'wld'}];
+const TOOLS={seam:'Seamless de imagem',terr:'Gerador de terreno'};
+const SECT={estilo:['Mundo','Estilo a partir de imagem','Cores'],tiles:['Materiais','Acabamento','Textura própria','Verificar emendas']};
+const store={get(){try{return JSON.parse(localStorage.getItem('stm-flow-v1'))||{}}catch(e){return{}}},set(o){try{localStorage.setItem('stm-flow-v1',JSON.stringify({...store.get(),...o}))}catch(e){}}};
+let cur='estilo',seamRes=null;
+
+/* ---------- navegação ---------- */
+const nav=$('#flowNav');
+nav.innerHTML=STEPS.map(s=>`<button class="fstep" data-s="${s.id}"><span class="n">${s.n}</span><span><b>${s.nome}</b><small id="fs_${s.id}"></small></span></button>`).join('')+
+ `<div class="ftools">Ferramentas avulsas: <button data-t="seam">Seamless</button> · <button data-t="terr">Terreno</button></div><div id="flowSave"></div>`;
+nav.querySelectorAll('.fstep').forEach(b=>b.onclick=()=>go(b.dataset.s));
+nav.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>tool(b.dataset.t));
+const modeBtn=m=>document.querySelector(`.modes [data-mode=${m}]`).click();
+function setSections(step){
+ const h3=$$('#sideWld .sec');const want=SECT[step]||[];
+ const byName={};h3.forEach(s=>byName[s.querySelector('h3').textContent.trim()]=s);
+ h3.forEach(s=>{const n=s.querySelector('h3').textContent.trim();s.hidden=!want.includes(n)});
+ want.forEach(n=>{if(byName[n])byName[n].parentNode.appendChild(byName[n])});   // ordem do passo
+ const first=byName[want[0]];if(first)first.style.borderTop='0'}
+function go(step){
+ const S=STEPS.find(s=>s.id===step);if(!S)return;cur=step;store.set({step});markVisited();
+ modeBtn(S.mode);
+ $('#mainExp').hidden=step!=='exportar';$('#sideExp').hidden=true;
+ if(step==='exportar'){$('#mainWld').hidden=true;$('#sideWld').hidden=true;$('#sideExp').hidden=false;fillExport()}
+ else if(S.mode==='wld')setSections(step);
+ $$('.fstep').forEach(b=>b.classList.toggle('on',b.dataset.s===step));
+ nav.querySelectorAll('[data-t]').forEach(b=>b.classList.remove('on'));
+ if(step==='fase'&&L())L().start&&L().start();
+ foot();$('.side').scrollTop=0;status();window.scrollTo(0,0)}
+function tool(t){cur='tool:'+t;modeBtn(t);$('#mainExp').hidden=true;$('#sideExp').hidden=true;
+ $$('.fstep').forEach(b=>b.classList.remove('on'));nav.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));foot()}
+function foot(){
+ const f=$('#flowFoot'),S=STEPS.find(s=>s.id===cur),i=STEPS.indexOf(S);f.innerHTML='';
+ const btn=(t,cls,fn)=>{const b=document.createElement('button');b.className='btn '+cls;b.textContent=t;b.onclick=fn;f.appendChild(b)};
+ if(!S){btn('← Voltar ao projeto','','',);f.lastChild.onclick=()=>go(store.get().step||'estilo');return}
+ if(i>0)btn('← '+STEPS[i-1].nome,'',()=>go(STEPS[i-1].id));
+ if(S.next)btn('Continuar: '+STEPS[i+1].nome+' →','pri',()=>go(S.next))}
+
+/* ---------- status ao vivo ---------- */
+let seamT=0;
+function status(){
+ const w=W(),c=w&&w.CFG,l=L();
+ if(c)$('#fs_estilo').textContent=`${(c.nome||'').replace(/^Mundo \d+ · /,'')}`;
+ const el=$('#fs_tiles');
+ if(seamRes){const f=seamRes.filter(x=>x.g==='falha').length,a=seamRes.filter(x=>x.g==='aviso').length;el.className=f?'falha':a?'aviso':'ok';el.textContent=f?`✖ ${f} emenda(s) visível(is)`:a?`⚠ ${a} aviso(s) de emenda`:'✔ tudo contínuo'}
+ else{el.className='';el.textContent=w&&w.TS?'verificando…':'—'}
+ if(l&&l.cur&&l.PROJ){try{const lv=l.cur();$('#fs_fase').textContent=`${lv.nome} · ${lv.cols}×${lv.rows} · ${l.PROJ.levels.length} fase(s)`}catch(e){}}
+ $('#fs_exportar').textContent='kit, fases e fundo em um .zip';
+ const vis=store.get().visited||{};STEPS.forEach(s=>$(`.fstep[data-s=${s.id}]`).classList.toggle('done',!!vis[s.id]&&cur!==s.id))}
+function markVisited(){const v=store.get().visited||{};if(!v[cur]&&STEPS.find(s=>s.id===cur)){v[cur]=1;store.set({visited:v})}}
+window.addEventListener('kit-updated',()=>{clearTimeout(seamT);seamT=setTimeout(()=>{try{seamRes=W().checkSeams(W().TS)}catch(e){seamRes=null}status();if(cur==='exportar')fillExport();if(L()&&L().save)L().save()},500);status()});
+window.addEventListener('proj-saved',()=>{const t=new Date();$('#flowSave').textContent='✓ Projeto salvo automaticamente às '+t.toTimeString().slice(0,5);status()});
+
+/* ---------- galeria de mundos ---------- */
+function worldCards(into,after){
+ const w=W();into.innerHTML='';
+ for(const k in w.WORLDS){const d=w.WORLDS[k],b=document.createElement('button');b.className='wcard'+(w.CFG.world===k?' on':'');b.dataset.w=k;
+  b.innerHTML=`<i style="background:linear-gradient(${d.bg[0]},${d.bg[1]});--g:${d.A.pal.m}"></i><span><b>${d.nome.replace(/^Mundo (\d+) · /,'$1 · ')}</b></span>`;b.title=d.desc||'';
+  b.onclick=()=>{const sel=$('#wWorld');sel.value=k;sel.dispatchEvent(new Event('change'));$$('.wcard').forEach(x=>x.classList.toggle('on',x.dataset.w===k));if(after)after(k)};into.appendChild(b)}}
+function setupWorldSection(){
+ const sec=$$('#sideWld .sec').find(s=>s.querySelector('h3').textContent.trim()==='Mundo');
+ const grid=document.createElement('div');grid.className='wgrid';grid.id='wGallery';grid.style.marginBottom='8px';
+ sec.querySelector('h3').after(grid);worldCards(grid);
+ const row=$('#wWorld').parentNode;$('#wWorld').style.display='none';
+ const lab=document.createElement('span');lab.className='dim';lab.style.cssText='font-size:12px;color:var(--mut);white-space:nowrap';lab.textContent='Tamanho do tile';row.prepend(lab)}
+function welcome(){
+ const m=$('#welcome');m.hidden=false;const g=$('#welcomeGrid');worldCards(g,()=>{});
+ $('#welcomeGo').onclick=()=>{m.hidden=true;store.set({seen:1});go('estilo')}}
+
+/* ---------- exportar ---------- */
+function fillExport(){
+ const w=W(),c=w.CFG,l=L(),box=$('#xSummary');if(!w.TS)return;
+ const lv=l.PROJ.levels,fa=seamRes?(seamRes.some(x=>x.g==='falha')?'<b style="color:var(--bad)">emendas visíveis</b>':seamRes.some(x=>x.g==='aviso')?'<b style="color:var(--warn)">com avisos</b>':'<b style="color:var(--acc)">tudo contínuo</b>'):'—';
+ const imp=Object.keys(w.IMP||{}).length;
+ const rows=[['Mundo',c.nome],['Tamanho do tile',c.T+' px'+(c.depth?` · 2.5D (${c.depth}px)`:'')],['Tiles no atlas',w.TS.tiles.length],['Emendas',fa],['Texturas importadas',imp||'nenhuma'],
+  ['Fases',lv.map(x=>`${x.nome} (${x.cols}×${x.rows})`).join(', ')],['Fundo parallax',(c.par&&c.par.on)?'ligado':'desligado']];
+ box.innerHTML=rows.map(r=>`<div class="xrow"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}
+const proxy=(id,sel)=>{$(id).onclick=()=>$(sel).click()};
+function setupExport(){
+ $('#xAll').onclick=()=>L().exportZip();
+ proxy('#xKit','#wZip');proxy('#xAtlas','#wAtlas');proxy('#xScene','#wScenePng');proxy('#xAllWorlds','#wZipAll');proxy('#xLvPng','#lPng');proxy('#xSave','#lSave');
+ $('#xLoad').onclick=()=>$('#lLoad').click();
+ $('#xBack').onclick=()=>go('fase')}
+
+/* ---------- ponte: Seamless → kit ---------- */
+function setupBridge(){
+ const side=$('#sideSeam');if(!side)return;
+ const d=document.createElement('div');d.className='sec';
+ d.innerHTML=`<h3>Usar no kit de cenários</h3><div class="row"><select id="brSlot" style="flex:1"><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option></select><button class="btn pri" id="brGo">Enviar →</button></div><p class="hint">Manda o tile seamless gerado aqui direto para um material do kit e abre a etapa Tiles com a checagem de emendas.</p>`;
+ (side.querySelectorAll('.sec')[0]||side).after(d);
+ $('#brGo').onclick=()=>{const t=window.__stm&&window.__stm.tile;if(!t||!t.width){alert('Gere um tile seamless primeiro.');return}
+  W().useTexture(t,$('#brSlot').value);go('tiles');setTimeout(()=>W().renderCheck&&W().renderCheck(),900)}}
+
+/* ---------- atalhos ---------- */
+addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey)return;const n=+e.key;if(n>=1&&n<=4){e.preventDefault();go(STEPS[n-1].id)}});
+
+/* ---------- início ---------- */
+W().start();
+setupWorldSection();setupExport();setupBridge();
+const st=store.get();
+if(!st.seen)welcome();
+go(st.step&&STEPS.some(s=>s.id===st.step)?st.step:'estilo');
+status();
 })();
 
 </script>

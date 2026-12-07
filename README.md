@@ -18,3 +18,6 @@ No modo Cenários, a seção "Texturas e estilo" permite:
 - **Importar textura** para o Bloco A, B ou Plataforma, com emenda por mistura suave, espelhamento (emenda garantida) ou "já é seamless", repetições por tile e opção de usar as cores da paleta do bloco.
 - **Imagem de referência**: extrai paleta de 5 tons por bloco, cores do céu e um destaque a partir de uma arte ou screenshot.
 - **Verificar emendas**: mede a continuidade do preenchimento, das variações, das bordas do autotile e das peças de plataforma, e mostra uma prévia 3×3.
+
+## Fluxo guiado
+O app agora segue quatro etapas na barra lateral: **1 Estilo** (galeria de mundos, cores, estilo a partir de imagem), **2 Tiles** (materiais, acabamento, textura própria, verificação de emendas), **3 Fase** (editor de level com parallax) e **4 Exportar** (um único .zip com tiles, fases e fundo). Atalhos: Alt+1 a Alt+4. O status de emendas e o salvamento automático aparecem ao vivo, e o Seamless e o Gerador de terreno continuam como ferramentas avulsas (o Seamless envia o tile direto para o kit).
