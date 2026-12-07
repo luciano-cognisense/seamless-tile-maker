@@ -249,7 +249,26 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div class="row" style="margin-top:6px"><button class="btn sm" id="wSeed">Sortear variações</button><button class="btn sm" id="wReset">Restaurar mundo</button></div>
   </div>
   <div class="sec">
-    <h3>5 · Exportar</h3>
+    <h3>5 · Texturas e estilo</h3>
+    <div class="fld"><span>Importar para</span><select id="wImpSlot"><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option></select></div>
+    <div class="fld"><span>Emenda</span><select id="wImpMethod"><option value="mistura">Mistura suave</option><option value="espelho">Espelhar (garantida)</option><option value="nenhum">Já é seamless</option></select></div>
+    <div class="fld"><span>Força</span><input type="range" id="wImpAmt" min="15" max="100" value="55"></div>
+    <div class="fld"><span>Repetições</span><select id="wImpRep"><option value="1">1× por tile</option><option value="2">2× por tile</option><option value="3">3× por tile</option><option value="4">4× por tile</option></select></div>
+    <label class="chk"><input type="checkbox" id="wImpQ">Usar as cores da paleta do bloco</label>
+    <div class="row" style="margin-top:6px"><label class="btn sm" style="flex:1;text-align:center;cursor:pointer">Importar textura…<input type="file" id="wImpFile" accept="image/*" hidden></label><button class="btn sm" id="wImpClear">Remover</button></div>
+    <p class="hint" id="wImpInfo"></p>
+    <div class="fld" style="margin-top:10px"><span>Aplicar estilo a</span><select id="wRefTarget"><option value="tudo">Tudo (A, B, plat., céu)</option><option value="A">Bloco A</option><option value="B">Bloco B</option><option value="P">Plataforma</option><option value="ceu">Só o céu</option></select></div>
+    <div class="row"><label class="btn sm" style="flex:1;text-align:center;cursor:pointer">Imagem de referência…<input type="file" id="wRefFile" accept="image/*" hidden></label><button class="btn sm" id="wRefApply">Aplicar</button></div>
+    <div id="wRefPrev"></div>
+    <p class="hint">A referência (arte conceitual, screenshot) é analisada em cores: o software extrai uma paleta de 5 tons por bloco, as cores do céu e um destaque.</p>
+  </div>
+  <div class="sec">
+    <h3>Verificar emendas</h3>
+    <button class="btn sm" id="wChkBtn" style="width:100%">Verificar agora</button>
+    <div id="wChk" style="margin-top:8px"></div>
+  </div>
+  <div class="sec">
+    <h3>6 · Exportar</h3>
     <button class="btn pri" id="wZip" style="width:100%;margin-bottom:8px">Baixar kit deste mundo (.zip)</button>
     <button class="btn" id="wZipAll" style="width:100%;margin-bottom:8px">Baixar os 8 mundos (.zip)</button>
     <div class="row"><button class="btn sm" id="wAtlas" style="flex:1">Atlas PNG</button><button class="btn sm" id="wScenePng" style="flex:1">Cena PNG</button></div>
@@ -1086,7 +1105,7 @@ const WORLDS={
   cap:{kind:'areia',main:'#5a4a48',lo:'#3a2f30',out:'#140f10'},fr:{kind:'cipos',c:'#3f6a2c',out:'#1d3a17'},
   liq:{kind:'lava',c1:'#ffb02a',c2:'#ee5a14',c3:'#8c1c0c',foam:'#fff0a0'},acc:'#4fc3ff',crate:'hazard',climb:'corrente',extra:'nenhum',glyphs:false}
 };
-const MATS={tabua:'Madeira (tábuas)',rocha:'Rocha natural',tijolo:'Pedra talhada',metal:'Metal (placas)',gelo:'Gelo'};
+const MATS={tabua:'Madeira (tábuas)',rocha:'Rocha natural',tijolo:'Pedra talhada',metal:'Metal (placas)',gelo:'Gelo',import:'Textura importada'};
 const CAPS={neve:'Neve',musgo:'Musgo',grama:'Grama',areia:'Areia/poeira'};
 const FRS={pingentes:'Pingentes de gelo',cipos:'Cipós'};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1200,6 +1219,7 @@ function texFor(mat,C,P,seed,o={}){
  if(mat==='tijolo')return texTijolo(C,P,seed,o);
  if(mat==='metal')return texMetal(C,P,seed,o);
  if(mat==='gelo')return texGelo(C,P,seed);
+ if(mat==='import')return importTex(C,o.slot||'A',P);
  return texRocha(C,P,seed)}
 
 /* ---------------------------------------------------------------------
@@ -1368,7 +1388,7 @@ const MASKS=[...new Set(Array.from({length:256},(_,m)=>canon(m)))].sort((a,b)=>a
    --------------------------------------------------------------------- */
 function buildKit(cfg){
  const T=cfg.T,SS=T>128?2:(T>=96?3:4),N=T*SS,s=T/96,C={T,SS,N,s,ow:cfg.ow/10,depth:(cfg.depth||0)*s,side:!!cfg.side},seed=cfg.seed,rr=cfg.round*s,th=Math.round((.3125*T+C.depth*.8)*2)/2;
- const mkSet=(key,sd)=>{const S=cfg[key],P=D5(S.pal);return{key,mat:S.mat,P,tex:texFor(S.mat,C,P,seed*100+sd),capOn:S.cap,frOn:S.fr}};
+ const mkSet=(key,sd)=>{const S=cfg[key],P=D5(S.pal);return{key,mat:S.mat,P,tex:texFor(S.mat,C,P,seed*100+sd,{slot:key}),capOn:S.cap,frOn:S.fr}};
  const A=mkSet('A',1),B=mkSet('B',2);
  const capT=Math.max(cfg.capT*s,C.depth?C.depth+4*s:0),cap=(on,k=1)=>on?mkCap(C,cfg.cap,capT*k,seed):null,fh=.22*T,fringe=on=>on?mkFringe(C,cfg.fr,fh,seed):null;
  const tiles=[],groups=[];const T2=T/2,FULL=[[-T2,-T2],[T2,-T2],[T2,T2],[-T2,T2]];
@@ -1388,8 +1408,8 @@ function buildKit(cfg){
   S.g=g;groups.push(g)}
  /* ---- plataformas e pilares ---- */
  const PP=D5(cfg.P.pal),PM=cfg.P.mat,pcap=cap(cfg.P.cap,.7),pfr=fringe(cfg.P.fr);
- const platTex=(joint)=>PM==='metal'?texPlatMetal(C,PP,seed*100+3,th,'#f3c21a'):texFor(PM,C,PP,seed*100+3,{ph:th,rows:1,bh:th,joint});
- const postBase=PM==='tabua'?transpose(texTabua(C,PP,seed*100+4,{ph:T/4}),N):(PM==='metal'?texMetal(C,PP,seed*100+4):texFor(PM,C,PP,seed*100+4));
+ const platTex=(joint)=>PM==='metal'?texPlatMetal(C,PP,seed*100+3,th,'#f3c21a'):texFor(PM,C,PP,seed*100+3,{ph:th,rows:1,bh:th,joint,slot:'P'});
+ const postBase=PM==='tabua'?transpose(texTabua(C,PP,seed*100+4,{ph:T/4}),N):(PM==='metal'?texMetal(C,PP,seed*100+4):texFor(PM,C,PP,seed*100+4,{slot:'P'}));
  const platPoly=[[-T2,-T2],[T2,-T2],[T2,-T2+th],[-T2,-T2+th]],gp=[];
  const texJ=[platTex(T*.31),platTex(T*.62)];
  for(const [nm,kind,tj] of[['single','single',0],['l','L',0],['m_a','M',0],['m_b','M',1],['r','R',1]])
@@ -1641,6 +1661,143 @@ function initUI(){
  syncUI();
  window.__wld={CFG,WORLDS,run,get TS(){return TS},get DEMO(){return DEMO},buildKit,composeDemo,sceneCanvas,loadWorld,syncUI,godot,worldFiles,MASKS,start:()=>{if(!TS)run()}}}
 initUI();
+/* =====================================================================
+   Texturas importadas, checagem de emendas e extração de estilo
+   ===================================================================== */
+const IMP={};   // slot -> {src:canvas 512 sem emenda, rep, quant}
+const lumOf=c=>.299*c[0]+.587*c[1]+.114*c[2];
+function srcToSquare(img,S=512){const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d',{willReadFrequently:true});const w=img.width,h=img.height,m=Math.min(w,h);g.imageSmoothingQuality='high';g.drawImage(img,(w-m)/2,(h-m)/2,m,m,0,0,S,S);return cv}
+/* mistura: troca para a versão deslocada por meia imagem perto das bordas */
+function seamBlend(cv,amount=.5){
+ const S=cv.width,g=cv.getContext('2d',{willReadFrequently:true}),a=g.getImageData(0,0,S,S),o=g.createImageData(S,S),h=S/2,
+  wf=t=>{const u=clamp(t/Math.max(.02,amount),0,1);return u*u*(3-2*u)};   // 0 nas bordas, 1 depois da faixa
+ for(let y=0;y<S;y++){const wy=wf(Math.min(y,S-1-y)/S*2);
+  for(let x=0;x<S;x++){const wx=wf(Math.min(x,S-1-x)/S*2),w=wx*wy,i=(y*S+x)*4,j=(((y+h)%S)*S+((x+h)%S))*4;
+   for(let k=0;k<3;k++)o.data[i+k]=a.data[i+k]*w+a.data[j+k]*(1-w);o.data[i+3]=255}}
+ const r=document.createElement('canvas');r.width=r.height=S;r.getContext('2d').putImageData(o,0,0);return r}
+function seamMirror(cv){const S=cv.width,r=document.createElement('canvas');r.width=r.height=S;const g=r.getContext('2d'),h=S/2;
+ for(const [sx,sy] of[[0,0],[1,0],[0,1],[1,1]]){g.save();g.translate(sx*h,sy*h);g.scale(sx?-1:1,sy?-1:1);g.drawImage(cv,0,0,S,S,sx?-h:0,sy?-h:0,h,h);g.restore()}return r}
+function importTex(C,slot,P){
+ const I=IMP[slot];if(!I)return texRocha(C,P,1);
+ const N=C.N,rep=I.rep||1,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ const q=N/rep;for(let j=0;j<rep;j++)for(let i=0;i<rep;i++)g.drawImage(I.src,Math.round(i*q),Math.round(j*q),Math.ceil(q),Math.ceil(q));
+ const d=g.getImageData(0,0,N,N).data,out=new Float32Array(N*N*3);
+ if(I.quant){const L=new Float32Array(N*N);for(let i=0;i<N*N;i++)L[i]=lumOf([d[i*4],d[i*4+1],d[i*4+2]]);
+  const s=[...L].filter((_,i)=>i%7===0).sort((a,b)=>a-b),lo=s[Math.floor(s.length*.03)],hi=s[Math.floor(s.length*.97)];
+  for(let i=0;i<N*N;i++){const c=tone(P,clamp((L[i]-lo)/Math.max(1,hi-lo),0,1));out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}}
+ else for(let i=0;i<N*N;i++){out[i*3]=d[i*4];out[i*3+1]=d[i*4+1];out[i*3+2]=d[i*4+2]}
+ return out}
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);URL.revokeObjectURL(u)};im.onerror=()=>rej(new Error('Não foi possível abrir a imagem'));im.src=u})}
+function saveImports(){try{const o={};for(const k in IMP)o[k]={url:IMP[k].src.toDataURL('image/png'),rep:IMP[k].rep,quant:IMP[k].quant};localStorage.setItem('stm-imp-v1',JSON.stringify(o))}catch(e){}}
+function loadImports(){try{const o=JSON.parse(localStorage.getItem('stm-imp-v1')||'{}');return Promise.all(Object.keys(o).map(k=>new Promise(r=>{const im=new Image();im.onload=()=>{IMP[k]={src:srcToSquare(im),rep:o[k].rep,quant:o[k].quant};r()};im.onerror=r;im.src=o[k].url})))}catch(e){return Promise.resolve()}}
+
+/* ---------- checagem de emendas ---------- */
+function stripDiff(a,ea,b,eb,T,lo,hi){ // a,b: ImageData; ea/eb: 0=esq,1=dir,2=topo,3=base
+ const px=(d,e,k)=>{const x=e===0?0:e===1?T-1:k,y=e===2?0:e===3?T-1:k,i=(y*T+x)*4;return[d.data[i],d.data[i+1],d.data[i+2],d.data[i+3]]};
+ let s=0,n=0;for(let k=lo;k<hi;k++){const p=px(a,ea,k),q=px(b,eb,k);s+=(Math.abs(p[0]-q[0])+Math.abs(p[1]-q[1])+Math.abs(p[2]-q[2]))/3+Math.abs(p[3]-q[3])*.3;n++}return s/n}
+const BASEC=new WeakMap();
+function baseline(a,T,lo,hi){ // percentil 95 das diferenças entre linhas/colunas vizinhas dentro do tile (o que é "normal" nessa textura)
+ if(BASEC.has(a))return BASEC.get(a);const h=new Uint32Array(256);let n=0;
+ for(let x=1;x<T-2;x++)for(let k=lo;k<hi;k++){const i=(k*T+x)*4,j=i+4,i2=(x*T+k)*4,j2=i2+T*4;
+  for(const [p,q] of[[i,j],[i2,j2]]){h[Math.min(255,Math.round((Math.abs(a.data[p]-a.data[q])+Math.abs(a.data[p+1]-a.data[q+1])+Math.abs(a.data[p+2]-a.data[q+2]))/3))]++;n++}}
+ let acc=0,v=0;for(;v<256;v++){acc+=h[v];if(acc>=n*.95)break}BASEC.set(a,v);return v}
+const grade=r=>r<=1.25?'ok':r<=2?'aviso':'falha';
+function checkSeams(K){
+ const T=K.T,lo=Math.round(T*.22),hi=Math.round(T*.78),res=[],imgOf=n=>K.by[n]&&K.by[n].img;
+ const pairScore=(A,ea,B,eb)=>stripDiff(A,ea,B,eb,T,lo,hi)/Math.max(4,baseline(A,T,lo,hi),baseline(B,T,lo,hi));
+ for(const set of['a','b']){
+  const fills=K.tiles.filter(t=>t.set===set&&t.mask===255),what=set==='a'?'Bloco A':'Bloco B';
+  if(!fills.length)continue;
+  let worst=0,why='';
+  for(const t of fills){const hz=pairScore(t.img,1,t.img,0),vt=pairScore(t.img,3,t.img,2);if(hz>worst){worst=hz;why=`${t.name} (horizontal)`}if(vt>worst){worst=vt;why=`${t.name} (vertical)`}}
+  res.push({grupo:what,item:'Preenchimento repete sozinho',r:worst,nota:why,tiles:[fills[0].name]});
+  worst=0;why='';
+  for(const A of fills)for(const B of fills){const h=pairScore(A.img,1,B.img,0),v=pairScore(A.img,3,B.img,2);if(h>worst){worst=h;why=`${A.name} → ${B.name}`}if(v>worst){worst=v;why=`${A.name} ↓ ${B.name}`}}
+  res.push({grupo:what,item:'Variações lado a lado',r:worst,nota:why,tiles:fills.map(t=>t.name)});
+  // autotile: todo tile com lado sólido deve casar com o oposto
+  const au=K.tiles.filter(t=>t.set===set&&t.mask!=null);
+  const dirs=[[4,1,0,64],[16,3,2,1]];let w2=0,y2='';
+  for(const [bit,ea,eb,obit] of[[4,1,0,64],[16,3,2,1]])for(const A of au)if(A.mask&bit)for(const B of au)if(B.mask&obit){const r=pairScore(A.img,ea,B.img,eb);if(r>w2){w2=r;y2=`${A.name} ${ea===1?'→':'↓'} ${B.name}`}}
+  res.push({grupo:what,item:'Bordas internas do autotile',r:w2,nota:y2,tiles:au.filter(t=>t.mask===255).map(t=>t.name)});
+ }
+ const pm=['plat_l','plat_m_a','plat_m_b','plat_r'].filter(n=>imgOf(n));
+ if(pm.length>=3){let w=0,y='';const seq=[['plat_l','plat_m_a'],['plat_m_a','plat_m_b'],['plat_m_b','plat_m_a'],['plat_m_b','plat_r'],['plat_m_a','plat_r'],['plat_l','plat_m_b']];
+  for(const [a,b] of seq)if(imgOf(a)&&imgOf(b)){const r=pairScore(imgOf(a),1,imgOf(b),0);if(r>w){w=r;y=`${a} → ${b}`}}
+  res.push({grupo:'Plataforma',item:'Peças lado a lado',r:w,nota:y,tiles:pm})}
+ return res.map(x=>({...x,g:grade(x.r)}))}
+function seamPreview(K,names,cols,rows){const T=K.T,cv=document.createElement('canvas'),z=Math.min(1,96/T*1);cv.width=T*cols;cv.height=T*rows;const g=cv.getContext('2d');
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){const t=K.by[names[(x+y*2)%names.length]];g.drawImage(t.canvas,x*T,y*T)}
+ cv.style.cssText=`width:${cv.width*z*.75}px;height:auto;image-rendering:pixelated;border:1px solid var(--bd,#333);border-radius:4px;background:#000`;return cv}
+function renderCheck(){
+ const box=$('#wChk');if(!TS){box.textContent='Gere o kit primeiro.';return}
+ const res=checkSeams(TS);box.innerHTML='';
+ const col={ok:'#3ecf8e',aviso:'#f5b53f',falha:'#ef5b5b'},lab={ok:'OK',aviso:'Atenção',falha:'Emenda visível'};
+ for(const x of res){const d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:baseline;font-size:11.5px;margin:3px 0';
+  d.innerHTML=`<b style="color:${col[x.g]};min-width:74px">${lab[x.g]}</b><span style="flex:1"><b>${x.grupo}</b> · ${x.item}<br><span style="opacity:.6">índice ${x.r.toFixed(2)}${x.g==='ok'?'':' · '+x.nota}</span></span>`;box.appendChild(d)}
+ const sum=res.filter(x=>x.g==='falha').length,av=res.filter(x=>x.g==='aviso').length;
+ const h=document.createElement('div');h.style.cssText='font-size:12px;margin:2px 0 6px';h.innerHTML=sum?`<b style="color:${col.falha}">${sum} problema(s) de emenda</b>${av?` e ${av} aviso(s)`:''}`:av?`<b style="color:${col.aviso}">${av} aviso(s)</b>, sem emendas graves`:`<b style="color:${col.ok}">Tudo contínuo</b>`;box.prepend(h);
+ const pv=document.createElement('div');pv.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:6px';
+ for(const set of['a','b']){const f=TS.tiles.filter(t=>t.set===set&&t.mask===255).map(t=>t.name);if(f.length)pv.appendChild(seamPreview(TS,f,3,3))}
+ box.appendChild(pv);const p=document.createElement('div');p.className='hint';p.textContent='Prévia: preenchimento de A e B repetido 3×3. Se houver linhas, a emenda é visível.';box.appendChild(p);
+ return res}
+
+/* ---------- extração de estilo de uma imagem de referência ---------- */
+function kmeans(px,k,it=14){
+ const lum=px.map(lumOf),idx=[...px.keys()].sort((a,b)=>lum[a]-lum[b]);let cen=Array.from({length:k},(_,i)=>px[idx[Math.floor((i+.5)/k*px.length)]].slice());
+ const asg=new Int32Array(px.length);
+ for(let t=0;t<it;t++){const sum=cen.map(()=>[0,0,0,0]);
+  for(let i=0;i<px.length;i++){let b=0,bd=1e9;for(let c=0;c<k;c++){const d=(px[i][0]-cen[c][0])**2+(px[i][1]-cen[c][1])**2+(px[i][2]-cen[c][2])**2;if(d<bd){bd=d;b=c}}asg[i]=b;const s=sum[b];s[0]+=px[i][0];s[1]+=px[i][1];s[2]+=px[i][2];s[3]++}
+  cen=cen.map((c,j)=>sum[j][3]?[sum[j][0]/sum[j][3],sum[j][1]/sum[j][3],sum[j][2]/sum[j][3]]:c)}
+ const cnt=new Array(k).fill(0);for(const a of asg)cnt[a]++;
+ return cen.map((c,i)=>({c,n:cnt[i]}))}
+const toHex=c=>'#'+c.map(v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0')).join('');
+function samplePx(cv,y0,y1,step=3){const g=cv.getContext('2d',{willReadFrequently:true}),W=cv.width,H=cv.height,a=Math.floor(H*y0),b=Math.max(a+1,Math.floor(H*y1)),d=g.getImageData(0,a,W,b-a).data,px=[];
+ for(let y=0;y<b-a;y+=step)for(let x=0;x<W;x+=step){const i=(y*W+x)*4;if(d[i+3]>200)px.push([d[i],d[i+1],d[i+2]])}return px}
+function paletteOf(px){const cl=kmeans(px,5).sort((a,b)=>lumOf(a.c)-lumOf(b.c)).map(x=>x.c),dk=cl[0];
+ const o=mixc(dk,[10,8,14],.55);return{o:toHex(o),d:toHex(cl[0]),m:toHex(cl[2]),l:toHex(cl[3]),h:toHex(mixc(cl[4],[255,255,255],.12))}}
+function avgOf(px){const s=[0,0,0];px.forEach(p=>{s[0]+=p[0];s[1]+=p[1];s[2]+=p[2]});return s.map(v=>v/Math.max(1,px.length))}
+function extractStyle(img,target){
+ const W=256,sc=Math.min(1,W/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.max(8,Math.round(img.width*sc));cv.height=Math.max(8,Math.round(img.height*sc));
+ cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+ const out={},sets={};
+ const bands={ground:[.62,1],mid:[.35,.7],all:[0,1]};
+ const pal=b=>paletteOf(samplePx(cv,bands[b][0],bands[b][1],2));
+ if(target==='A')sets.A=pal('all');else if(target==='B')sets.B=pal('all');else if(target==='P')sets.P=pal('all');
+ else if(target==='tudo'){sets.A=pal('ground');sets.B=pal('mid');sets.P=sets.A}
+ if(target==='ceu'||target==='tudo'){const t=avgOf(samplePx(cv,0,.08,2)),b=avgOf(samplePx(cv,.3,.4,2));out.bg=[toHex(t),toHex(b)]}
+ if(target==='tudo'){const cl=kmeans(samplePx(cv,0,1,3),8).filter(x=>x.n>20).map(x=>{const m=Math.max(...x.c),n=Math.min(...x.c);return{c:x.c,s:(m-n)/(m+1)*(.4+lumOf(x.c)/255)}}).sort((a,b)=>b.s-a.s);if(cl[0])out.acc=toHex(cl[0].c)}
+ return{sets,...out}}
+function applyStyle(st){
+ for(const k in st.sets)CFG[k].pal=st.sets[k];
+ if(st.bg)CFG.bg=st.bg;if(st.acc)CFG.acc=st.acc;syncUI();run()}
+function swatchRow(st){const d=document.createElement('div');d.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:6px';
+ const mk=(lbl,cols)=>{const w=document.createElement('div');w.style.cssText='font-size:10.5px;opacity:.8';w.textContent=lbl;const r=document.createElement('div');r.style.cssText='display:flex;margin-top:2px';cols.forEach(c=>{const s=document.createElement('span');s.style.cssText=`width:18px;height:18px;background:${c}`;r.appendChild(s)});w.appendChild(r);return w};
+ for(const k in st.sets){const p=st.sets[k];d.appendChild(mk(k==='P'?'Plat.':'Bloco '+k,[p.o,p.d,p.m,p.l,p.h]))}
+ if(st.bg)d.appendChild(mk('Céu',st.bg));if(st.acc)d.appendChild(mk('Destaque',[st.acc]));return d}
+
+function initExtra(){
+ const slotLbl={A:'Bloco A',B:'Bloco B',P:'Plataforma'};
+ const upd=()=>{const l=$('#wImpInfo'),a=Object.keys(IMP).map(k=>slotLbl[k]);l.textContent=a.length?'Importadas: '+a.join(', '):'Nenhuma textura importada.'};
+ $('#wImpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const im=await loadImg(f),slot=$('#wImpSlot').value,method=$('#wImpMethod').value;
+   let sq=srcToSquare(im,512);
+   if(method==='mistura')sq=seamBlend(sq,+$('#wImpAmt').value/100);else if(method==='espelho')sq=seamMirror(sq);
+   IMP[slot]={src:sq,rep:+$('#wImpRep').value,quant:$('#wImpQ').checked};
+   CFG[slot].mat='import';saveImports();upd();syncUI();run();toast('Textura aplicada em '+slotLbl[slot]+'. Veja a checagem de emendas abaixo.');setTimeout(()=>renderCheck(),700)}
+  catch(err){toast(err.message)}};
+ const reapply=()=>{const s=$('#wImpSlot').value;if(!IMP[s])return;IMP[s].rep=+$('#wImpRep').value;IMP[s].quant=$('#wImpQ').checked;saveImports();run()};
+ $('#wImpRep').onchange=reapply;$('#wImpQ').onchange=reapply;
+ $('#wImpClear').onclick=()=>{const s=$('#wImpSlot').value;delete IMP[s];if(CFG[s].mat==='import')CFG[s].mat=WORLDS[CFG.world][s].mat;saveImports();upd();syncUI();run()};
+ $('#wChkBtn').onclick=()=>renderCheck();
+ let refImg=null;
+ $('#wRefFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{refImg=await loadImg(f);$('#wRefApply').disabled=false;const pv=$('#wRefPrev');pv.innerHTML='';const c=document.createElement('canvas');c.width=120;c.height=Math.round(120*refImg.height/refImg.width);c.getContext('2d').drawImage(refImg,0,0,c.width,c.height);c.style.cssText='border-radius:4px;border:1px solid #333';pv.appendChild(c);pv.appendChild(swatchRow(extractStyle(refImg,$('#wRefTarget').value)))}catch(err){toast(err.message)}};
+ $('#wRefTarget').onchange=()=>{if(refImg){const pv=$('#wRefPrev');const sw=pv.querySelector('div');if(sw)sw.remove();pv.appendChild(swatchRow(extractStyle(refImg,$('#wRefTarget').value)))}};
+ $('#wRefApply').onclick=()=>{if(refImg)applyStyle(extractStyle(refImg,$('#wRefTarget').value))};
+ $('#wRefApply').disabled=true;
+ loadImports().then(()=>{upd();if(Object.keys(IMP).length)run()});upd();
+ window.__wld.IMP=IMP;window.__wld.checkSeams=checkSeams;window.__wld.renderCheck=renderCheck;window.__wld.extractStyle=extractStyle;window.__wld.applyStyle=applyStyle;window.__wld.seamBlend=seamBlend;window.__wld.srcToSquare=srcToSquare;window.__wld.seamMirror=seamMirror}
+
+initExtra();
 })();
 
 </script>

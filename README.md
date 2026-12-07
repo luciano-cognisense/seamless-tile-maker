@@ -12,3 +12,9 @@ Abra `index.html` no navegador.
 
 ## Fundo com parallax
 No modo Level, a seção "Vista" liga camadas de fundo procedurais (8 temas, um por mundo) que rolam em velocidades diferentes e se repetem sem emenda. O ZIP de exportação inclui `fundo/camada_XX.png` e `fundo/fundo.gd` (ParallaxBackground), instanciado pelo script da fase. Ainda não testado no Godot.
+
+## Texturas importadas, estilo e verificação de emendas
+No modo Cenários, a seção "Texturas e estilo" permite:
+- **Importar textura** para o Bloco A, B ou Plataforma, com emenda por mistura suave, espelhamento (emenda garantida) ou "já é seamless", repetições por tile e opção de usar as cores da paleta do bloco.
+- **Imagem de referência**: extrai paleta de 5 tons por bloco, cores do céu e um destaque a partir de uma arte ou screenshot.
+- **Verificar emendas**: mede a continuidade do preenchimento, das variações, das bordas do autotile e das peças de plataforma, e mostra uma prévia 3×3.
