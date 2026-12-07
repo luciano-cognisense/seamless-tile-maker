@@ -21,3 +21,8 @@ No modo Cenários, a seção "Texturas e estilo" permite:
 
 ## Fluxo guiado
 O app agora segue quatro etapas na barra lateral: **1 Estilo** (galeria de mundos, cores, estilo a partir de imagem), **2 Tiles** (materiais, acabamento, textura própria, verificação de emendas), **3 Fase** (editor de level com parallax) e **4 Exportar** (um único .zip com tiles, fases e fundo). Atalhos: Alt+1 a Alt+4. O status de emendas e o salvamento automático aparecem ao vivo, e o Seamless e o Gerador de terreno continuam como ferramentas avulsas (o Seamless envia o tile direto para o kit).
+
+## Rampas e objetos (novo)
+- Rampas 45° e suaves (22°) no editor de fases, com colisão em polígono no TileSet.
+- Objetos livres (props, coletáveis, marcos, decoração, construções) com animação, espelhar, camadas atrás/meio/frente; exportam como `AnimatedSprite2D` em grupos `obj_<grupo>` (apenas visuais).
+- Pacote de artes do Mundo 1 (Costa dos Pescadores) embutido; pacotes próprios via Importar/Exportar pacote (.json).
