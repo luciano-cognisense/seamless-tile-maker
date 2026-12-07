@@ -234,8 +234,10 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div class="field"><div class="lb"><span>Cantos arredondados</span><output id="oRound">9 px</output></div><input type="range" id="wRound" min="0" max="24" value="9"></div>
     <div class="field"><div class="lb"><span>Contorno</span><output id="oOut2">2.4 px</output></div><input type="range" id="wOut" min="0" max="40" value="24"></div>
     <div class="field"><div class="lb"><span>Espessura do topo</span><output id="oCapT">15 px</output></div><input type="range" id="wCapT" min="6" max="30" value="15"></div>
-    <p class="hint">Medidas para tile de 96 px; escalam com o tamanho escolhido.</p>
-    <div class="row"><button class="btn sm" id="wSeed">Sortear variações</button><button class="btn sm" id="wReset">Restaurar mundo</button></div>
+    <div class="field"><div class="lb"><span>Profundidade 2.5D</span><output id="oDepth">0 px</output></div><input type="range" id="wDepth" min="0" max="26" value="0"></div>
+    <label class="chk"><input type="checkbox" id="wSide">Face lateral visível (2.5D)</label>
+    <p class="hint">Medidas para tile de 96 px; escalam com o tamanho escolhido. Profundidade &gt; 0 mostra a face de cima dos blocos, plataformas e caixas em vista levemente oblíqua.</p>
+    <div class="row" style="margin-top:6px"><button class="btn sm" id="wSeed">Sortear variações</button><button class="btn sm" id="wReset">Restaurar mundo</button></div>
   </div>
   <div class="sec">
     <h3>5 · Exportar</h3>
@@ -1036,7 +1038,7 @@ const CAPS={neve:'Neve',musgo:'Musgo',grama:'Grama',areia:'Areia/poeira'};
 const FRS={pingentes:'Pingentes de gelo',cipos:'Cipós'};
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-const CFG={T:96,seed:1,round:9,ow:24,capT:15,world:'w1',...clone(WORLDS.w1)};
+const CFG={T:96,seed:1,round:9,ow:24,capT:15,depth:0,side:false,world:'w1',...clone(WORLDS.w1)};
 let TS=null,DEMO=null,tmr=0;
 
 /* ---------------------------------------------------------------------
@@ -1181,7 +1183,7 @@ function blockShape(mask,C,rr,fx){
    if(!fx){if(oS&&oW&&X<rr&&Y>T-rr)arc(rr,T-rr);if(oS&&oE&&X>T-rr&&Y>T-rr)arc(T-rr,T-rr)}}
   const inner=(cx,cy)=>{const hh=Math.hypot(X-cx,Y-cy)||1e-6;if(hh<d){d=hh;nx=(cx-X)/hh;ny=(cy-Y)/hh}};
   if(iNE)inner(T,0);if(iSE)inner(T,T);if(iSW)inner(0,T);if(iNW)inner(0,0);
-  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=oN;SH.zone=(oS&&fx&&Y>T-fx.fh)?2:0}}
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=oN;SH.oE=oE;SH.zone=(oS&&fx&&Y>T-fx.fh)?2:0}}
 function platShape(kind,C,th,rr,post,fx){
  const {T,s}=C,oW=kind==='L'||kind==='single',oE=kind==='R'||kind==='single',px0=T*.36,px1=T*.64;
  return(X,Y,SH)=>{
@@ -1195,7 +1197,7 @@ function platShape(kind,C,th,rr,post,fx){
    if(!fx){if(oW&&X<rr&&Y>yb-rr)arc(rr,yb-rr);if(oE&&X>T-rr&&Y>yb-rr)arc(T-rr,yb-rr)}}
   let zone=(fx&&Y>yb)?2:0;
   if(post&&Y>=yb-3*s){const dp=Math.min(X-px0,px1-X);if(dp>d){d=dp;nx=X-px0<px1-X?-1:1;ny=0;zone=3}}
-  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.zone=zone}}
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.oE=oE;SH.zone=zone}}
 function postShape(C,kind){ // pilar_meio / pilar_base
  const {T,s}=C,px0=T*.36,px1=T*.64,fl=14*s;
  return(X,Y,SH)=>{
@@ -1208,20 +1210,21 @@ function rectShape(x0,y0,x1,y1,rr,zone=3){
   if(m===X-x0){nx=-1}else if(m===x1-X){nx=1}else if(m===Y-y0){ny=-1}else ny=1;
   if(rr>0){const cx=X<x0+rr?x0+rr:X>x1-rr?x1-rr:null,cy=Y<y0+rr?y0+rr:Y>y1-rr?y1-rr:null;
    if(cx!==null&&cy!==null){const hh=Math.hypot(X-cx,Y-cy)||1e-6;d=rr-hh;nx=(X-cx)/hh;ny=(Y-cy)/hh}}
-  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.zone=zone}}
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.oE=true;SH.zone=zone}}
 
 /* ---------------------------------------------------------------------
    Rasterização (supersampling) + decalques + redução
    --------------------------------------------------------------------- */
 function rasterize(C,sp){
  const {N,SS,s}=C,id=new ImageData(N,N),o=id.data,SH={d:0,nx:0,ny:0,oN:false,zone:0},rgb=[0,0,0];
- const ow=C.ow*s,bv=2.8*s,ao=9*s,P=sp.P,Pp=sp.Pp||sp.P,cap=sp.cap,fr=sp.fr;
+ const ow=C.ow*s,bv=2.8*s,ao=9*s,P=sp.P,Pp=sp.Pp||sp.P,cap=sp.cap,fr=sp.fr,DP=(!sp.cf||sp.depthOk)?C.depth:0,SW=C.side?DP*.7:0,Tt=C.T;
  for(let y=0;y<N;y++){const Y=(y+.5)/SS;
   for(let x=0;x<N;x++){const X=(x+.5)/SS;
    sp.shape(X,Y,SH);if(SH.d<0)continue;
    const i=y*N+x,zone=SH.zone;let r,g,b,oc=zone===3?Pp.o:P.o,hl=zone===3?Pp.h:P.h,inCap=false;
    if(sp.cf){sp.cf(X,Y,SH,rgb);r=rgb[0];g=rgb[1];b=rgb[2];oc=sp.oc||oc;hl=sp.hl||hl}
    else{const T=zone===3?sp.texPost:sp.tex;r=T[i*3];g=T[i*3+1];b=T[i*3+2]}
+   if(DP>0&&SH.oN&&zone!==3&&Y<DP&&!(cap&&Y<cap.ct(X))){const k=sp.tex?((((y+(N>>1))%N)*N+x)*3):-1;if(k>=0){r=sp.tex[k];g=sp.tex[k+1];b=sp.tex[k+2]}r=lerp(r,hl[0],.3);g=lerp(g,hl[1],.3);b=lerp(b,hl[2],.3)}
    if(cap&&SH.oN&&zone!==3){const ctv=cap.ct(X);
     if(Y<ctv){inCap=true;const t=Y/ctv;let c=mixc(cap.main,cap.lo,t*.85);const nf=cap.nf[i];
      if(nf>1.1)c=mixc(c,cap.lo,.55);else if(nf<-1.15&&Y>5*s)c=mixc(c,cap.hl,.5);
@@ -1230,6 +1233,8 @@ function rasterize(C,sp){
     else if(Y<ctv+5*s){const k=.7+.3*(Y-ctv)/(5*s);r*=k;g*=k;b*=k}}
    if(zone===2&&fr){const t=(Y-sp.yb)/fr.fh;const c=mixc(fr.c,WHITE,.28*t+.05);r=c[0];g=c[1];b=c[2];oc=fr.out;hl=fr.hl}
    if(zone===3&&sp.yb&&Y>sp.yb-3*s&&Y<sp.yb+6*s){const k=.68+.32*sstep(sp.yb-3*s,sp.yb+6*s,Y);r*=k;g*=k;b*=k}
+   if(DP>0&&!inCap){if(SH.oN&&zone!==3&&Y>=DP-1.5*s&&Y<DP+.4*s){r=lerp(r,oc[0],.5);g=lerp(g,oc[1],.5);b=lerp(b,oc[2],.5)}
+    if(SW>0&&SH.oE&&X>Tt-SW&&Y>=DP){const kk=X>Tt-SW+1.4*s?.7:.45;r=lerp(r,oc[0],1-kk);g=lerp(g,oc[1],1-kk);b=lerp(b,oc[2],1-kk)}}
    const d=SH.d,lit=SH.nx*LX+SH.ny*LY;
    if(d<ow){r=oc[0];g=oc[1];b=oc[2]}
    else if(d<ow+bv){if(lit>.3){const t=Math.min(1,lit)*.55;r=lerp(r,hl[0],t);g=lerp(g,hl[1],t);b=lerp(b,hl[2],t)}
@@ -1309,10 +1314,10 @@ const MASKS=[...new Set(Array.from({length:256},(_,m)=>canon(m)))].sort((a,b)=>a
    Montagem do kit
    --------------------------------------------------------------------- */
 function buildKit(cfg){
- const T=cfg.T,SS=T>128?2:(T>=96?3:4),N=T*SS,s=T/96,C={T,SS,N,s,ow:cfg.ow/10},seed=cfg.seed,rr=cfg.round*s,th=Math.round(.3125*T*2)/2;
+ const T=cfg.T,SS=T>128?2:(T>=96?3:4),N=T*SS,s=T/96,C={T,SS,N,s,ow:cfg.ow/10,depth:(cfg.depth||0)*s,side:!!cfg.side},seed=cfg.seed,rr=cfg.round*s,th=Math.round((.3125*T+C.depth*.8)*2)/2;
  const mkSet=(key,sd)=>{const S=cfg[key],P=D5(S.pal);return{key,mat:S.mat,P,tex:texFor(S.mat,C,P,seed*100+sd),capOn:S.cap,frOn:S.fr}};
  const A=mkSet('A',1),B=mkSet('B',2);
- const capT=cfg.capT*s,cap=(on,k=1)=>on?mkCap(C,cfg.cap,capT*k,seed):null,fh=.22*T,fringe=on=>on?mkFringe(C,cfg.fr,fh,seed):null;
+ const capT=Math.max(cfg.capT*s,C.depth?C.depth+4*s:0),cap=(on,k=1)=>on?mkCap(C,cfg.cap,capT*k,seed):null,fh=.22*T,fringe=on=>on?mkFringe(C,cfg.fr,fh,seed):null;
  const tiles=[],groups=[];const T2=T/2,FULL=[[-T2,-T2],[T2,-T2],[T2,T2],[-T2,T2]];
  const add=(g,t)=>{tiles.push(t);g.push(t);return t};
  const mk=(id,decor)=>({img:finish(C,id,decor)});
@@ -1378,7 +1383,7 @@ function buildKit(cfg){
    else if(hz){const st=((((X+Y)/(T/3))%1)+1)%1;c=st<.5?AC:DK;if(dm<fw+1.8*s)c=mixc(c,PP.o,.5)}
    else{const t=tH;c=mixc([t[i],t[i+1],t[i+2]],PP.o,.28)}
    o[0]=c[0];o[1]=c[1];o[2]=c[2]};
-  const id=pat(gr,rectShape(inset,inset,T-inset,T-inset,3*s),{cf,oc:PP.o,hl:PP.h});
+  const id=pat(gr,rectShape(inset,inset,T-inset,T-inset,3*s),{cf,oc:PP.o,hl:PP.h,depthOk:true});
   add(gr,{name:'caixa',kind:'solid',set:'prop',poly:FULL,img:finish(C,id,hz?null:(g,q)=>{const W=T*q,pts=[[.2,.2],[.8,.2],[.2,.8],[.8,.8]];g.fillStyle=css(PP.o);for(const p of pts){g.beginPath();g.arc(p[0]*W,p[1]*W,1.9*q,0,6.283);g.fill()}})})}
  // quebrável (rocha com cristal) + rachado
  {const Sb=B;for(const cr of[false,true]){
@@ -1535,7 +1540,7 @@ async function exportAll(){
  busy(true);const keep=clone(CFG);
  try{const {makeZip,saveBlob}=window.__util,files=[];let i=0;
   for(const k of Object.keys(WORLDS)){i++;$('#busy').lastChild.textContent=` Gerando mundo ${i}/8…`;await nextFrame();
-   const c={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT,world:k,...clone(WORLDS[k])},K=buildKit(c),demo=composeDemo(K);
+   const c={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT,depth:CFG.depth,side:CFG.side,world:k,...clone(WORLDS[k])},K=buildKit(c),demo=composeDemo(K);
    files.push(...await worldFiles(K,demo,c.slug,c.nome))}
   saveBlob(makeZip(files),`mundos_1-8_${CFG.T}px.zip`)}catch(e){console.error(e);toast('Erro: '+e.message)}
  $('#busy').lastChild.textContent='Processando…';Object.assign(CFG,keep);busy(false)}
@@ -1553,10 +1558,10 @@ function syncUI(){
  $('#wDesc').textContent=CFG.desc;
  $('#wMatA').value=CFG.A.mat;$('#wMatB').value=CFG.B.mat;$('#wMatP').value=CFG.P.mat;
  $('#wCapK').value=CFG.cap.kind;$('#wFrK').value=CFG.fr.kind;$('#wLiq').value=CFG.liq.kind;$('#wCrate').value=CFG.crate;$('#wClimb').value=CFG.climb;$('#wExtra').value=CFG.extra;
- for(const [id,p] of[['wCapA','A.cap'],['wCapB','B.cap'],['wCapP','P.cap'],['wFrA','A.fr'],['wFrB','B.fr'],['wFrP','P.fr'],['wGly','glyphs']])$('#'+id).checked=!!getp(CFG,p);
+ for(const [id,p] of[['wCapA','A.cap'],['wCapB','B.cap'],['wCapP','P.cap'],['wFrA','A.fr'],['wFrB','B.fr'],['wFrP','P.fr'],['wGly','glyphs'],['wSide','side']])$('#'+id).checked=!!getp(CFG,p);
  document.querySelectorAll('#wColors input').forEach(i=>i.value=getp(CFG,i.dataset.k));
- for(const [id,o,k,fmt] of[['wRound','oRound','round',v=>v+' px'],['wOut','oOut2','ow',v=>(v/10).toFixed(1)+' px'],['wCapT','oCapT','capT',v=>v+' px']]){$('#'+id).value=CFG[k];$('#'+o).textContent=fmt(CFG[k])}}
-function loadWorld(k){const keep={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT};for(const key of Object.keys(CFG))delete CFG[key];Object.assign(CFG,keep,{world:k},clone(WORLDS[k]));syncUI()}
+ for(const [id,o,k,fmt] of[['wRound','oRound','round',v=>v+' px'],['wOut','oOut2','ow',v=>(v/10).toFixed(1)+' px'],['wCapT','oCapT','capT',v=>v+' px'],['wDepth','oDepth','depth',v=>v+' px']]){$('#'+id).value=CFG[k];$('#'+o).textContent=fmt(CFG[k])}}
+function loadWorld(k){const keep={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT,depth:CFG.depth,side:CFG.side};for(const key of Object.keys(CFG))delete CFG[key];Object.assign(CFG,keep,{world:k},clone(WORLDS[k]));syncUI()}
 function initUI(){
  const sel=$('#wWorld');for(const k in WORLDS){const o=document.createElement('option');o.value=k;o.textContent=WORLDS[k].nome;sel.appendChild(o)}
  [64,96,128,192,256].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v+' px';if(v===96)o.selected=true;$('#wSize').appendChild(o)});
@@ -1568,10 +1573,10 @@ function initUI(){
  document.querySelectorAll('#wColors input').forEach(i=>i.oninput=()=>{setp(CFG,i.dataset.k,i.value);run()});
  const bindSel=(id,p)=>$(id).onchange=e=>{setp(CFG,p,e.target.value);run()},bindChk=(id,p)=>$(id).onchange=e=>{setp(CFG,p,e.target.checked);run()};
  bindSel('#wMatA','A.mat');bindSel('#wMatB','B.mat');bindSel('#wMatP','P.mat');bindSel('#wCapK','cap.kind');bindSel('#wFrK','fr.kind');bindSel('#wLiq','liq.kind');bindSel('#wCrate','crate');bindSel('#wClimb','climb');bindSel('#wExtra','extra');
- for(const [id,p] of[['#wCapA','A.cap'],['#wCapB','B.cap'],['#wCapP','P.cap'],['#wFrA','A.fr'],['#wFrB','B.fr'],['#wFrP','P.fr'],['#wGly','glyphs']])bindChk(id,p);
+ for(const [id,p] of[['#wCapA','A.cap'],['#wCapB','B.cap'],['#wCapP','P.cap'],['#wFrA','A.fr'],['#wFrB','B.fr'],['#wFrP','P.fr'],['#wGly','glyphs'],['#wSide','side']])bindChk(id,p);
  sel.onchange=()=>{loadWorld(sel.value);run()};
  $('#wSize').onchange=e=>{CFG.T=+e.target.value;run()};
- for(const [id,o,k,fmt] of[['#wRound','#oRound','round',v=>v+' px'],['#wOut','#oOut2','ow',v=>(v/10).toFixed(1)+' px'],['#wCapT','#oCapT','capT',v=>v+' px']])
+ for(const [id,o,k,fmt] of[['#wRound','#oRound','round',v=>v+' px'],['#wOut','#oOut2','ow',v=>(v/10).toFixed(1)+' px'],['#wCapT','#oCapT','capT',v=>v+' px'],['#wDepth','#oDepth','depth',v=>v+' px']])
   $(id).oninput=()=>{const v=+$(id).value;CFG[k]=v;$(o).textContent=fmt(v);run()};
  $('#wSeed').onclick=()=>{CFG.seed=1+Math.floor(Math.random()*9999);run()};
  $('#wReset').onclick=()=>{loadWorld(CFG.world);run()};
