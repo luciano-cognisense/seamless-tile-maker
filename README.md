@@ -5,5 +5,6 @@ Ferramenta em um único arquivo HTML (roda offline no navegador).
 - **Modo Seamless**: transforma uma imagem em tile contínuo (Poisson/FFT, deslocamento, crossfade, espelhamento), com medidor de continuidade, retoque e exportação.
 - **Modo Terreno**: gera um tileset de terreno para plataforma 2D (rampas 45° e 2:1, camadas, variações, colisão) e exporta atlas, tiles, TileSet e cena para Godot 4.
 - **Modo Cenários**: kits de tiles prontos para os 8 mundos do jogo (blocos autotile de 47 peças, plataformas one-way com poste, pilares, água/lava animadas, caixas, blocos quebráveis, escadas, cordas/correntes/cipós). Materiais: madeira, rocha, pedra talhada, metal e gelo; topos de neve/musgo/grama; franjas de gelo/cipó. Opção 2.5D: face de cima e lateral visíveis nos tiles. Exporta um kit por mundo (ou os 8 de uma vez) com TileSet do Godot 4 (colisão, terrenos, animação, dados `tipo`).
+- **Modo Level**: editor de fases (até 256 × 128 tiles) com autotile automático, 3 camadas, pincel/retângulo/balde/borracha/conta-gotas, desfazer/refazer, zoom e arrastar, marcadores (início, checkpoint, moeda, inimigo, segredo, final), várias fases por projeto, autosave, salvar/abrir projeto e exportação para Godot.
 
 Abra `index.html` no navegador.
