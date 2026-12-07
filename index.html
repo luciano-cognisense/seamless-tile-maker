@@ -268,7 +268,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
   <div class="sec">
     <h3>2 · Ferramentas</h3>
     <div class="tgrid" id="lTools"></div>
-    <p class="hint">Espaço ou botão direito/do meio arrastam o mapa; a roda do mouse dá zoom. Shift + borracha apaga todas as camadas. Ctrl+Z desfaz, Ctrl+Y refaz.</p>
+    <p class="hint">Espaço ou botão direito/do meio arrastam o mapa; a roda do mouse dá zoom. Shift + borracha apaga todas as camadas. Ctrl+Z desfaz, Ctrl+Y refaz. Seleção (S): arraste uma área, mova arrastando dentro dela, Ctrl+C/X/V copia, recorta e cola (clique para colar, Esc sai), F espelha, Delete apaga.</p>
   </div>
   <div class="sec">
     <h3>3 · Paleta</h3>
@@ -1664,12 +1664,12 @@ const ITEMS=[
 const MARKS=[{id:'inicio',nome:'Início',cor:'#3ddc97',ic:'▶'},{id:'checkpoint',nome:'Checkpoint',cor:'#4aa8ff',ic:'⚑'},{id:'moeda',nome:'Moeda',cor:'#ffd23f',ic:'●'},
  {id:'inimigo',nome:'Inimigo',cor:'#ff5b5b',ic:'☠'},{id:'segredo',nome:'Segredo',cor:'#b56cff',ic:'✦'},{id:'fim',nome:'Final',cor:'#ffa21a',ic:'★'}];
 const MK=Object.fromEntries(MARKS.map(m=>[m.id,m]));
-const TOOLS=[['pincel','Pincel','B'],['retangulo','Retângulo','R'],['balde','Balde','G'],['borracha','Borracha','E'],['mao','Mão','H'],['conta','Conta-gotas','I']];
+const TOOLS=[['pincel','Pincel','B'],['retangulo','Retângulo','R'],['balde','Balde','G'],['borracha','Borracha','E'],['mao','Mão','H'],['conta','Conta-gotas','I'],['selecao','Seleção','S']];
 
 /* ---------- modelo ---------- */
 let PROJ={versao:1,levels:[],cur:0},K=null,cache=new Map(),animF=0,animT=0;
 const view={x:0,y:0,z:.6};
-let tool='pincel',sel={kind:'tile',id:'#'},showGrid=true,showMk=true,dirty=true,hover=null,stroke=null,undo=[],redo=[],pan=null,space=false,rectA=null,lastCell=null,visited=null;
+let selR=null,selDrag=null,clip=null,pasting=false,moving=null,tool='pincel',sel={kind:'tile',id:'#'},showGrid=true,showMk=true,dirty=true,hover=null,stroke=null,undo=[],redo=[],pan=null,space=false,rectA=null,lastCell=null,visited=null;
 const cur=()=>PROJ.levels[PROJ.cur];
 function newLevel(nome,cols=48,rows=20){
  const lv={nome,cols,rows,L:{agua:new Uint8Array(cols*rows),fundo:new Uint8Array(cols*rows),frente:new Uint8Array(cols*rows)},mk:[]};
@@ -1718,7 +1718,10 @@ function render(g,vw,vh,vx,vy,z,o){
   g.fillStyle=d.cor;g.strokeStyle='#000b';g.lineWidth=Math.max(1.5,ts*.04);g.beginPath();g.arc(cx,cy,ts*.34,0,6.283);g.fill();g.stroke();
   g.fillStyle='#10131a';g.font=`${Math.round(ts*.36)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(d.ic,cx,cy+ts*.02)}
  if(o.ui){g.strokeStyle='#3ddc97aa';g.lineWidth=2;g.strokeRect(x0+.5,y0+.5,w,h);
-  const hv=hover;if(hv&&!pan){const sx=x0+hv.c*ts,sy=y0+hv.r*ts;
+  if(selR){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([7,5]);g.strokeRect(x0+selR.c0*ts+1,y0+selR.r0*ts+1,(selR.c1-selR.c0+1)*ts-2,(selR.r1-selR.r0+1)*ts-2);g.setLineDash([]);g.fillStyle='#ffffff14';g.fillRect(x0+selR.c0*ts,y0+selR.r0*ts,(selR.c1-selR.c0+1)*ts,(selR.r1-selR.r0+1)*ts)}
+  if(moving)ghostClip(g,moving.cl,moving.r.c0+moving.off.c,moving.r.r0+moving.off.r,x0,y0,ts);
+  else if(pasting&&hover&&clip)ghostClip(g,clip,hover.c,hover.r,x0,y0,ts);
+  const hv=hover;if(hv&&!pan&&!pasting&&!moving){const sx=x0+hv.c*ts,sy=y0+hv.r*ts;
    if(tool==='retangulo'&&rectA){const a=Math.min(rectA.c,hv.c),b=Math.max(rectA.c,hv.c),c=Math.min(rectA.r,hv.r),d=Math.max(rectA.r,hv.r);
     g.fillStyle=tool==='borracha'?'#ff6b6b33':'#3ddc9733';g.fillRect(x0+a*ts,y0+c*ts,(b-a+1)*ts,(d-c+1)*ts);g.strokeStyle='#3ddc97';g.strokeRect(x0+a*ts+.5,y0+c*ts+.5,(b-a+1)*ts,(d-c+1)*ts)}
    else{if(sel.kind==='tile'&&(tool==='pincel'||tool==='retangulo'||tool==='balde')){const t=itemTile(sel.id);if(t){g.globalAlpha=.55;g.drawImage(t.canvas,sx,sy,ts,ts);g.globalAlpha=1}}
@@ -1751,12 +1754,39 @@ function applyOps(ops,inv){const lv=cur();for(const o of(inv?[...ops].reverse():
 function doUndo(){const s=undo.pop();if(!s)return;applyOps(s,true);redo.push(s);scheduleSave()}
 function doRedo(){const s=redo.pop();if(!s)return;applyOps(s,false);undo.push(s);scheduleSave()}
 
+/* ---------- seleção, copiar, colar, mover ---------- */
+const norm=(a,b)=>({c0:Math.min(a.c,b.c),r0:Math.min(a.r,b.r),c1:Math.max(a.c,b.c),r1:Math.max(a.r,b.r)});
+const insideR=(r,p)=>r&&p.c>=r.c0&&p.c<=r.c1&&p.r>=r.r0&&p.r<=r.r1;
+function grab(r){const lv=cur(),w=r.c1-r.c0+1,h=r.r1-r.r0+1,cells={};
+ for(const l of LAYERS){const a=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=r.c0+x,rr=r.r0+y;if(c>=0&&c<lv.cols&&rr>=0&&rr<lv.rows)a[y*w+x]=lv.L[l][rr*lv.cols+c]}cells[l]=a}
+ return{w,h,cells,mk:lv.mk.filter(m=>m.c>=r.c0&&m.c<=r.c1&&m.r>=r.r0&&m.r<=r.r1).map(m=>({dc:m.c-r.c0,dr:m.r-r.r0,t:m.t}))}}
+function clearRect(r){const lv=cur();for(let y=r.r0;y<=r.r1;y++)for(let x=r.c0;x<=r.c1;x++){if(x<0||y<0||x>=lv.cols||y>=lv.rows)continue;for(const l of LAYERS)setCell(lv,l,x,y,'')}
+ setMarkers(lv,lv.mk.filter(m=>!(m.c>=r.c0&&m.c<=r.c1&&m.r>=r.r0&&m.r<=r.r1)))}
+function pasteClip(cl,c0,r0){const lv=cur();
+ for(const l of LAYERS)for(let y=0;y<cl.h;y++)for(let x=0;x<cl.w;x++){const v=cl.cells[l][y*cl.w+x],c=c0+x,r=r0+y;if(v&&c>=0&&r>=0&&c<lv.cols&&r<lv.rows)setCell(lv,l,c,r,String.fromCharCode(v))}
+ let a=lv.mk.slice();for(const m of cl.mk){const c=c0+m.dc,r=r0+m.dr;if(c<0||r<0||c>=lv.cols||r>=lv.rows)continue;a=a.filter(q=>!(q.c===c&&q.r===r)&&!((m.t==='inicio'||m.t==='fim')&&q.t===m.t));a.push({c,r,t:m.t})}
+ setMarkers(lv,a)}
+function flipClip(cl){const o={w:cl.w,h:cl.h,cells:{},mk:cl.mk.map(m=>({...m,dc:cl.w-1-m.dc}))};for(const l of LAYERS){const a=new Uint8Array(cl.w*cl.h);for(let y=0;y<cl.h;y++)for(let x=0;x<cl.w;x++)a[y*cl.w+x]=cl.cells[l][y*cl.w+(cl.w-1-x)];o.cells[l]=a}
+ // postes/escadas simétricos; peças com lado (rampas) não existem nesta paleta
+ return o}
+function doCopy(cut){if(!selR){toast('Selecione uma área com a ferramenta Seleção (S)');return}clip=grab(selR);toast(`${clip.w} × ${clip.h} copiado`);if(cut){begin();clearRect(selR);commit()}}
+function doPaste(){if(!clip){toast('Nada copiado ainda');return}pasting=true;selR=null;dirty=true}
+function doDelete(){if(!selR)return;begin();clearRect(selR);commit()}
+function doFlip(){if(pasting&&clip){clip=flipClip(clip);dirty=true}else if(selR){const cl=flipClip(grab(selR));begin();clearRect(selR);pasteClip(cl,selR.c0,selR.r0);commit()}}
+function endPaste(){pasting=false;moving=null;dirty=true}
+function ghostClip(g,cl,c0,r0,x0,y0,ts){g.globalAlpha=.6;
+ for(const l of LAYERS)for(let y=0;y<cl.h;y++)for(let x=0;x<cl.w;x++){const v=cl.cells[l][y*cl.w+x];if(!v)continue;const t=itemTile(String.fromCharCode(v));if(t)g.drawImage(t.canvas,Math.round(x0+(c0+x)*ts),Math.round(y0+(r0+y)*ts),Math.ceil(ts),Math.ceil(ts))}
+ for(const m of cl.mk){const d=MK[m.t];g.fillStyle=d.cor;g.beginPath();g.arc(x0+(c0+m.dc+.5)*ts,y0+(r0+m.dr+.5)*ts,ts*.3,0,6.283);g.fill()}
+ g.globalAlpha=1;g.strokeStyle='#ffd23f';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(x0+c0*ts+1,y0+r0*ts+1,cl.w*ts-2,cl.h*ts-2);g.setLineDash([])}
+
 function bindCanvas(){
  const cv=$('#lCanvas');
  cv.oncontextmenu=e=>e.preventDefault();
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);
   if(e.button===1||e.button===2||space||tool==='mao'){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};cv.style.cursor='grabbing';return}
   if(e.button!==0)return;const p=cellAt(e);
+  if(pasting){begin();pasteClip(clip,p.c,p.r);commit();return}
+  if(tool==='selecao'){if(insideR(selR,p)){moving={cl:grab(selR),from:p,r:selR,off:{c:0,r:0}};begin();clearRect(selR);dirty=true}else{selDrag=p;selR=norm(p,p);dirty=true}return}
   if(tool==='conta'){const lv=cur();const m=lv.mk.find(m=>m.c===p.c&&m.r===p.r);if(m){pickItem('mk',m.t)}else for(const l of['frente','fundo','agua']){const ch=get(lv,l,p.c,p.r);if(ch){pickItem('tile',ch);break}}setTool('pincel');return}
   begin();lastCell=p;
   if(tool==='pincel')paint(p);else if(tool==='borracha')erase(p,e.shiftKey);else if(tool==='balde')floodFill(p);else if(tool==='retangulo')rectA=p;
@@ -1764,15 +1794,19 @@ function bindCanvas(){
  cv.onpointermove=e=>{
   if(pan){const b=cv.getBoundingClientRect(),k=cv.width/b.width;view.x=pan.vx-(e.clientX-pan.x)*k/view.z;view.y=pan.vy-(e.clientY-pan.y)*k/view.z;dirty=true;return}
   const p=cellAt(e);hover=p;dirty=true;
+  if(selDrag){selR=norm(selDrag,p);return}
+  if(moving){moving.off={c:p.c-moving.from.c,r:p.r-moving.from.r};return}
   if(stroke&&lastCell&&(tool==='pincel'||tool==='borracha')){line(lastCell,p,q=>tool==='pincel'?paint(q):erase(q,e.shiftKey));lastCell=p}};
  cv.onpointerup=e=>{if(pan){pan=null;cv.style.cursor=tool==='mao'||space?'grab':'crosshair';return}
+  if(selDrag){selDrag=null;return}
+  if(moving){const m=moving;moving=null;const nc=m.r.c0+m.off.c,nr=m.r.r0+m.off.r;pasteClip(m.cl,nc,nr);selR={c0:nc,r0:nr,c1:nc+m.cl.w-1,r1:nr+m.cl.h-1};commit();dirty=true;return}
   if(stroke&&tool==='retangulo'&&rectA){rectFill(rectA,cellAt(e),false);rectA=null}
   commit();dirty=true};
  cv.onpointerleave=()=>{hover=null;dirty=true};
  cv.onwheel=e=>{e.preventDefault();const b=cv.getBoundingClientRect(),k=cv.width/b.width,mx=(e.clientX-b.left)*k,my=(e.clientY-b.top)*k,T=K.T,wx=mx/view.z+view.x,wy=my/view.z+view.y;
   view.z=clamp(view.z*(e.deltaY<0?1.12:1/1.12),.12,3);view.x=wx-mx/view.z;view.y=wy-my/view.z;dirty=true};
  new ResizeObserver(()=>{const w=cv.parentElement;cv.width=Math.max(200,w.clientWidth);cv.height=Math.max(200,w.clientHeight);dirty=true}).observe(cv.parentElement)}
-function setTool(t){tool=t;document.querySelectorAll('#lTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#lCanvas').style.cursor=t==='mao'?'grab':'crosshair';rectA=null;dirty=true}
+function setTool(t){if(t!=='selecao'){selR=null;selDrag=null}pasting=false;tool=t;document.querySelectorAll('#lTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#lCanvas').style.cursor=t==='mao'?'grab':'crosshair';rectA=null;dirty=true}
 function pickItem(kind,id){sel={kind,id};document.querySelectorAll('#lPal .pal').forEach(b=>b.classList.toggle('on',b.dataset.k===kind&&b.dataset.id===id));if(tool==='borracha'||tool==='mao')setTool('pincel')}
 function fit(){const lv=cur(),cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(lv.cols*T),cv.height/(lv.rows*T))*.96,.12,3);view.x=-(cv.width/view.z-lv.cols*T)/2;view.y=-(cv.height/view.z-lv.rows*T)/2;dirty=true}
 
@@ -1848,8 +1882,14 @@ function initUI(){
  addEventListener('keydown',e=>{if($('#mainLvl').hidden)return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();doCopy(false);return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='x'){e.preventDefault();doCopy(true);return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){e.preventDefault();doPaste();return}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();doDelete();return}
+  if(e.key==='Escape'){selR=null;endPaste();return}
+  if(e.key.toLowerCase()==='f'&&!e.ctrlKey){doFlip();return}
   if(e.code==='Space'){if(!space){space=true;$('#lCanvas').style.cursor='grab'}e.preventDefault();return}
-  const m={b:'pincel',r:'retangulo',g:'balde',e:'borracha',h:'mao',i:'conta'}[e.key.toLowerCase()];if(m&&!e.ctrlKey&&!e.metaKey)setTool(m)});
+  const m={b:'pincel',r:'retangulo',g:'balde',e:'borracha',h:'mao',i:'conta',s:'selecao'}[e.key.toLowerCase()];if(m&&!e.ctrlKey&&!e.metaKey)setTool(m)});
  addEventListener('keyup',e=>{if(e.code==='Space'){space=false;$('#lCanvas').style.cursor=tool==='mao'?'grab':'crosshair'}});
  addEventListener('kit-updated',()=>{K=W().TS;cache.clear();if(cur()){buildPalette();dirty=true}});
  // restaura autosave
@@ -1861,7 +1901,7 @@ function start(){
  if(W().TS){go();return}
  window.addEventListener('kit-updated',function f(){window.removeEventListener('kit-updated',f);go()});W().start()}
 initUI();
-window.__lvl={start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
+window.__lvl={doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
 })();
 
 </script>
