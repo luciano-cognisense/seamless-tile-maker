@@ -2035,7 +2035,7 @@ function drawParallax(g,x0,y0,w,h,z,vx,vy,vw,vh){
   for(let x=ox2-cw;x<x0+w+cw;x+=cw){if(x+cw<x0||x>x0+w)continue;g.drawImage(c,Math.round(x),Math.round(y1),Math.ceil(cw),Math.ceil(chh))}}
  g.restore()}
 /* ---------- objetos: sprites livres com animação (catálogo por mundo + pacotes importados) ---------- */
-const OBJCATS={coletavel:'Coletáveis',marco:'Marcos',prop:'Props',deco:'Decoração',construcao:'Construções',inimigo:'Inimigos'};
+const OBJCATS={coletavel:'Coletáveis',marco:'Marcos',prop:'Props',deco:'Decoração',construcao:'Construções',efeito:'Efeitos e água',inimigo:'Inimigos'};
 let USERPACKS=[],objCat='coletavel',selObj=-1,objDrag=null,animOn=false,OBJC=new Map();
 try{USERPACKS=JSON.parse(localStorage.getItem('stm-packs-v1')||'[]')}catch(e){USERPACKS=[]}
 const savePacks=()=>{try{localStorage.setItem('stm-packs-v1',JSON.stringify(USERPACKS))}catch(e){toast('Pacote grande demais para guardar no navegador; ele vale só até recarregar a página')}};
@@ -2554,7 +2554,32 @@ const mercadoria={id:'pilha_caixas',nome:'Pilha de caixotes',cat:'prop',fw:140,f
  shad(g,70,126,54,5);crate(g,6,66,58,11);crate(g,70,66,58,12);crate(g,36,10,58,13);
  g.fillStyle='#d9d2c0';g.beginPath();g.ellipse(60,62,14,6,0,0,TAU);g.fill()}};
 
-window.__spr={packs:[{nome:'Costa dos Pescadores',mundo:'w1',itens:[moeda,diamante,checkpoint,inicio,fim,caixa,caixa_p,mercadoria,barril,corda_rolo,boia,ancora,bandeira,lampiao,rede,barraca,guindaste,poste_pier,alga,coral,arbusto,grama,pedra,peixe,gaivota,cabana,farol,veleiro]}]};
+/* ---------- efeitos e água ---------- */
+const bolhas={id:'bolhas',nome:'Bolhas subindo',cat:'efeito',fw:50,fh:120,frames:8,fps:6,anc:[25,118],z:'frente',draw(g,f){
+ for(const [x,ph,r] of[[16,0,5],[30,.35,3.6],[22,.7,4.4],[34,.15,2.6]]){const t=(f/8+ph)%1,y=112-t*104,xx=x+Math.sin(t*9+ph*6)*4,a=1-Math.abs(t-.5)*1.2;g.globalAlpha=Math.max(.15,a);
+  g.fillStyle='rgba(200,240,255,.35)';g.beginPath();g.arc(xx,y,r,0,TAU);g.fill();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=1.6;g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(xx-r*.3,y-r*.3,r*.25,0,TAU);g.fill()}g.globalAlpha=1}};
+const raio_luz={id:'raio_luz',nome:'Raio de luz',cat:'efeito',fw:150,fh:280,frames:6,fps:3,anc:[75,0],z:'frente',draw(g,f){
+ const p=.5+.5*Math.sin(f/6*TAU);for(const [x0,w,a] of[[40,26,.22],[70,36,.3],[104,22,.2]]){const sh=Math.sin(f/6*TAU+x0)*5;g.fillStyle=lin(g,0,0,0,280,[[0,`rgba(255,255,220,${a*(.7+.5*p)})`],[1,'rgba(255,255,220,0)']]);g.beginPath();g.moveTo(x0,0);g.lineTo(x0+w,0);g.lineTo(x0+w*2.2+sh-30,280);g.lineTo(x0-w*.6+sh-30,280);g.closePath();g.fill()}}};
+const respingo={id:'respingo',nome:'Respingo d\'água',cat:'efeito',fw:80,fh:70,frames:6,fps:14,anc:[40,66],z:'frente',draw(g,f){
+ const t=f/5;g.globalAlpha=1-t*.8;for(let i=-3;i<=3;i++){const a=-Math.PI/2+i*.38,d=10+t*34,x=40+Math.cos(a)*d*.9,y=66+Math.sin(a)*d*1.2+t*t*24,r=Math.max(1.5,5-t*3-Math.abs(i)*.3);g.fillStyle='rgba(190,235,255,.9)';g.beginPath();g.arc(x,y,r,0,TAU);g.fill();g.strokeStyle='#3b88b8';g.lineWidth=1.4;g.stroke()}
+ g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;g.beginPath();g.ellipse(40,66,8+t*26,2+t*5,0,0,TAU);g.stroke();g.globalAlpha=1}};
+const poeira={id:'poeira',nome:'Nuvem de poeira',cat:'efeito',fw:100,fh:50,frames:6,fps:12,anc:[50,46],z:'frente',draw(g,f){
+ g.translate(15,0);const t=f/5;g.globalAlpha=.85*(1-t);for(const [dx,r] of[[-18,9],[-6,12],[8,11],[20,8]]){const x=35+dx*(1+t*1.2),y=44-t*14-r*t*.6,rr=r*(.7+t*.9);g.fillStyle='#e9dcc0';g.beginPath();g.arc(x,y,rr,0,TAU);g.fill();g.strokeStyle='rgba(120,100,70,.55)';g.lineWidth=1.6;g.stroke()}g.globalAlpha=1}};
+const brilho={id:'brilho',nome:'Brilho de coleta',cat:'efeito',fw:70,fh:70,frames:6,fps:16,anc:[35,35],z:'frente',draw(g,f){
+ const t=f/5;g.globalAlpha=1-t*.7;g.strokeStyle='#fff3a8';g.lineWidth=3;g.beginPath();g.arc(35,35,6+t*24,0,TAU);g.stroke();
+ for(let i=0;i<8;i++){const a=i/8*TAU+t,d=10+t*24,s=5*(1-t)+1.5;g.fillStyle=i%2?'#fff':'#ffd23a';g.beginPath();g.moveTo(35+Math.cos(a)*d,35+Math.sin(a)*d-s*2);g.lineTo(35+Math.cos(a)*d+s,35+Math.sin(a)*d);g.lineTo(35+Math.cos(a)*d,35+Math.sin(a)*d+s*2);g.lineTo(35+Math.cos(a)*d-s,35+Math.sin(a)*d);g.closePath();g.fill()}g.globalAlpha=1}};
+const cardume={id:'cardume',nome:'Cardume',cat:'efeito',fw:130,fh:70,frames:8,fps:8,anc:[65,35],z:'atras',draw(g,f){
+ for(const [x,y,s] of[[20,22,1],[62,10,.8],[78,40,1],[34,52,.7],[104,28,.9]]){const t=Math.sin((f/8+x/40)*TAU)*3;g.save();g.translate(x,y);g.scale(s*.62,s*.62);g.fillStyle='#4f9cc8';g.beginPath();g.moveTo(0,0);g.bezierCurveTo(10,-14,32,-14,42,0);g.bezierCurveTo(32,14,10,14,0,0);g.fill();sk(g,2.4,'#18486a');g.beginPath();g.moveTo(40,0);g.lineTo(54,-9+t);g.lineTo(54,9+t);g.closePath();g.fillStyle='#3a82ad';g.fill();sk(g,2.4,'#18486a');g.fillStyle='#fff';g.beginPath();g.arc(10,-2,3,0,TAU);g.fill();g.restore()}}};
+const medusa={id:'medusa',nome:'Água-viva',cat:'deco',fw:60,fh:90,frames:8,fps:6,anc:[30,30],z:'frente',draw(g,f){
+ const t=f/8*TAU,sq=Math.sin(t)*3;glow(g,30,28,34,'rgba(255,150,230,A)',.3);g.fillStyle=lin(g,0,10,0,44,[[0,'rgba(255,190,240,.95)'],[1,'rgba(214,110,214,.9)']]);g.beginPath();g.moveTo(8,36);g.bezierCurveTo(8,6-sq,52,6-sq,52,36);g.quadraticCurveTo(30,42+sq,8,36);g.fill();sk(g,2.2,'#7a2a78');
+ g.strokeStyle='rgba(235,140,230,.9)';g.lineWidth=2.6;g.lineCap='round';for(const x of[14,24,36,46]){g.beginPath();g.moveTo(x,40);for(let i=1;i<=5;i++)g.lineTo(x+Math.sin(t+i*.9+x)*3,40+i*9);g.stroke()}
+ g.fillStyle='rgba(255,255,255,.6)';g.beginPath();g.ellipse(22,20,8,4,-.4,0,TAU);g.fill()}};
+const estrela={id:'estrela_mar',nome:'Estrela-do-mar',cat:'deco',fw:50,fh:50,frames:1,anc:[25,46],z:'frente',draw(g){
+ g.beginPath();for(let i=0;i<5;i++){const a=-Math.PI/2+i*TAU/5,b=a+Math.PI/5;g.lineTo(25+Math.cos(a)*22,28+Math.sin(a)*22);g.lineTo(25+Math.cos(b)*9,28+Math.sin(b)*9)}g.closePath();g.fillStyle=lin(g,0,6,0,48,[[0,'#ff9a5a'],[1,'#e0552a']]);g.fill();sk(g,2.4,'#6a2008');g.fillStyle='rgba(255,230,180,.8)';for(const [x,y] of[[25,16],[36,26],[14,26],[31,38],[19,38],[25,28]]){g.beginPath();g.arc(x,y,1.6,0,TAU);g.fill()}}};
+const concha={id:'concha',nome:'Concha',cat:'deco',fw:50,fh:40,frames:1,anc:[25,38],z:'frente',draw(g){
+ shad(g,25,38,18,3,.2);g.beginPath();g.moveTo(25,36);g.bezierCurveTo(2,34,2,8,25,6);g.bezierCurveTo(48,8,48,34,25,36);g.fillStyle=lin(g,0,6,0,36,[[0,'#fff1e0'],[1,'#f2b8a0']]);g.fill();sk(g,2.4,'#8a4a3a');g.strokeStyle='rgba(160,80,60,.6)';g.lineWidth=1.6;for(const x of[10,17,25,33,40]){g.beginPath();g.moveTo(25,35);g.lineTo(x,12+Math.abs(x-25)*.3);g.stroke()}}};
+
+window.__spr={packs:[{nome:'Costa dos Pescadores',mundo:'w1',itens:[moeda,diamante,checkpoint,inicio,fim,caixa,caixa_p,mercadoria,barril,corda_rolo,boia,ancora,bandeira,lampiao,rede,barraca,guindaste,poste_pier,alga,coral,arbusto,grama,pedra,peixe,gaivota,medusa,estrela,concha,cabana,farol,veleiro,bolhas,raio_luz,respingo,poeira,brilho,cardume]}]};
 })();
 
 </script>
