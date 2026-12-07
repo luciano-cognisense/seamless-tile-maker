@@ -85,6 +85,13 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
 .chip button{background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;line-height:1}
 #tScene,#tSheet{display:block;max-width:100%;height:auto;margin:0 auto}
 .scrollbox{padding:12px;overflow:auto;background:#14171b}
+#wScene,#wSheet{display:block;height:auto;margin:0 auto;max-width:none}
+#wSheet{max-width:100%}
+.fld{display:grid;grid-template-columns:86px 1fr;gap:6px;align-items:center;margin:5px 0;font-size:12px;color:var(--mut)}
+.fld select{width:100%;min-width:0;font-size:12px;padding:5px 6px}
+.chk3{display:flex;gap:12px;margin:2px 0 6px 92px;font-size:12px;color:var(--mut)}
+.chk3 label{display:flex;gap:4px;align-items:center;cursor:pointer}
+.sub{font-size:11px;color:var(--mut);margin:10px 0 2px;text-transform:uppercase;letter-spacing:.06em}
 input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
 </style>
 </head>
@@ -93,7 +100,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <aside class="side">
   <div class="brand"><div class="logo"></div><div><h1>Seamless Tile Maker</h1><small>Tiles contínuos, sem emendas</small></div></div>
 
-  <div class="modes"><button class="on" data-mode="seam">Seamless</button><button data-mode="terr">Terreno</button></div>
+  <div class="modes"><button class="on" data-mode="seam">Seamless</button><button data-mode="terr">Terreno</button><button data-mode="wld">Cenários</button></div>
   <div id="sideSeam">
   <div class="sec" style="border-top:0">
     <h3>1 · Imagem</h3>
@@ -194,6 +201,50 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <p class="hint">O pacote traz atlas, tiles avulsos, tiles.json, TileSet do Godot com colisão e a cena de exemplo.</p>
   </div>
 </div>
+<div id="sideWld" hidden>
+  <div class="sec" style="border-top:0">
+    <h3>1 · Mundo</h3>
+    <div class="row"><select id="wWorld" style="flex:1;min-width:0"></select><select id="wSize" title="Tamanho do tile"></select></div>
+    <p class="hint" id="wDesc"></p>
+    <p class="hint">Cada mundo já vem com materiais e cores tirados da arte conceitual. Tudo pode ser trocado abaixo.</p>
+  </div>
+  <div class="sec">
+    <h3>2 · Materiais</h3>
+    <div class="fld"><span>Bloco A</span><select id="wMatA"></select></div>
+    <div class="chk3"><label><input type="checkbox" id="wCapA">Topo</label><label><input type="checkbox" id="wFrA">Franja</label></div>
+    <div class="fld"><span>Bloco B</span><select id="wMatB"></select></div>
+    <div class="chk3"><label><input type="checkbox" id="wCapB">Topo</label><label><input type="checkbox" id="wFrB">Franja</label></div>
+    <div class="fld"><span>Plataforma</span><select id="wMatP"></select></div>
+    <div class="chk3"><label><input type="checkbox" id="wCapP">Topo</label><label><input type="checkbox" id="wFrP">Franja</label></div>
+    <div class="fld"><span>Tipo de topo</span><select id="wCapK"></select></div>
+    <div class="fld"><span>Tipo de franja</span><select id="wFrK"></select></div>
+    <div class="fld"><span>Líquido</span><select id="wLiq"></select></div>
+    <div class="fld"><span>Caixa</span><select id="wCrate"></select></div>
+    <div class="fld"><span>Escalada</span><select id="wClimb"></select></div>
+    <div class="fld"><span>Extra</span><select id="wExtra"></select></div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="wGly">Glifos brilhantes (pedra talhada)</label>
+    <p class="hint">Bloco A = chão principal, Bloco B = rocha/parede secundária. “Topo” põe neve, musgo ou grama nas bordas de cima; “Franja” põe pingentes ou cipós nas bordas de baixo.</p>
+  </div>
+  <div class="sec">
+    <h3>3 · Cores</h3>
+    <div class="colors" id="wColors"></div>
+  </div>
+  <div class="sec">
+    <h3>4 · Acabamento</h3>
+    <div class="field"><div class="lb"><span>Cantos arredondados</span><output id="oRound">9 px</output></div><input type="range" id="wRound" min="0" max="24" value="9"></div>
+    <div class="field"><div class="lb"><span>Contorno</span><output id="oOut2">2.4 px</output></div><input type="range" id="wOut" min="0" max="40" value="24"></div>
+    <div class="field"><div class="lb"><span>Espessura do topo</span><output id="oCapT">15 px</output></div><input type="range" id="wCapT" min="6" max="30" value="15"></div>
+    <p class="hint">Medidas para tile de 96 px; escalam com o tamanho escolhido.</p>
+    <div class="row"><button class="btn sm" id="wSeed">Sortear variações</button><button class="btn sm" id="wReset">Restaurar mundo</button></div>
+  </div>
+  <div class="sec">
+    <h3>5 · Exportar</h3>
+    <button class="btn pri" id="wZip" style="width:100%;margin-bottom:8px">Baixar kit deste mundo (.zip)</button>
+    <button class="btn" id="wZipAll" style="width:100%;margin-bottom:8px">Baixar os 8 mundos (.zip)</button>
+    <div class="row"><button class="btn sm" id="wAtlas" style="flex:1">Atlas PNG</button><button class="btn sm" id="wScenePng" style="flex:1">Cena PNG</button></div>
+    <p class="hint">O kit traz atlas, tiles avulsos, tiles.json, TileSet do Godot 4 (colisão, terrenos autotile, animação da água) e a cena de exemplo.</p>
+  </div>
+</div>
 </aside>
 
 <main class="main" id="mainSeam">
@@ -250,6 +301,19 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
   <section class="card">
     <header><h2>Tiles gerados</h2><span class="grow"></span><span class="dim" id="tCount"></span></header>
     <div class="scrollbox"><canvas id="tSheet"></canvas></div>
+  </section>
+</main>
+<main class="main" id="mainWld" hidden>
+  <section class="card">
+    <header><h2>Cena de demonstração</h2><span class="grow"></span><span class="dim" id="wSceneInfo"></span>
+      <label class="mini dim">Zoom <select id="wZoom"><option value=".5">50%</option><option value=".75" selected>75%</option><option value="1">100%</option></select></label>
+      <label class="chk"><input type="checkbox" id="wAnim">Animar líquido</label>
+      <label class="chk"><input type="checkbox" id="wGrid">Grade</label></header>
+    <div class="scrollbox"><canvas id="wScene"></canvas></div>
+  </section>
+  <section class="card">
+    <header><h2>Tiles do kit</h2><span class="grow"></span><span class="dim" id="wCount"></span></header>
+    <div class="scrollbox"><canvas id="wSheet"></canvas></div>
   </section>
 </main>
 </div>
@@ -600,6 +664,10 @@ const PRESETS={
  deserto:{nome:'Deserto (referência)',outline:'#9a6718',hl:'#fff4cb',top:'#fae39f',topLo:'#e8c675',b1:'#7f5312',b2:'#ae7a1d',b3:'#cf9227',dirt:'#deab4d',dirtD:'#d3a044',dirtL:'#e8ba5f',stone:'#e6bd72'},
  grama:{nome:'Grama',outline:'#2c5a1a',hl:'#e4f9a8',top:'#8fd14f',topLo:'#5ea83a',b1:'#2f5e1c',b2:'#6b4a22',b3:'#8a5e2c',dirt:'#a8733a',dirtD:'#9a6733',dirtL:'#b98249',stone:'#cfae85'},
  gelo:{nome:'Gelo',outline:'#4a7da6',hl:'#ffffff',top:'#e6f6ff',topLo:'#bfe1f3',b1:'#3b6a94',b2:'#5a8db8',b3:'#86b4d6',dirt:'#9cc3e0',dirtD:'#8db6d6',dirtL:'#afd2ea',stone:'#d6ebf7'},
+ costa:{nome:'Costa (areia clara)',outline:'#8a5a22',hl:'#fff6d6',top:'#f3dca0',topLo:'#dcbc7a',b1:'#6e4818',b2:'#9a6a2c',b3:'#c08a3c',dirt:'#c99a58',dirtD:'#bb8c4c',dirtL:'#d8aa68',stone:'#cdb48c'},
+ musgo:{nome:'Musgo (santuário)',outline:'#1f4a1c',hl:'#d9f7a0',top:'#78c640',topLo:'#3f9138',b1:'#2a3a1c',b2:'#5b4129',b3:'#7e5c36',dirt:'#8c6a3e',dirtD:'#7e5e36',dirtL:'#9c784a',stone:'#b9a888'},
+ neve:{nome:'Neve',outline:'#4f7aa8',hl:'#ffffff',top:'#f6fbff',topLo:'#cfe4f5',b1:'#33496b',b2:'#5a6f92',b3:'#7f93b5',dirt:'#76879f',dirtD:'#6a7b94',dirtL:'#8497b0',stone:'#b8c8dc'},
+ forja:{nome:'Forja (basalto)',outline:'#120d0f',hl:'#e0763a',top:'#4a3c3e',topLo:'#2e2528',b1:'#120d0f',b2:'#2f2629',b3:'#483b3e',dirt:'#3a2f32',dirtD:'#322829',dirtL:'#463a3d',stone:'#6a5a58'},
  caverna:{nome:'Caverna',outline:'#241f2b',hl:'#aaa3b8',top:'#746d82',topLo:'#5c5669',b1:'#1f1b26',b2:'#352f40',b3:'#463f54',dirt:'#5c5569',dirtD:'#534c60',dirtL:'#686076',stone:'#827a96'}};
 const COLKEYS=[['outline','Contorno do topo'],['hl','Brilho do topo'],['top','Camada superior'],['topLo','Sombra da camada'],['b1','Faixa 1 (escura)'],['b2','Faixa 2'],['b3','Faixa 3 (clara)'],['dirt','Terra'],['dirtD','Terra escura'],['dirtL','Terra clara'],['stone','Pedras']];
 
@@ -872,11 +940,651 @@ function init(){
  renderChips();
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;
   document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));
-  for(const id of['sideSeam','mainSeam'])$('#'+id).hidden=m!=='seam';for(const id of['sideTerr','mainTerr'])$('#'+id).hidden=m!=='terr';
-  if(m==='terr'){if(!B)run(true)}else if(window.__stm)window.__stm.renderAll()});
- window.__terr={TS,get B(){return B},get SCENE(){return SCENE},run,buildPath}}
+  for(const id of['sideSeam','mainSeam'])$('#'+id).hidden=m!=='seam';for(const id of['sideTerr','mainTerr'])$('#'+id).hidden=m!=='terr';for(const id of['sideWld','mainWld'])$('#'+id).hidden=m!=='wld';
+  if(m==='terr'){if(!B)run(true)}else if(m==='wld'){window.__wld&&window.__wld.start()}else if(window.__stm)window.__stm.renderAll()});
+ window.__util={makeZip,canvasBytes,saveBlob,rngf};window.__terr={TS,get B(){return B},get SCENE(){return SCENE},run,buildPath}}
 init();
 })();
+</script>
+<script>
+(()=>{
+'use strict';
+/* =====================================================================
+   MODO CENÁRIOS — kits de tiles por mundo (blocos autotile, plataformas,
+   pilares, líquidos animados, props) + exportação para Godot 4
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+const css=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+const mixc=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+const WHITE=[255,255,255],BLACK=[0,0,0];
+function rngf(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+function hash3(a,b,c){let h=(Math.imul(a|0,374761393)+Math.imul(b|0,668265263)+Math.imul(c|0,2147483647))|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+let toastT=0;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)};
+const busy=on=>$('#busy').classList.toggle('on',on);
+const nextFrame=()=>new Promise(r=>setTimeout(r,20));
+
+/* ---------------------------------------------------------------------
+   Definição dos mundos (cores e materiais tirados das artes conceituais)
+   --------------------------------------------------------------------- */
+const P5=(o,d,m,l,h)=>({o,d,m,l,h});
+const WOOD1=P5('#4a2c14','#7a4a22','#a8672f','#c98a45','#e9b66f');
+const WORLDS={
+ w1:{nome:'Mundo 1 · Costa dos Pescadores',slug:'m1_costa',bg:['#8fd3f4','#e6f6ff'],
+  desc:'Píeres de madeira clara, falésias de rocha com grama, mar azul e cordas.',
+  A:{mat:'tabua',pal:WOOD1,cap:false,fr:false},
+  B:{mat:'rocha',pal:P5('#3b3226','#6e5c48','#94805f','#b9a27c','#dcc8a0'),cap:true,fr:false},
+  P:{mat:'tabua',pal:WOOD1,cap:false,fr:false,post:true},
+  cap:{kind:'grama',main:'#8fd14f',lo:'#5ea83a',out:'#2c5a1a'},fr:{kind:'cipos',c:'#4f9a35',out:'#2c5a1a'},
+  liq:{kind:'agua',c1:'#43b6ea',c2:'#2088cc',c3:'#125f9a',foam:'#e8f9ff'},acc:'#5fd0ff',crate:'madeira',climb:'corda',extra:'nenhum',glyphs:false},
+ w2:{nome:'Mundo 2 · Porto dos Contrabandistas',slug:'m2_porto',bg:['#17203f','#3c4b8a'],
+  desc:'Docas de madeira escura à noite, armazéns de pedra, água negra e lanternas.',
+  A:{mat:'tabua',pal:P5('#1f1209','#4a2b16','#6e4020','#8f5a2c','#d19a4a'),cap:false,fr:false},
+  B:{mat:'tijolo',pal:P5('#12141d','#363b4f','#51586f','#6f7791','#9ea8c8'),cap:false,fr:false},
+  P:{mat:'tabua',pal:P5('#1f1209','#4a2b16','#6e4020','#8f5a2c','#d19a4a'),cap:false,fr:false,post:true},
+  cap:{kind:'musgo',main:'#5e8f3a',lo:'#3f6a2c',out:'#1d3a17'},fr:{kind:'cipos',c:'#3f6a2c',out:'#1d3a17'},
+  liq:{kind:'agua',c1:'#2a63b8',c2:'#183f85',c3:'#0d2559',foam:'#9cc4ff'},acc:'#4a9bff',crate:'madeira',climb:'corda',extra:'nenhum',glyphs:false},
+ w3:{nome:'Mundo 3 · Vila das Águas',slug:'m3_aguas',bg:['#7fd0e8','#dcf5f0'],
+  desc:'Madeira clara de comportas e píeres, rocha musgosa, água turquesa e cachoeiras.',
+  A:{mat:'tabua',pal:P5('#4a2d14','#80532a','#b57d40','#d6a05a','#f3cc88'),cap:false,fr:false},
+  B:{mat:'rocha',pal:P5('#2c3a2a','#55664a','#7b8f66','#9db384','#c4d8a6'),cap:true,fr:false},
+  P:{mat:'tabua',pal:P5('#4a2d14','#80532a','#b57d40','#d6a05a','#f3cc88'),cap:false,fr:false,post:true},
+  cap:{kind:'musgo',main:'#69b83e',lo:'#43903a',out:'#235a22'},fr:{kind:'cipos',c:'#43903a',out:'#235a22'},
+  liq:{kind:'agua',c1:'#38cde0',c2:'#1f9fc6',c3:'#10709f',foam:'#effffe'},acc:'#6ea8ff',crate:'madeira',climb:'corda',extra:'nenhum',glyphs:false},
+ w4:{nome:'Mundo 4 · Aldeia dos Lenhadores',slug:'m4_lenhadores',bg:['#8fd6f2','#e9f8cf'],
+  desc:'Plataformas e estruturas de madeira nas copas, rocha com musgo, folhagem.',
+  A:{mat:'tabua',pal:P5('#3b2210','#6c4524','#98642f','#bb8647','#e2b06d'),cap:true,fr:false},
+  B:{mat:'rocha',pal:P5('#352c26','#625246','#867262','#a89280','#cdb9a2'),cap:true,fr:true},
+  P:{mat:'tabua',pal:P5('#3b2210','#6c4524','#98642f','#bb8647','#e2b06d'),cap:true,fr:false,post:true},
+  cap:{kind:'musgo',main:'#6fbf3c',lo:'#3f8f34',out:'#215a1e'},fr:{kind:'cipos',c:'#4a9a36',out:'#215a1e'},
+  liq:{kind:'nenhum',c1:'#38cde0',c2:'#1f9fc6',c3:'#10709f',foam:'#effffe'},acc:'#58c8ff',crate:'madeira',climb:'corda',extra:'nenhum',glyphs:false},
+ w5:{nome:'Mundo 5 · Entreposto das Montanhas Geladas',slug:'m5_gelo',bg:['#7fb0e6','#eaf5ff'],
+  desc:'Rocha azulada com neve, gelo quebrável, madeira nevada e pingentes de gelo.',
+  A:{mat:'rocha',pal:P5('#1f2d49','#47597c','#6b81a6','#91a8ca','#c6d7ee'),cap:true,fr:true},
+  B:{mat:'gelo',pal:P5('#2a5d8c','#4e93cd','#7cc0ec','#b3e1f8','#ffffff'),cap:true,fr:true},
+  P:{mat:'tabua',pal:P5('#3a2412','#6a4424','#8f5f33','#b27a44','#dcac6e'),cap:true,fr:true,post:true},
+  cap:{kind:'neve',main:'#f6fbff',lo:'#cfe4f5',out:'#5a86b4'},fr:{kind:'pingentes',c:'#bfe8ff',out:'#4a86bd'},
+  liq:{kind:'nenhum',c1:'#38cde0',c2:'#1f9fc6',c3:'#10709f',foam:'#effffe'},acc:'#7fe3ff',crate:'madeira',climb:'corda',extra:'nenhum',glyphs:false},
+ w6:{nome:'Mundo 6 · Cidade das Profundezas',slug:'m6_profundezas',bg:['#150f2a','#2d2150'],
+  desc:'Rocha escura de mina, vigas de madeira, trilhos, cristais roxos.',
+  A:{mat:'rocha',pal:P5('#110d1b','#2b2540','#42395c','#5a5178','#8c83b0'),cap:false,fr:false},
+  B:{mat:'tabua',pal:P5('#2b1808','#5a3414','#84501f','#a86a2c','#d79a46'),cap:false,fr:false},
+  P:{mat:'tabua',pal:P5('#2b1808','#5a3414','#84501f','#a86a2c','#d79a46'),cap:false,fr:false,post:true},
+  cap:{kind:'areia',main:'#6a6280',lo:'#4a4262',out:'#1a1428'},fr:{kind:'cipos',c:'#3f6a2c',out:'#1d3a17'},
+  liq:{kind:'nenhum',c1:'#38cde0',c2:'#1f9fc6',c3:'#10709f',foam:'#effffe'},acc:'#b45cff',crate:'madeira',climb:'corrente',extra:'trilho',glyphs:false},
+ w7:{nome:'Mundo 7 · Santuário da Floresta Antiga',slug:'m7_santuario',bg:['#9fdcc8','#f2f8dc'],
+  desc:'Pedra talhada com glifos e musgo, raízes e cipós, cristais turquesa.',
+  A:{mat:'tijolo',pal:P5('#2b2a1b','#6b6a46','#938d5c','#b9b27b','#e2dba6'),cap:true,fr:true},
+  B:{mat:'rocha',pal:P5('#2c2018','#5b4129','#816039','#a3814d','#caa971'),cap:true,fr:true},
+  P:{mat:'tijolo',pal:P5('#2b2a1b','#6b6a46','#938d5c','#b9b27b','#e2dba6'),cap:true,fr:true,post:true},
+  cap:{kind:'musgo',main:'#74c43f',lo:'#3f9138',out:'#1f5a22'},fr:{kind:'cipos',c:'#3f9a3a',out:'#1f5a22'},
+  liq:{kind:'agua',c1:'#5fdcea',c2:'#2bb2cc',c3:'#1a7ea8',foam:'#f2ffff'},acc:'#44e3d0',crate:'madeira',climb:'cipo',extra:'nenhum',glyphs:true},
+ w8:{nome:'Mundo 8 · Fortaleza da Forja',slug:'m8_forja',bg:['#35161e','#a8401b'],
+  desc:'Metal escuro com rebites e faixas de perigo, basalto, lava e cristais azuis.',
+  A:{mat:'metal',pal:P5('#140f10','#3a3236','#5c5154','#80716f','#bda99c'),cap:false,fr:false},
+  B:{mat:'rocha',pal:P5('#120d0f','#2f2629','#483b3e','#645450','#907c72'),cap:false,fr:false},
+  P:{mat:'metal',pal:P5('#140f10','#3a3236','#5c5154','#80716f','#bda99c'),cap:false,fr:false,post:true},
+  cap:{kind:'areia',main:'#5a4a48',lo:'#3a2f30',out:'#140f10'},fr:{kind:'cipos',c:'#3f6a2c',out:'#1d3a17'},
+  liq:{kind:'lava',c1:'#ffb02a',c2:'#ee5a14',c3:'#8c1c0c',foam:'#fff0a0'},acc:'#4fc3ff',crate:'hazard',climb:'corrente',extra:'nenhum',glyphs:false}
+};
+const MATS={tabua:'Madeira (tábuas)',rocha:'Rocha natural',tijolo:'Pedra talhada',metal:'Metal (placas)',gelo:'Gelo'};
+const CAPS={neve:'Neve',musgo:'Musgo',grama:'Grama',areia:'Areia/poeira'};
+const FRS={pingentes:'Pingentes de gelo',cipos:'Cipós'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const CFG={T:96,seed:1,round:9,ow:24,capT:15,world:'w1',...clone(WORLDS.w1)};
+let TS=null,DEMO=null,tmr=0;
+
+/* ---------------------------------------------------------------------
+   Ruído periódico e células de Worley (periódicos => textura sem emenda)
+   --------------------------------------------------------------------- */
+function pnoise(N,gx,gy,seed){
+ gx=Math.max(1,Math.round(gx));gy=Math.max(1,Math.round(gy));
+ const r=rngf(seed),L=new Float32Array(gx*gy);for(let i=0;i<L.length;i++)L[i]=r()*2-1;
+ const i0=new Int32Array(N),i1=new Int32Array(N),xf=new Float32Array(N);
+ for(let x=0;x<N;x++){const u=(x+.5)/N*gx,i=Math.floor(u),f=u-i;i0[x]=i%gx;i1[x]=(i+1)%gx;xf[x]=f*f*(3-2*f)}
+ const out=new Float32Array(N*N);
+ for(let y=0;y<N;y++){const v=(y+.5)/N*gy,j=Math.floor(v),f=v-j,fy=f*f*(3-2*f),ra=(j%gy)*gx,rb=((j+1)%gy)*gx;
+  for(let x=0;x<N;x++){const fx=xf[x],a=L[ra+i0[x]],b=L[ra+i1[x]],c=L[rb+i0[x]],d=L[rb+i1[x]];out[y*N+x]=(a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy}}
+ return out}
+function worley(N,T,g,seed,jit=.9){
+ const r=rngf(seed),px=new Float32Array(g*g),py=new Float32Array(g*g),id=new Float32Array(g*g);
+ for(let j=0;j<g;j++)for(let i=0;i<g;i++){const k=j*g+i;px[k]=(i+.5+(r()-.5)*jit)/g;py[k]=(j+.5+(r()-.5)*jit)/g;id[k]=r()}
+ const F1=new Float32Array(N*N),F2=new Float32Array(N*N),ID=new Float32Array(N*N),VX=new Float32Array(N*N),VY=new Float32Array(N*N);
+ for(let y=0;y<N;y++){const v=(y+.5)/N,cj=Math.floor(v*g);
+  for(let x=0;x<N;x++){const u=(x+.5)/N,ci=Math.floor(u*g);let f1=1e9,f2=1e9,bi=0,bx=0,by=0;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){
+    const ii=ci+di,jj=cj+dj,wi=((ii%g)+g)%g,wj=((jj%g)+g)%g,k=wj*g+wi;
+    const dx=(u-(px[k]+(ii-wi)/g))*T,dy=(v-(py[k]+(jj-wj)/g))*T,d=Math.hypot(dx,dy);
+    if(d<f1){f2=f1;f1=d;bi=k;bx=dx;by=dy}else if(d<f2)f2=d}
+   const o=y*N+x;F1[o]=f1;F2[o]=f2;ID[o]=id[bi];VX[o]=bx;VY[o]=by}}
+ return{F1,F2,ID,VX,VY}}
+function transpose(a,N,ch=3){const o=new Float32Array(a.length);for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(let c=0;c<ch;c++)o[(x*N+y)*ch+c]=a[(y*N+x)*ch+c];return o}
+const LX=-.6,LY=-.8;
+
+/* ---------------------------------------------------------------------
+   Texturas dos materiais (todas periódicas no tile)
+   --------------------------------------------------------------------- */
+const D5=p=>({o:hx(p.o),d:hx(p.d),m:hx(p.m),l:hx(p.l),h:hx(p.h)});
+const tone=(P,v)=>v<.5?mixc(P.d,P.m,v*2):mixc(P.m,P.l,(v-.5)*2);
+
+function texTabua(C,P,seed,o={}){
+ const {N,SS,T,s}=C,ph=o.ph||T/4,np=o.pieces||2,pl=T/np,out=new Float32Array(N*N*3);
+ const g1=pnoise(N,2,Math.max(1,T/ph*7),seed+1),g2=pnoise(N,5,Math.max(1,T/ph*28),seed+2);
+ const r=rngf(seed*13+7),J=[],V=[];for(let i=0;i<8;i++){J.push(o.joint!=null?o.joint+i*T*.37:r()*T);V.push(Array.from({length:np},()=>r()))}
+ for(let y=0;y<N;y++){const Y=(y+.5)/SS,row=Math.floor(Y/ph),ly=Y-row*ph,rr=row%8;
+  for(let x=0;x<N;x++){const X=(x+.5)/SS,q=(((X-J[rr])%T)+T)%T,pi=Math.min(np-1,Math.floor(q/pl)),lx=q-pi*pl,i=y*N+x;
+   const b=tone(P,.15+.7*V[rr][pi]);let k=1+g1[i]*.07+g2[i]*.05;if(g2[i]>1.05)k*=.9;
+   let c=[b[0]*k,b[1]*k,b[2]*k];
+   if(ly<1.5*s)c=mixc(c,P.o,.5);else if(ly<3.4*s)c=mixc(c,P.h,.28);else if(ly>ph-2.2*s)c=mixc(c,P.o,.38);
+   if(lx<1.4*s)c=mixc(c,P.o,.7);
+   const nd=Math.min(Math.hypot(lx-5.5*s,ly-ph/2),Math.hypot(lx-(pl-5.5*s),ly-ph/2));
+   if(nd<1.8*s)c=mixc(P.d,P.o,.65);else if(nd<2.6*s)c=mixc(c,P.o,.25);
+   out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}}
+ return out}
+function texTijolo(C,P,seed,o={}){
+ const {N,SS,T,s}=C,rows=o.rows||4,bh=o.bh||T/rows,bw=o.bw||T/2,out=new Float32Array(N*N*3),sp=pnoise(N,T/3,T/3,seed+3),mor=mixc(P.d,P.o,.55);
+ const m=1.9*s;
+ for(let y=0;y<N;y++){const Y=(y+.5)/SS,row=Math.floor(Y/bh),ly=Y-row*bh;
+  for(let x=0;x<N;x++){const X=(x+.5)/SS,bx=(((X+(row%2)*bw/2)%T)+T)%T,col=Math.floor(bx/bw),lx=bx-col*bw,i=y*N+x;
+   let c;
+   if(lx<m||ly<m)c=mixc(mor,P.d,.25+.2*sp[i]);
+   else{const id=hash3(row,col,seed),b=tone(P,.2+.65*id);c=b;
+    if(ly<m+1.8*s)c=mixc(c,P.h,.3);else if(lx<m+1.5*s)c=mixc(c,P.h,.14);
+    if(ly>bh-1.9*s)c=mixc(c,P.o,.3);else if(lx>bw-1.7*s)c=mixc(c,P.o,.18);
+    const k=1+sp[i]*.05;c=[c[0]*k,c[1]*k,c[2]*k];
+    if(sp[i]>.8)c=mixc(c,P.h,.12);else if(sp[i]<-.8)c=mixc(c,P.o,.14)}
+   out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}}
+ return out}
+function texRocha(C,P,seed){
+ const {N,T,s}=C,out=new Float32Array(N*N*3),W=worley(N,T,3,seed+5,.95),n1=pnoise(N,10,10,seed+6),n2=pnoise(N,T/2,T/2,seed+7),edge=mixc(P.d,P.o,.7);
+ for(let i=0;i<N*N;i++){
+  let c=tone(P,.12+.8*W.ID[i]);
+  const lit=(W.VX[i]*LX*-1+W.VY[i]*LY*-1)/(T/4);   // lado voltado para a luz fica mais claro
+  const k=1+clamp(-lit,-1,1)*.14+n1[i]*.05+n2[i]*.04;c=[c[0]*k,c[1]*k,c[2]*k];
+  const e=W.F2[i]-W.F1[i];
+  if(e<1.5*s)c=mixc(c,edge,.9);else if(e<3.4*s)c=mixc(c,edge,.35*(1-(e-1.5*s)/(1.9*s)));
+  if(n2[i]>1.35)c=mixc(c,P.h,.16);else if(n2[i]<-1.4)c=mixc(c,P.o,.2);
+  out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}
+ return out}
+function texMetal(C,P,seed,o={}){
+ const {N,SS,T,s}=C,out=new Float32Array(N*N*3),pw=o.pw||T/2,br=pnoise(N,3,90,seed+8),sc=pnoise(N,T/6,T/6,seed+9);
+ for(let y=0;y<N;y++){const Y=(y+.5)/SS;
+  for(let x=0;x<N;x++){const X=(x+.5)/SS,i=y*N+x,px=Math.floor(X/pw),py=Math.floor(Y/pw),lx=X-px*pw,ly=Y-py*pw,id=hash3(px,py,seed);
+   let c=mixc(P.m,id<.5?P.d:P.l,.12+.22*id);const k=1+br[i]*.035;c=[c[0]*k,c[1]*k,c[2]*k];
+   const dm=Math.min(lx,ly,pw-lx,pw-ly);
+   if(dm<1.6*s)c=mixc(P.d,P.o,.65);
+   else if(dm<3.6*s){const top=Math.min(lx,ly)<Math.min(pw-lx,pw-ly);c=top?mixc(c,P.h,.42):mixc(c,P.o,.4)}
+   for(const cx of[8*s,pw-8*s])for(const cy of[8*s,pw-8*s]){const rr=Math.hypot(lx-cx,ly-cy);
+    if(rr<2.9*s)c=mixc(P.d,P.o,.5);if(rr<2.0*s)c=mixc(P.m,P.l,.35);if(Math.hypot(lx-cx+.8*s,ly-cy+.8*s)<.9*s)c=mixc(P.h,WHITE,.3)}
+   if(sc[i]>1.25)c=mixc(c,P.h,.18);
+   out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}}
+ return out}
+function texGelo(C,P,seed){
+ const {N,T,s}=C,out=new Float32Array(N*N*3),W=worley(N,T,3,seed+11,.9),n1=pnoise(N,6,6,seed+12),n2=pnoise(N,T/3,T/3,seed+13);
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,X=(x+.5)/C.SS,Y=(y+.5)/C.SS;
+  let c=mixc(P.m,P.l,.4+.45*n1[i]+.25*(W.ID[i]-.5));
+  const e=W.F2[i]-W.F1[i];if(e<1.3*s)c=mixc(c,P.h,.6);else if(e<3*s)c=mixc(c,P.m,.25);
+  const st=((((X+Y)/T)*2)%1+1)%1;if(st<.05)c=mixc(c,P.h,.35);else if(st>.9&&st<.93)c=mixc(c,P.h,.18);
+  if(n2[i]>1.4)c=mixc(c,P.h,.3);
+  out[i*3]=c[0];out[i*3+1]=c[1];out[i*3+2]=c[2]}
+ return out}
+function texPlatMetal(C,P,seed,th,acc){
+ const {N,SS,T,s}=C,base=texMetal(C,P,seed,{pw:T/2}),A=hx(acc||'#f3c21a'),dk=[24,20,20];
+ for(let y=0;y<N;y++){const Y=(y+.5)/SS;if(Y<th*.56||Y>th)continue;
+  for(let x=0;x<N;x++){const X=(x+.5)/SS,i=(y*N+x)*3,st=((((X+Y)/(T/4))%1)+1)%1;
+   let c=st<.5?A:dk;if(Y>th-1.6*s)c=mixc(c,P.o,.6);if(Y<th*.56+1.6*s)c=mixc(c,P.o,.55);
+   base[i]=c[0];base[i+1]=c[1];base[i+2]=c[2]}}
+ return base}
+function texFor(mat,C,P,seed,o={}){
+ if(mat==='tabua')return texTabua(C,P,seed,o);
+ if(mat==='tijolo')return texTijolo(C,P,seed,o);
+ if(mat==='metal')return texMetal(C,P,seed,o);
+ if(mat==='gelo')return texGelo(C,P,seed);
+ return texRocha(C,P,seed)}
+
+/* ---------------------------------------------------------------------
+   Topo (neve/musgo/grama/areia) e franja (pingentes/cipós)
+   --------------------------------------------------------------------- */
+function mkCap(C,cap,thick,seed){
+ const {T,s}=C,amp={neve:7.5,musgo:5,grama:4.2,areia:2.6}[cap.kind]*s,r=rngf(seed*5+1);
+ const broad=cap.kind==='neve'||cap.kind==='areia',k=broad?[2,3,5]:[3,5,8],ph=[r()*6.283,r()*6.283,r()*6.283];
+ const ct=X=>Math.max(3*s,thick+amp*(.55*Math.sin(2*Math.PI*k[0]*X/T+ph[0])+.3*Math.sin(2*Math.PI*k[1]*X/T+ph[1])+.15*Math.sin(2*Math.PI*k[2]*X/T+ph[2])));
+ const main=hx(cap.main),lo=hx(cap.lo);
+ return{ct,main,lo,out:hx(cap.out),hl:mixc(main,WHITE,.65),kind:cap.kind,nf:pnoise(C.N,T/4,T/4,seed+21)}}
+function mkFringe(C,fr,fh,seed){
+ const {T,s}=C,r=rngf(seed*29+3),sp=[],ped=fr.kind==='pingentes',n=ped?4:3;
+ for(let i=0;i<n;i++){const w=(ped?.16+.08*r():.08+.03*r())*T,c=(i+.5)*T/n+(r()-.5)*T/14;
+  sp.push({c:clamp(c,w/2+2*s,T-w/2-2*s),w,h:fh*(ped?.42+.58*r():.5+.5*r())})}
+ const hp=X=>{let h=0;for(const q of sp){const u=Math.abs(X-q.c)/(q.w/2);if(u<1){const v=ped?q.h*(1-u):q.h*Math.sqrt(1-u*u);if(v>h)h=v}}return h};
+ const c=hx(fr.c);return{fh,hp,c,out:hx(fr.out),hl:mixc(c,WHITE,.6),ped}}
+
+/* ---------------------------------------------------------------------
+   Formas: cada função devolve d (distância p/ dentro), normal p/ fora
+   --------------------------------------------------------------------- */
+function blockShape(mask,C,rr,fx){
+ const {T}=C,oN=!(mask&1),oE=!(mask&4),oS=!(mask&16),oW=!(mask&64);
+ const iNE=!(mask&2)&&(mask&1)&&(mask&4),iSE=!(mask&8)&&(mask&16)&&(mask&4),iSW=!(mask&32)&&(mask&16)&&(mask&64),iNW=!(mask&128)&&(mask&1)&&(mask&64);
+ return(X,Y,SH)=>{
+  let d=1e9,nx=0,ny=0;
+  if(oN&&Y<d){d=Y;nx=0;ny=-1}
+  if(oE&&T-X<d){d=T-X;nx=1;ny=0}
+  if(oW&&X<d){d=X;nx=-1;ny=0}
+  if(oS){if(fx){const h=fx.hp(X),m=fx.hp(X+.6)-fx.hp(X-.6),dd=(T-fx.fh+h-Y)/Math.sqrt(1+m*m);if(dd<d){d=dd;const q=Math.hypot(m,1);nx=-m/q;ny=1/q}}
+   else if(T-Y<d){d=T-Y;nx=0;ny=1}}
+  const arc=(cx,cy)=>{const hh=Math.hypot(X-cx,Y-cy)||1e-6,dc=rr-hh;if(dc<d){d=dc;nx=(X-cx)/hh;ny=(Y-cy)/hh}};
+  if(rr>0){if(oN&&oW&&X<rr&&Y<rr)arc(rr,rr);if(oN&&oE&&X>T-rr&&Y<rr)arc(T-rr,rr);
+   if(!fx){if(oS&&oW&&X<rr&&Y>T-rr)arc(rr,T-rr);if(oS&&oE&&X>T-rr&&Y>T-rr)arc(T-rr,T-rr)}}
+  const inner=(cx,cy)=>{const hh=Math.hypot(X-cx,Y-cy)||1e-6;if(hh<d){d=hh;nx=(cx-X)/hh;ny=(cy-Y)/hh}};
+  if(iNE)inner(T,0);if(iSE)inner(T,T);if(iSW)inner(0,T);if(iNW)inner(0,0);
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=oN;SH.zone=(oS&&fx&&Y>T-fx.fh)?2:0}}
+function platShape(kind,C,th,rr,post,fx){
+ const {T,s}=C,oW=kind==='L'||kind==='single',oE=kind==='R'||kind==='single',px0=T*.36,px1=T*.64;
+ return(X,Y,SH)=>{
+  let d=Y,nx=0,ny=-1;const yb=th;
+  if(fx){const h=fx.hp(X),m=fx.hp(X+.6)-fx.hp(X-.6),dd=(yb+h-Y)/Math.sqrt(1+m*m);if(dd<d){d=dd;const q=Math.hypot(m,1);nx=-m/q;ny=1/q}}
+  else if(yb-Y<d){d=yb-Y;nx=0;ny=1}
+  if(oW&&X<d){d=X;nx=-1;ny=0}
+  if(oE&&T-X<d){d=T-X;nx=1;ny=0}
+  const arc=(cx,cy)=>{const hh=Math.hypot(X-cx,Y-cy)||1e-6,dc=rr-hh;if(dc<d){d=dc;nx=(X-cx)/hh;ny=(Y-cy)/hh}};
+  if(rr>0){if(oW&&X<rr&&Y<rr)arc(rr,rr);if(oE&&X>T-rr&&Y<rr)arc(T-rr,rr);
+   if(!fx){if(oW&&X<rr&&Y>yb-rr)arc(rr,yb-rr);if(oE&&X>T-rr&&Y>yb-rr)arc(T-rr,yb-rr)}}
+  let zone=(fx&&Y>yb)?2:0;
+  if(post&&Y>=yb-3*s){const dp=Math.min(X-px0,px1-X);if(dp>d){d=dp;nx=X-px0<px1-X?-1:1;ny=0;zone=3}}
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.zone=zone}}
+function postShape(C,kind){ // pilar_meio / pilar_base
+ const {T,s}=C,px0=T*.36,px1=T*.64,fl=14*s;
+ return(X,Y,SH)=>{
+  let a=px0,b=px1;if(kind==='base'&&Y>T-fl){const f=(Y-(T-fl))/fl*10*s;a-=f;b+=f}
+  SH.d=Math.min(X-a,b-X);SH.nx=X-a<b-X?-1:1;SH.ny=0;SH.oN=false;SH.zone=3}}
+function rectShape(x0,y0,x1,y1,rr,zone=3){
+ return(X,Y,SH)=>{
+  let d=Math.min(X-x0,x1-X,Y-y0,y1-Y),nx=0,ny=0;
+  const m=Math.min(X-x0,x1-X,Y-y0,y1-Y);
+  if(m===X-x0){nx=-1}else if(m===x1-X){nx=1}else if(m===Y-y0){ny=-1}else ny=1;
+  if(rr>0){const cx=X<x0+rr?x0+rr:X>x1-rr?x1-rr:null,cy=Y<y0+rr?y0+rr:Y>y1-rr?y1-rr:null;
+   if(cx!==null&&cy!==null){const hh=Math.hypot(X-cx,Y-cy)||1e-6;d=rr-hh;nx=(X-cx)/hh;ny=(Y-cy)/hh}}
+  SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=true;SH.zone=zone}}
+
+/* ---------------------------------------------------------------------
+   Rasterização (supersampling) + decalques + redução
+   --------------------------------------------------------------------- */
+function rasterize(C,sp){
+ const {N,SS,s}=C,id=new ImageData(N,N),o=id.data,SH={d:0,nx:0,ny:0,oN:false,zone:0},rgb=[0,0,0];
+ const ow=C.ow*s,bv=2.8*s,ao=9*s,P=sp.P,Pp=sp.Pp||sp.P,cap=sp.cap,fr=sp.fr;
+ for(let y=0;y<N;y++){const Y=(y+.5)/SS;
+  for(let x=0;x<N;x++){const X=(x+.5)/SS;
+   sp.shape(X,Y,SH);if(SH.d<0)continue;
+   const i=y*N+x,zone=SH.zone;let r,g,b,oc=zone===3?Pp.o:P.o,hl=zone===3?Pp.h:P.h,inCap=false;
+   if(sp.cf){sp.cf(X,Y,SH,rgb);r=rgb[0];g=rgb[1];b=rgb[2];oc=sp.oc||oc;hl=sp.hl||hl}
+   else{const T=zone===3?sp.texPost:sp.tex;r=T[i*3];g=T[i*3+1];b=T[i*3+2]}
+   if(cap&&SH.oN&&zone!==3){const ctv=cap.ct(X);
+    if(Y<ctv){inCap=true;const t=Y/ctv;let c=mixc(cap.main,cap.lo,t*.85);const nf=cap.nf[i];
+     if(nf>1.1)c=mixc(c,cap.lo,.55);else if(nf<-1.15&&Y>5*s)c=mixc(c,cap.hl,.5);
+     if(Y>ctv-2.2*s)c=mixc(c,cap.lo,.55),c=mixc(c,BLACK,.12);
+     r=c[0];g=c[1];b=c[2];oc=cap.out;hl=cap.hl}
+    else if(Y<ctv+5*s){const k=.7+.3*(Y-ctv)/(5*s);r*=k;g*=k;b*=k}}
+   if(zone===2&&fr){const t=(Y-sp.yb)/fr.fh;const c=mixc(fr.c,WHITE,.28*t+.05);r=c[0];g=c[1];b=c[2];oc=fr.out;hl=fr.hl}
+   if(zone===3&&sp.yb&&Y>sp.yb-3*s&&Y<sp.yb+6*s){const k=.68+.32*sstep(sp.yb-3*s,sp.yb+6*s,Y);r*=k;g*=k;b*=k}
+   const d=SH.d,lit=SH.nx*LX+SH.ny*LY;
+   if(d<ow){r=oc[0];g=oc[1];b=oc[2]}
+   else if(d<ow+bv){if(lit>.3){const t=Math.min(1,lit)*.55;r=lerp(r,hl[0],t);g=lerp(g,hl[1],t);b=lerp(b,hl[2],t)}
+    else if(lit<-.3){r=lerp(r,oc[0],.32);g=lerp(g,oc[1],.32);b=lerp(b,oc[2],.32)}}
+   else if(d<ow+bv+ao){const t=1-(d-ow-bv)/ao,k=1-.22*t*t*(lit<0?1:.55);r*=k;g*=k;b*=k}
+   const j=i*4;o[j]=r;o[j+1]=g;o[j+2]=b;o[j+3]=sp.alpha||255}}
+ return id}
+function downsample(C,id){
+ const {N,T,SS}=C,d=id.data,acc=new Float32Array(T*T*4),out=new ImageData(T,T),o=out.data,den=SS*SS;
+ for(let y=0;y<N;y++){const row=((y/SS)|0)*T;for(let x=0;x<N;x++){const i=(y*N+x)*4,a=d[i+3];if(!a)continue;const j=(row+((x/SS)|0))*4,w=a/255;
+  acc[j]+=d[i]*w;acc[j+1]+=d[i+1]*w;acc[j+2]+=d[i+2]*w;acc[j+3]+=w}}
+ for(let k=0;k<T*T;k++){const c=acc[k*4+3];if(c>1e-6){o[k*4]=acc[k*4]/c;o[k*4+1]=acc[k*4+1]/c;o[k*4+2]=acc[k*4+2]/c;o[k*4+3]=Math.min(255,c/den*255)}}
+ return out}
+function finish(C,id,decor){
+ if(decor){const cv=document.createElement('canvas');cv.width=cv.height=C.N;const g=cv.getContext('2d',{willReadFrequently:true});g.putImageData(id,0,0);decor(g,C.SS*C.s);id=g.getImageData(0,0,C.N,C.N)}
+ return downsample(C,id)}
+
+/* ---------------------------------------------------------------------
+   Decalques (só nos tiles de preenchimento e props: nunca encostam na borda)
+   --------------------------------------------------------------------- */
+function poly(g,pts,c){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=css(c);g.fill()}
+function blob(g,cx,cy,rx,ry,rand,P,q){
+ const jit=Array.from({length:11},()=>1+(rand()*.26-.13)),pts=(sh,dx=0,dy=0)=>jit.map((j,i)=>[cx+dx+(rx-sh)*j*Math.cos(6.283*i/11),cy+dy+(ry-sh)*j*Math.sin(6.283*i/11)]);
+ poly(g,pts(0,q,1.4*q),P.o);poly(g,pts(0),mixc(P.o,P.d,.4));poly(g,pts(1.2*q),P.m);poly(g,pts(1.9*q,-.7*q,-.7*q),P.l);
+ g.beginPath();g.ellipse(cx-rx*.32,cy-ry*.35,rx*.2,ry*.16,0,0,6.283);g.fillStyle=css(P.h);g.fill()}
+function crack(g,x,y,rand,n,P,q,dir=1){g.beginPath();g.moveTo(x,y);for(let i=0;i<n;i++){x+=dir*(1.4+rand()*1.6)*q;y+=(rand()*5-2.5)*q;g.lineTo(x,y)}
+ g.strokeStyle=css(P.o);g.globalAlpha=.8;g.lineWidth=1.3*q;g.lineJoin='round';g.lineCap='round';g.stroke();g.globalAlpha=1}
+function knot(g,cx,cy,rx,ry,P,q){for(let i=3;i>=0;i--){g.fillStyle=css(i%2?mixc(P.m,P.d,.3):mixc(P.d,P.o,.5));g.beginPath();g.ellipse(cx,cy,rx*(i+1)/4,ry*(i+1)/4,0,0,6.283);g.fill()}}
+function glyph(g,cx,cy,q,P,glow,kind){
+ g.save();g.translate(cx,cy);
+ const stroke=(c,w)=>{g.strokeStyle=css(c);g.lineWidth=w;g.lineCap='round';g.lineJoin='round'},path=()=>{g.beginPath();
+  if(kind===0){g.arc(0,0,11*q,0,6.283);g.moveTo(0,-11*q);g.lineTo(0,-20*q);g.moveTo(0,11*q);g.lineTo(0,20*q);g.moveTo(-11*q,0);g.lineTo(-20*q,0);g.moveTo(11*q,0);g.lineTo(20*q,0);g.moveTo(4*q,0);g.arc(0,0,4*q,0,6.283)}
+  else if(kind===1){g.moveTo(-14*q,12*q);g.lineTo(0,-14*q);g.lineTo(14*q,12*q);g.closePath();g.moveTo(0,-2*q);g.lineTo(0,10*q)}
+  else{g.moveTo(-14*q,-10*q);g.lineTo(14*q,-10*q);g.moveTo(-14*q,0);g.lineTo(14*q,0);g.moveTo(-14*q,10*q);g.lineTo(14*q,10*q);g.moveTo(0,-14*q);g.lineTo(0,14*q)}};
+ path();stroke(P.o,5*q);g.stroke();path();stroke(glow,2.6*q);g.stroke();g.globalAlpha=.35;path();stroke(WHITE,1*q);g.stroke();g.globalAlpha=1;g.restore()}
+function crystals(g,q,T,acc,P,seed){
+ const A=hx(acc),dk=mixc(A,BLACK,.55),lt=mixc(A,WHITE,.55),r=rngf(seed*3+1),cs=[[.32,.78,.2,.42],[.5,.8,.26,.58],[.68,.76,.18,.36]];
+ g.save();g.shadowColor=acc;g.shadowBlur=9*q;
+ for(const [fx,fy,fw,fh] of cs){const cx=fx*T*q,by=fy*T*q,w=fw*T*q,h=fh*T*q*(.9+.2*r());
+  const pts=[[cx-w/2,by],[cx-w*.42,by-h*.72],[cx,by-h],[cx+w*.42,by-h*.72],[cx+w/2,by]];
+  poly(g,pts.map(p=>[p[0]+.6*q,p[1]+.8*q]),dk);poly(g,pts,dk);poly(g,[pts[0],pts[1],pts[2],[cx-w*.06,by]],A);
+  poly(g,[pts[2],pts[3],pts[4],[cx-w*.06,by]],mixc(A,BLACK,.18));poly(g,[[cx-w*.3,by-h*.2],[cx-w*.28,by-h*.62],[cx-w*.14,by-h*.7],[cx-w*.14,by-h*.2]],lt)}
+ g.restore()}
+function decorFill(set,variant,C,seed,glyphs,acc){
+ const {T,s}=C,P=set.P;
+ return(g,q)=>{
+  const rand=rngf(seed*131+variant*7919+7),W=T*q;
+  const at=(a,b)=>[(a+rand()*(b-a))*W,(.22+rand()*.56)*W];
+  if(set.mat==='tabua'){
+   if(variant===1){knot(g,.5*W,.5*W,7*q,4.5*q,P,q)}
+   else if(variant===2){crack(g,.28*W,.52*W,rand,8,P,q)}
+   else if(variant===3){knot(g,.3*W,.38*W,5.5*q,3.5*q,P,q);crack(g,.52*W,.7*W,rand,6,P,q)}}
+  else if(set.mat==='rocha'){
+   if(variant===1){blob(g,.3*W,.32*W,13*q,9.5*q,rand,P,q);blob(g,.68*W,.66*W,9*q,7*q,rand,P,q)}
+   else if(variant===2){crack(g,.22*W,.3*W,rand,9,P,q);crack(g,.5*W,.72*W,rand,6,P,q)}
+   else if(variant===3){blob(g,.66*W,.36*W,8*q,6.5*q,rand,P,q);crack(g,.2*W,.68*W,rand,7,P,q)}}
+  else if(set.mat==='tijolo'){
+   if(variant===1){crack(g,.26*W,.3*W,rand,8,P,q)}
+   else if(variant===2){if(glyphs)glyph(g,.5*W,.5*W,q*1.1,P,hx(acc),Math.floor(rand()*3));else crack(g,.55*W,.55*W,rand,7,P,q,-1)}
+   else if(variant===3){if(glyphs)glyph(g,.5*W,.5*W,q*1.1,P,hx(acc),1);else{crack(g,.3*W,.7*W,rand,6,P,q);crack(g,.6*W,.28*W,rand,5,P,q)}}}
+  else if(set.mat==='metal'){
+   if(variant===1){g.fillStyle=css(P.o);for(let i=0;i<5;i++)g.fillRect(.3*W,(.3+i*.09)*W,.4*W,3.4*q);g.fillStyle=css(mixc(P.d,P.o,.6));for(let i=0;i<5;i++)g.fillRect(.3*W,(.3+i*.09)*W+.8*q,.4*W,1.8*q)}
+   else if(variant===2){g.strokeStyle=css(P.h);g.globalAlpha=.4;g.lineWidth=1.1*q;for(let i=0;i<6;i++){const x=(.2+rand()*.6)*W,y=(.25+rand()*.5)*W;g.beginPath();g.moveTo(x,y);g.lineTo(x+(8+rand()*14)*q,y+(rand()*10-5)*q);g.stroke()}g.globalAlpha=1}
+   else if(variant===3){g.fillStyle=css(P.o);g.fillRect(.36*W,.36*W,.28*W,.28*W);g.fillStyle='#e9b830';g.fillRect(.36*W+1.6*q,.36*W+1.6*q,.28*W-3.2*q,.28*W-3.2*q);g.fillStyle=css(P.o);g.fillRect(.5*W-1.5*q,.42*W,3*q,.1*W);g.fillRect(.5*W-1.5*q,.57*W,3*q,3*q)}}
+  else{ // gelo
+   if(variant===1){crack(g,.22*W,.4*W,rand,9,{o:P.h},q)}
+   else if(variant===2){g.fillStyle=css(P.h);g.globalAlpha=.55;for(let i=0;i<5;i++){const x=(.25+rand()*.5)*W,y=(.25+rand()*.5)*W,r=(1.4+rand()*2.2)*q;g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}g.globalAlpha=1}
+   else if(variant===3){crack(g,.3*W,.3*W,rand,6,{o:P.h},q);crack(g,.5*W,.68*W,rand,7,{o:P.h},q)}}}}
+
+/* ---------------------------------------------------------------------
+   Autotile 47: máscaras canônicas
+   --------------------------------------------------------------------- */
+const canon=m=>{let c=m&(1|4|16|64);if((m&1)&&(m&4)&&(m&2))c|=2;if((m&4)&&(m&16)&&(m&8))c|=8;if((m&16)&&(m&64)&&(m&32))c|=32;if((m&64)&&(m&1)&&(m&128))c|=128;return c};
+const MASKS=[...new Set(Array.from({length:256},(_,m)=>canon(m)))].sort((a,b)=>a-b);
+
+/* ---------------------------------------------------------------------
+   Montagem do kit
+   --------------------------------------------------------------------- */
+function buildKit(cfg){
+ const T=cfg.T,SS=T>128?2:(T>=96?3:4),N=T*SS,s=T/96,C={T,SS,N,s,ow:cfg.ow/10},seed=cfg.seed,rr=cfg.round*s,th=Math.round(.3125*T*2)/2;
+ const mkSet=(key,sd)=>{const S=cfg[key],P=D5(S.pal);return{key,mat:S.mat,P,tex:texFor(S.mat,C,P,seed*100+sd),capOn:S.cap,frOn:S.fr}};
+ const A=mkSet('A',1),B=mkSet('B',2);
+ const capT=cfg.capT*s,cap=(on,k=1)=>on?mkCap(C,cfg.cap,capT*k,seed):null,fh=.22*T,fringe=on=>on?mkFringe(C,cfg.fr,fh,seed):null;
+ const tiles=[],groups=[];const T2=T/2,FULL=[[-T2,-T2],[T2,-T2],[T2,T2],[-T2,T2]];
+ const add=(g,t)=>{tiles.push(t);g.push(t);return t};
+ const mk=(id,decor)=>({img:finish(C,id,decor)});
+ /* ---- blocos autotile A e B ---- */
+ for(const S of[A,B]){
+  const g=[],nm=S.key.toLowerCase(),cp=cap(S.capOn),fx=fringe(S.frOn);
+  for(const m of MASKS){
+   const shape=blockShape(m,C,rr,fx);
+   const id=rasterize(C,{shape,tex:S.tex,P:S.P,cap:cp,fr:fx,yb:T-(fx?fx.fh:0)});
+   add(g,{name:`bloco_${nm}_${String(m).padStart(3,'0')}`,kind:'solid',set:nm,mask:m,poly:FULL,...mk(id)})}
+  for(let v=1;v<=3;v++){
+   const shape=blockShape(255,C,rr,null);
+   const id=rasterize(C,{shape,tex:S.tex,P:S.P,cap:null,fr:null});
+   add(g,{name:`bloco_${nm}_255_${'abc'[v-1]}`,kind:'solid',set:nm,mask:255,variant:v,poly:FULL,...mk(id,decorFill(S,v,C,seed*10+(nm==='a'?1:2),cfg.glyphs&&S.mat==='tijolo',cfg.acc))})}
+  S.g=g;groups.push(g)}
+ /* ---- plataformas e pilares ---- */
+ const PP=D5(cfg.P.pal),PM=cfg.P.mat,pcap=cap(cfg.P.cap,.7),pfr=fringe(cfg.P.fr);
+ const platTex=(joint)=>PM==='metal'?texPlatMetal(C,PP,seed*100+3,th,'#f3c21a'):texFor(PM,C,PP,seed*100+3,{ph:th,rows:1,bh:th,joint});
+ const postBase=PM==='tabua'?transpose(texTabua(C,PP,seed*100+4,{ph:T/4}),N):(PM==='metal'?texMetal(C,PP,seed*100+4):texFor(PM,C,PP,seed*100+4));
+ const platPoly=[[-T2,-T2],[T2,-T2],[T2,-T2+th],[-T2,-T2+th]],gp=[];
+ const texJ=[platTex(T*.31),platTex(T*.62)];
+ for(const [nm,kind,tj] of[['single','single',0],['l','L',0],['m_a','M',0],['m_b','M',1],['r','R',1]])
+  for(const post of[false,true]){
+   const shape=platShape(kind,C,th,rr,post,pfr);
+   const id=rasterize(C,{shape,tex:texJ[tj],texPost:postBase,P:PP,Pp:PP,cap:pcap,fr:pfr,yb:th});
+   add(gp,{name:`plat_${nm}${post?'_poste':''}`,kind:'oneway',set:'p',poly:platPoly,...mk(id)})}
+ for(const k of['meio','base']){
+  const id=rasterize(C,{shape:postShape(C,k==='base'?'base':'meio'),tex:postBase,texPost:postBase,P:PP,Pp:PP});
+  const dec=(g,q)=>{ // faixa de corda/ferro no meio do pilar
+   if(k!=='meio')return;const W=T*q,x0=.36*W,w=.28*W,y0=.42*W,hh=.14*W;
+   g.save();g.beginPath();g.rect(x0,y0,w,hh);g.clip();g.fillStyle=css(PM==='metal'?PP.d:mixc(PP.l,[190,150,80],.5));g.fillRect(x0,y0,w,hh);
+   g.strokeStyle=css(PP.o);g.lineWidth=1.2*q;g.beginPath();for(let i=-4;i<10;i++){g.moveTo(x0+i*5.5*q,y0+hh);g.lineTo(x0+i*5.5*q+hh*.8,y0)}g.stroke();g.restore();
+   g.strokeStyle=css(PP.o);g.lineWidth=1.4*q;g.strokeRect(x0,y0,w,hh)};
+  add(gp,{name:`pilar_${k}`,kind:'decor',set:'p',poly:null,...mk(id,dec)})}
+ groups.push(gp);
+ /* ---- líquidos (4 quadros cada) ---- */
+ const lq=cfg.liq,gl=[];
+ if(lq.kind!=='nenhum'){
+  const L={c1:hx(lq.c1),c2:hx(lq.c2),c3:hx(lq.c3),foam:hx(lq.foam)},lava=lq.kind==='lava';
+  const Wl=worley(N,T,3,seed+31,.95),n1=pnoise(N,4,4,seed+32),n2=pnoise(N,T/4,T/4,seed+33),n3=pnoise(N,T/8,T/8,seed+34);
+  const ys0=.2*T;
+  for(const top of[true,false])for(let f=0;f<4;f++){
+   const id=new ImageData(N,N),o=id.data,sh=Math.round(N*f/4);
+   for(let y=0;y<N;y++){const Y=(y+.5)/SS;
+    for(let x=0;x<N;x++){const X=(x+.5)/SS;
+     let ys=0;if(top)ys=ys0+1.7*s*Math.sin(2*Math.PI*2*X/T+2*Math.PI*f/4)+1.2*s*Math.sin(2*Math.PI*3*X/T-2*Math.PI*3*f/4);
+     if(top&&Y<ys)continue;
+     const dep=top?Y-ys:Y+(T-ys0),i=y*N+(x+sh)%N;
+     let c=mixc(mixc(L.c1,L.c2,sstep(0,.45*T,dep)),L.c3,sstep(.35*T,.82*T,dep));
+     if(lava){const e=Wl.F2[i]-Wl.F1[i];c=mixc(c,L.c3,.35+.5*Wl.ID[i]*.6);if(e<2.6*s)c=mixc(c,L.c1,1-e/(2.6*s)*.6);else if(e<4.4*s)c=mixc(c,L.c2,.3);if(n3[i]>1.2)c=mixc(c,L.c1,.45)}
+     else{const nn=Math.abs(n1[i]);if(nn<.07)c=mixc(c,L.c1,.35*(1-dep/(.9*T)>0?1-dep/(.9*T):0));if(n3[i]>1.3)c=mixc(c,L.foam,.18)}
+     if(top){const dd=Y-ys;if(dd<2.6*s)c=lava?mixc(L.foam,L.c1,.15):L.foam;else if(dd<5.2*s)c=mixc(c,L.foam,.4*(1-(dd-2.6*s)/(2.6*s)))}
+     const j=(y*N+x)*4;o[j]=c[0];o[j+1]=c[1];o[j+2]=c[2];o[j+3]=lava?255:225}}
+   add(gl,{name:`liquido_${top?'topo':'corpo'}_f${f}`,kind:'liquid',set:'l',poly:null,anim:f,animRow:top?'topo':'corpo',img:downsample(C,id)})}
+  groups.push(gl)}
+ /* ---- props ---- */
+ const gr=[],pat=(g,shape,extra)=>{const id=rasterize(C,{P:PP,Pp:PP,shape,...extra});return id};
+ // caixa
+ {const inset=3*s,fw=11*s,hz=cfg.crate==='hazard',AC=hx('#f3c21a'),DK=[26,22,22];
+  const tH=texTabua(C,PP,seed*100+5,{ph:T/4,pieces:1}),tV=transpose(tH,N),tM=texMetal(C,PP,seed*100+6);
+  const cf=(X,Y,SH,o)=>{const i=(Math.min(N-1,(Y*SS)|0)*N+Math.min(N-1,(X*SS)|0))*3,dm=Math.min(X-inset,T-inset-X,Y-inset,T-inset-Y),br=Math.min(Math.abs(X-Y),Math.abs(X+Y-T))<4.6*s&&dm>fw-1;
+   let c;if(dm<fw||br){const t=hz?tM:tV;c=[t[i],t[i+1],t[i+2]];if(dm<fw&&dm>fw-1.6*s)c=mixc(c,PP.o,.55);if(dm<fw-1.6*s&&dm>fw-3.4*s)c=mixc(c,PP.h,.18)}
+   else if(hz){const st=((((X+Y)/(T/3))%1)+1)%1;c=st<.5?AC:DK;if(dm<fw+1.8*s)c=mixc(c,PP.o,.5)}
+   else{const t=tH;c=mixc([t[i],t[i+1],t[i+2]],PP.o,.28)}
+   o[0]=c[0];o[1]=c[1];o[2]=c[2]};
+  const id=pat(gr,rectShape(inset,inset,T-inset,T-inset,3*s),{cf,oc:PP.o,hl:PP.h});
+  add(gr,{name:'caixa',kind:'solid',set:'prop',poly:FULL,img:finish(C,id,hz?null:(g,q)=>{const W=T*q,pts=[[.2,.2],[.8,.2],[.2,.8],[.8,.8]];g.fillStyle=css(PP.o);for(const p of pts){g.beginPath();g.arc(p[0]*W,p[1]*W,1.9*q,0,6.283);g.fill()}})})}
+ // quebrável (rocha com cristal) + rachado
+ {const Sb=B;for(const cr of[false,true]){
+   const shape=blockShape(0,C,rr*1.15,null);
+   const id=rasterize(C,{shape,tex:Sb.tex,P:Sb.P});
+   add(gr,{name:cr?'quebravel_rachado':'quebravel',kind:'breakable',set:'prop',poly:FULL,img:finish(C,id,(g,q)=>{
+    crystals(g,q,T,cfg.acc,Sb.P,seed);if(cr){const rand=rngf(seed*77+3),W=T*q;crack(g,.18*W,.18*W,rand,10,{o:Sb.P.o},q);crack(g,.82*W,.3*W,rand,8,{o:Sb.P.o},q,-1);crack(g,.5*W,.9*W,rand,7,{o:Sb.P.o},q)}})})}}
+ // escada
+ {const lad=(X,Y,SH)=>{const rw=8*s,x0=.2*T,x1=.8*T,r1=Math.min(X-x0,x0+rw-X),r2=Math.min(X-(x1-rw),x1-X),
+   ry=((Y%(T/3))+T/3)%(T/3),yc=T/6,rung=Math.min(Y>0?ry-(yc-3.4*s):0,(yc+3.4*s)-ry);
+   let d=-1,nx=0,ny=0;if(r1>d){d=r1;nx=X-x0<x0+rw-X?-1:1}if(r2>d){d=r2;nx=X-(x1-rw)<x1-X?-1:1}
+   if(X>x0&&X<x1&&rung>d){d=rung;ny=ry<yc?-1:1;nx=0}
+   SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=false;SH.zone=3};
+  add(gr,{name:'escada',kind:'climb',set:'prop',poly:null,img:finish(C,pat(gr,lad,{tex:postBase,texPost:postBase}))})}
+ // corda / corrente / cipó
+ {const ck=cfg.climb,Cc=ck==='corrente'?{a:hx('#9aa3b0'),b:hx('#4a5260'),o:hx('#1a1d24')}:ck==='cipo'?{a:hx('#5fb23a'),b:hx('#2f7a30'),o:hx('#1c4a1f')}:{a:hx('#d9b57a'),b:hx('#9a7440'),o:hx('#3f2a12')};
+  const cx=T/2,wob=ck==='cipo'?5*s:0,cwx=Y=>cx+wob*Math.sin(2*Math.PI*Y/T);
+  let shape,cf;
+  if(ck==='corrente'){
+   shape=(X,Y,SH)=>{const dx=X-cx,l1=((Y-24*s+T/2)%T+T)%T-T/2,l2=((Y-72*s+T/2)%T+T)%T-T/2,e=Math.hypot(dx/(7*s),l1/(27*s));
+    let d=2.7*s-Math.abs(e-.86)*7*s,e2=Math.min(dx+2.7*s,2.7*s-dx,22*s-Math.abs(l2));if(e2>d)d=e2;
+    SH.d=d;SH.nx=Math.sign(dx)||1;SH.ny=0;SH.oN=false;SH.zone=3};
+   cf=(X,Y,SH,o)=>{const t=clamp(.5+(X-cx)/(14*s)*-1,0,1),c=mixc(Cc.a,Cc.b,t);o[0]=c[0];o[1]=c[1];o[2]=c[2]}}
+  else{
+   const hw=(ck==='cipo'?3.4:4.4)*s;
+   shape=(X,Y,SH)=>{const dx=X-cwx(Y);SH.d=hw-Math.abs(dx);SH.nx=dx<0?-1:1;SH.ny=0;SH.oN=false;SH.zone=3;
+    if(ck==='cipo'){for(const [ly,sg] of[[.28,-1],[.74,1]]){const lx=cwx(ly*T)+sg*7*s,dd=Math.hypot((X-lx)/(7.5*s),(Y-ly*T)/(3.8*s));const dl=(1-dd)*3.8*s;if(dl>SH.d){SH.d=dl;SH.nx=sg;SH.ny=0}}}}
+   cf=(X,Y,SH,o)=>{let c;if(ck==='cipo'){c=mixc(Cc.a,Cc.b,.5+.5*Math.sin(2*Math.PI*Y/T*4));if(Math.abs(X-cwx(Y))>hw+1.2*s)c=mixc(Cc.a,WHITE,.1)}
+    else{const st=(((Y+(X-cx)*1.1)/(T/6))%1+1)%1;c=mixc(Cc.a,Cc.b,st<.5?0:1);if(st<.08||(st>.5&&st<.58))c=mixc(c,Cc.o,.55)}
+    o[0]=c[0];o[1]=c[1];o[2]=c[2]}}
+  add(gr,{name:ck,kind:'climb',set:'prop',poly:null,img:finish(C,rasterize(C,{P:PP,Pp:PP,shape,cf,oc:Cc.o,hl:mixc(Cc.a,WHITE,.5)}))})}
+ // trilho
+ if(cfg.extra==='trilho'){
+  const ties=[.08,.42,.76];
+  const shape=(X,Y,SH)=>{let d=-1,nx=0,ny=-1;
+   for(const tx of ties){const x0=tx*T,x1=x0+.16*T;if(X>x0&&X<x1&&Y>T-9*s){const dd=Math.min(X-x0,x1-X,T-Y);if(dd>d){d=dd;nx=X-x0<x1-X?-1:1;ny=0}}}
+   const y0=T-17*s,y1=T-8*s;if(Y>y0&&Y<y1){const dd=Math.min(Y-y0,y1-Y);if(dd>d){d=dd;nx=0;ny=Y-y0<y1-Y?-1:1}}
+   SH.d=d;SH.nx=nx;SH.ny=ny;SH.oN=false;SH.zone=3};
+  const cf=(X,Y,SH,o)=>{const rail=Y<T-8*s,c=rail?mixc(hx('#8d95a6'),hx('#3a4050'),sstep(T-17*s,T-9*s,Y)):mixc(PP.m,PP.d,.3);o[0]=c[0];o[1]=c[1];o[2]=c[2]};
+  add(gr,{name:'trilho',kind:'decor',set:'prop',poly:null,img:finish(C,rasterize(C,{P:PP,Pp:PP,shape,cf,oc:hx('#1a1d24'),hl:hx('#c9d0dc')}))})}
+ groups.push(gr);
+ /* ---- layout do atlas (cada grupo começa numa linha nova) ---- */
+ const COLS=12;let row=0;
+ for(const g of groups){
+  const isLiq=g.length&&g[0].kind==='liquid';
+  if(isLiq){let rrow=row;for(const key of['topo','corpo']){g.filter(t=>t.animRow===key).forEach((t,i)=>t.pos=[i,rrow]);rrow++}row=rrow}
+  else{g.forEach((t,i)=>t.pos=[i%COLS,row+Math.floor(i/COLS)]);row+=Math.ceil(g.length/COLS)}}
+ const atlas=document.createElement('canvas');atlas.width=COLS*T;atlas.height=row*T;const ag=atlas.getContext('2d');
+ for(const t of tiles){const c=document.createElement('canvas');c.width=c.height=T;c.getContext('2d').putImageData(t.img,0,0);t.canvas=c;ag.drawImage(c,t.pos[0]*T,t.pos[1]*T)}
+ const by={};for(const t of tiles)by[t.name]=t;
+ return{T,tiles,groups,atlas,COLS,rows:row,by,th,cfg:clone(cfg),A,B}}
+
+/* ---------------------------------------------------------------------
+   Cena de demonstração
+   --------------------------------------------------------------------- */
+function demoMap(cfg){
+ const W=32,H=12,m=Array.from({length:H},()=>Array(W).fill('.')),R=(c0,r0,c1,r1,ch)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)m[r][c]=ch};
+ R(0,8,7,11,'#');
+ if(cfg.liq.kind!=='nenhum')R(8,9,15,11,'~');else R(8,10,15,11,'R');
+ R(16,7,31,11,'R');R(25,3,31,6,'R');
+ R(9,5,11,5,'=');R(13,4,15,4,'=');
+ for(const c of[10,14]){let r=c===10?6:5;while(r<H&&m[r][c]!=='#'&&m[r][c]!=='R'){m[r][c]='|';r++}}
+ R(13,5,13,8,'C');R(24,3,24,6,'H');
+ m[7][4]='c';m[7][5]='c';m[6][5]='c';m[6][18]='c';m[6][21]='Q';m[6][22]='Q';m[5][21]='Q';
+ if(cfg.extra==='trilho')R(17,6,19,6,'t');
+ return m}
+function composeDemo(K){
+ const cfg=K.cfg,m=demoMap(cfg),H=m.length,W=m[0].length,layers={agua:[],fundo:[],frente:[]},rnd=rngf(cfg.seed*17+5),ch=(c,r)=>c<0||c>=W||r<0||r>=H?'.':m[r][c],wet=(c,r)=>cfg.liq.kind!=='nenhum'&&c>=8&&c<=15&&r>=9;
+ const prev=new Map(),pickFill=(set,c,r)=>{const names=[`bloco_${set}_255`,`bloco_${set}_255_a`,`bloco_${set}_255_b`,`bloco_${set}_255_c`];
+  for(let i=0;i<24;i++){const v=rnd()<.45?0:1+Math.floor(rnd()*3);if(prev.get(c+','+(r-1))!==v&&prev.get((c-1)+','+r)!==v){prev.set(c+','+r,v);return K.by[names[v]]}}return K.by[names[0]]};
+ const put=(L,c,r,t)=>{if(t)layers[L].push([c,r,t])};
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){const x=m[r][c];
+  if(x==='#'||x==='R'){const set=x==='#'?'a':'b',same=(a,b)=>a<0||a>=W||b>=H?true:b<0?false:m[b][a]===x;
+   let mk=0;if(same(c,r-1))mk|=1;if(same(c+1,r-1))mk|=2;if(same(c+1,r))mk|=4;if(same(c+1,r+1))mk|=8;if(same(c,r+1))mk|=16;if(same(c-1,r+1))mk|=32;if(same(c-1,r))mk|=64;if(same(c-1,r-1))mk|=128;
+   mk=canon(mk);put('frente',c,r,mk===255?pickFill(set,c,r):K.by[`bloco_${set}_${String(mk).padStart(3,'0')}`])}
+  if(wet(c,r))put('agua',c,r,K.by[`liquido_${wet(c,r-1)?'corpo':'topo'}_f0`]);
+  if(x==='='){const l=ch(c-1,r)==='=',rt=ch(c+1,r)==='=',post=ch(c,r+1)==='|';
+   let nm=!l&&!rt?'single':!l?'l':!rt?'r':((c%2)?'m_a':'m_b');put('frente',c,r,K.by['plat_'+nm+(post?'_poste':'')])}
+  else if(x==='|'){put('fundo',c,r,K.by[ch(c,r+1)==='|'?'pilar_meio':'pilar_base'])}
+  else if(x==='c')put('frente',c,r,K.by.caixa);
+  else if(x==='Q')put('frente',c,r,K.by[((c+r)%3===0)?'quebravel_rachado':'quebravel']);
+  else if(x==='H')put('fundo',c,r,K.by.escada);
+  else if(x==='C')put('fundo',c,r,K.by[cfg.climb]);
+  else if(x==='t')put('fundo',c,r,K.by.trilho)}
+ return{cols:W,rows:H,layers}}
+function sceneCanvas(K,demo,grid,frame=0){
+ const T=K.T,c=document.createElement('canvas');c.width=demo.cols*T;c.height=demo.rows*T;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,K.cfg.bg[0]);gr.addColorStop(1,K.cfg.bg[1]);g.fillStyle=gr;g.fillRect(0,0,c.width,c.height);
+ for(const L of['agua','fundo','frente'])for(const [col,r,t] of demo.layers[L]){
+  let tt=t;if(t.kind==='liquid'&&frame){const nm=t.name.replace(/_f\d$/,'_f'+frame);tt=K.by[nm]||t}
+  g.drawImage(tt.canvas,col*T,r*T)}
+ if(grid){g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1;g.beginPath();for(let x=0;x<=demo.cols;x++){g.moveTo(x*T+.5,0);g.lineTo(x*T+.5,c.height)}for(let y=0;y<=demo.rows;y++){g.moveTo(0,y*T+.5);g.lineTo(c.width,y*T+.5)}g.stroke()}
+ return c}
+
+/* ---------------------------------------------------------------------
+   Desenho na tela
+   --------------------------------------------------------------------- */
+let animT=0,animF=0;
+function renderScene(){
+ const cv=$('#wScene');if(!TS||!DEMO)return;
+ const c=sceneCanvas(TS,DEMO,$('#wGrid').checked,animF);cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0);
+ const z=+$('#wZoom').value;cv.style.width=Math.round(c.width*z)+'px';cv.style.height='auto';
+ $('#wSceneInfo').textContent=`${DEMO.cols} × ${DEMO.rows} tiles`}
+function renderSheet(){
+ const T=TS.T,pad=18,cols=TS.COLS,cv=$('#wSheet'),g=cv.getContext('2d'),zs=T>128?.5:1,cell=(T*zs)|0;
+ cv.width=cols*(cell+8)+8;cv.height=TS.rows*(cell+pad+8)+8;
+ g.fillStyle='#1d2127';g.fillRect(0,0,cv.width,cv.height);g.font='10px system-ui';
+ for(const t of TS.tiles){const x=8+t.pos[0]*(cell+8),y=8+t.pos[1]*(cell+pad+8);
+  g.fillStyle=TS.cfg.bg[1];g.globalAlpha=.9;g.fillRect(x,y,cell,cell);g.globalAlpha=1;g.drawImage(t.canvas,x,y,cell,cell);
+  g.strokeStyle='#ffffff22';g.strokeRect(x+.5,y+.5,cell-1,cell-1);g.fillStyle='#cfd6e0';
+  const nm=t.name.replace('bloco_','').replace('liquido_','liq_');g.fillText(nm.length>17?nm.slice(0,16)+'…':nm,x,y+cell+12)}
+ $('#wCount').textContent=`${TS.tiles.length} tiles · atlas ${TS.atlas.width}×${TS.atlas.height}px`}
+function run(){clearTimeout(tmr);busy(true);
+ tmr=setTimeout(()=>requestAnimationFrame(()=>{try{TS=buildKit(CFG);DEMO=composeDemo(TS);renderScene();renderSheet()}catch(e){console.error(e);toast('Erro: '+e.message)}busy(false)}),120)}
+
+/* ---------------------------------------------------------------------
+   Exportação (Godot 4.3+)
+   --------------------------------------------------------------------- */
+const SIDES=[[1,'top_side'],[2,'top_right_corner'],[4,'right_side'],[8,'bottom_right_corner'],[16,'bottom_side'],[32,'bottom_left_corner'],[64,'left_side'],[128,'top_left_corner']];
+function godot(K,prefix){
+ const T=K.T,L=['[gd_resource type="TileSet" load_steps=3 format=3]','',`[ext_resource type="Texture2D" path="res://${prefix}/atlas.png" id="1_atlas"]`,'',
+  '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1"]','texture = ExtResource("1_atlas")',`texture_region_size = Vector2i(${T}, ${T})`];
+ const T2=T/2,col=a=>{const c=hx(a);return`Color(${(c[0]/255).toFixed(3)}, ${(c[1]/255).toFixed(3)}, ${(c[2]/255).toFixed(3)}, 1)`};
+ for(const t of K.tiles){
+  if(t.anim>0)continue;   // quadros 1..3 pertencem à animação do quadro 0
+  const k=`${t.pos[0]}:${t.pos[1]}`;
+  if(t.kind==='liquid'){for(let f=0;f<4;f++)L.push(`${k}/animation_frame_${f}/duration = 1.0`);L.push(`${k}/animation_speed = 4.0`)}
+  L.push(`${k}/0 = 0`);
+  if(t.set==='a'||t.set==='b'){const tid=t.set==='a'?0:1;L.push(`${k}/0/terrain_set = 0`,`${k}/0/terrain = ${tid}`);for(const [bit,nm] of SIDES)if(t.mask&bit)L.push(`${k}/0/terrains_peering_bit/${nm} = ${tid}`)}
+  if(t.poly){L.push(`${k}/0/physics_layer_0/polygon_0/points = PackedVector2Array(${t.poly.map(p=>p[0]+', '+p[1]).join(', ')})`);if(t.kind==='oneway')L.push(`${k}/0/physics_layer_0/polygon_0/one_way = true`)}
+  L.push(`${k}/0/custom_data_0 = "${t.kind}"`)}
+ L.push('','[resource]',`tile_size = Vector2i(${T}, ${T})`,'physics_layer_0/collision_layer = 1',
+  'terrain_set_0/mode = 0','terrain_set_0/terrain_0/name = "bloco_a"',`terrain_set_0/terrain_0/color = ${col(K.cfg.A.pal.m)}`,'terrain_set_0/terrain_1/name = "bloco_b"',`terrain_set_0/terrain_1/color = ${col(K.cfg.B.pal.m)}`,
+  'custom_data_layer_0/name = "tipo"','custom_data_layer_0/type = 4','sources/0 = SubResource("TileSetAtlasSource_1")','');
+ return L.join('\n')}
+function demoGd(K,demo,prefix){
+ const out=[];for(const L of['agua','fundo','frente']){const cells=demo.layers[L].map(([c,r,t])=>`[${c}, ${r}, ${t.pos[0]}, ${t.pos[1]}]`).join(', ');out.push(`\t"${L}": [${cells}]`)}
+ return`extends Node2D\n# Cena de demonstração (${demo.cols} x ${demo.rows} tiles). Cada célula: [coluna, linha, atlas_x, atlas_y]\n\nconst TILESET := preload("res://${prefix}/tileset.tres")\nconst CAMADAS := {\n${out.join(',\n')}\n}\n\nfunc _ready() -> void:\n\tfor nome in CAMADAS:\n\t\tvar camada := TileMapLayer.new()\n\t\tcamada.name = nome\n\t\tcamada.tile_set = TILESET\n\t\tadd_child(camada)\n\t\tfor c in CAMADAS[nome]:\n\t\t\tcamada.set_cell(Vector2i(c[0], c[1]), 0, Vector2i(c[2], c[3]))\n`}
+function readme(K,nome,prefix){
+ const T=K.T;
+ return`KIT DE TILES — ${nome} (${T} x ${T} px)\nGerado no Seamless Tile Maker (modo Cenários).\n\nGODOT 4.3+\n1. Copie a pasta "${prefix}" para res://${prefix}/.\n2. tileset.tres traz atlas, colisão, terrenos (autotile) e a camada de dados "tipo".\n3. cenario_demo.tscn mostra a cena montada (3 TileMapLayers: agua, fundo, frente).\nSe o .tres não abrir, crie um TileSet ${T}x${T}, adicione atlas.png e use tiles.json (nome, tipo, posição no atlas, máscara).\n\nCONTEÚDO\n- bloco_a_* / bloco_b_*: autotile de 47 peças (máscara de vizinhos em 8 bits: N=1, NE=2, E=4, SE=8, S=16, SO=32, O=64, NO=128).\n  Os sufixos _a/_b/_c da máscara 255 são variações do miolo; use qualquer uma.\n- Terrenos no Godot: "bloco_a" (id 0) e "bloco_b" (id 1), modo "corners and sides". Pinte pela aba Terrenos do TileMapLayer.\n- plat_*: plataformas de mão única (one-way). Sufixo _poste inclui o pilar que desce da plataforma.\n- pilar_meio / pilar_base: continuam o poste abaixo de uma plataforma _poste.\n- liquido_topo_f0..f3 / liquido_corpo_f0..f3: animação de 4 quadros em loop (o tileset já configura a animação).\n- caixa, quebravel, quebravel_rachado, escada, corda/corrente/cipo${K.by.trilho?', trilho':''}.\n\nCAMADA DE DADOS "tipo" (String): solid, oneway, liquid, climb, breakable, decor.\nUse nos scripts: tile_data.get_custom_data("tipo").\n\nCOLISÃO: blocos e caixas são quadrados cheios; plataformas têm só a faixa superior com one-way; líquidos, escadas e cordas não têm colisão (use Area2D ou o dado "tipo").\n`}
+async function worldFiles(K,demo,prefix,nome){
+ const {canvasBytes}=window.__util,enc=new TextEncoder(),f=[];
+ f.push({name:`${prefix}/atlas.png`,data:await canvasBytes(K.atlas)});
+ for(const t of K.tiles)f.push({name:`${prefix}/tiles/${t.name}.png`,data:await canvasBytes(t.canvas)});
+ f.push({name:`${prefix}/tileset.tres`,data:enc.encode(godot(K,prefix))},{name:`${prefix}/cenario_demo.gd`,data:enc.encode(demoGd(K,demo,prefix))},
+  {name:`${prefix}/cenario_demo.tscn`,data:enc.encode(`[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${prefix}/cenario_demo.gd" id="1_sc"]\n\n[node name="CenarioDemo" type="Node2D"]\nscript = ExtResource("1_sc")\n`)},
+  {name:`${prefix}/tiles.json`,data:enc.encode(JSON.stringify(K.tiles.map(t=>({name:t.name,tipo:t.kind,atlas:t.pos,mascara:t.mask??null,frame:t.anim??null})),null,1))},
+  {name:`${prefix}/LEIA-ME.txt`,data:enc.encode(readme(K,nome,prefix))},{name:`${prefix}/cena_demo.png`,data:await canvasBytes(sceneCanvas(K,demo,false))});
+ return f}
+async function exportOne(){
+ busy(true);try{const {makeZip,saveBlob}=window.__util,K=TS,files=await worldFiles(K,DEMO,CFG.slug,CFG.nome);saveBlob(makeZip(files),`${CFG.slug}_${K.T}px.zip`)}catch(e){console.error(e);toast('Erro: '+e.message)}busy(false)}
+async function exportAll(){
+ busy(true);const keep=clone(CFG);
+ try{const {makeZip,saveBlob}=window.__util,files=[];let i=0;
+  for(const k of Object.keys(WORLDS)){i++;$('#busy').lastChild.textContent=` Gerando mundo ${i}/8…`;await nextFrame();
+   const c={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT,world:k,...clone(WORLDS[k])},K=buildKit(c),demo=composeDemo(K);
+   files.push(...await worldFiles(K,demo,c.slug,c.nome))}
+  saveBlob(makeZip(files),`mundos_1-8_${CFG.T}px.zip`)}catch(e){console.error(e);toast('Erro: '+e.message)}
+ $('#busy').lastChild.textContent='Processando…';Object.assign(CFG,keep);busy(false)}
+
+/* ---------------------------------------------------------------------
+   Interface
+   --------------------------------------------------------------------- */
+const COLDEF=[['A.pal.o','A · contorno'],['A.pal.d','A · escuro'],['A.pal.m','A · médio'],['A.pal.l','A · claro'],['A.pal.h','A · brilho'],
+ ['B.pal.o','B · contorno'],['B.pal.d','B · escuro'],['B.pal.m','B · médio'],['B.pal.l','B · claro'],['B.pal.h','B · brilho'],
+ ['P.pal.o','Plat. · contorno'],['P.pal.d','Plat. · escuro'],['P.pal.m','Plat. · médio'],['P.pal.l','Plat. · claro'],['P.pal.h','Plat. · brilho'],
+ ['cap.main','Topo · cor'],['cap.lo','Topo · sombra'],['cap.out','Topo · contorno'],['fr.c','Franja · cor'],['fr.out','Franja · contorno'],
+ ['liq.c1','Líquido · superfície'],['liq.c2','Líquido · meio'],['liq.c3','Líquido · fundo'],['liq.foam','Líquido · espuma'],['acc','Destaque (cristal)'],['bg.0','Céu · topo'],['bg.1','Céu · base']];
+const getp=(o,p)=>p.split('.').reduce((a,k)=>a[k],o),setp=(o,p,v)=>{const ks=p.split('.'),l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v};
+function syncUI(){
+ $('#wDesc').textContent=CFG.desc;
+ $('#wMatA').value=CFG.A.mat;$('#wMatB').value=CFG.B.mat;$('#wMatP').value=CFG.P.mat;
+ $('#wCapK').value=CFG.cap.kind;$('#wFrK').value=CFG.fr.kind;$('#wLiq').value=CFG.liq.kind;$('#wCrate').value=CFG.crate;$('#wClimb').value=CFG.climb;$('#wExtra').value=CFG.extra;
+ for(const [id,p] of[['wCapA','A.cap'],['wCapB','B.cap'],['wCapP','P.cap'],['wFrA','A.fr'],['wFrB','B.fr'],['wFrP','P.fr'],['wGly','glyphs']])$('#'+id).checked=!!getp(CFG,p);
+ document.querySelectorAll('#wColors input').forEach(i=>i.value=getp(CFG,i.dataset.k));
+ for(const [id,o,k,fmt] of[['wRound','oRound','round',v=>v+' px'],['wOut','oOut2','ow',v=>(v/10).toFixed(1)+' px'],['wCapT','oCapT','capT',v=>v+' px']]){$('#'+id).value=CFG[k];$('#'+o).textContent=fmt(CFG[k])}}
+function loadWorld(k){const keep={T:CFG.T,seed:CFG.seed,round:CFG.round,ow:CFG.ow,capT:CFG.capT};for(const key of Object.keys(CFG))delete CFG[key];Object.assign(CFG,keep,{world:k},clone(WORLDS[k]));syncUI()}
+function initUI(){
+ const sel=$('#wWorld');for(const k in WORLDS){const o=document.createElement('option');o.value=k;o.textContent=WORLDS[k].nome;sel.appendChild(o)}
+ [64,96,128,192,256].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v+' px';if(v===96)o.selected=true;$('#wSize').appendChild(o)});
+ const fill=(id,m)=>{for(const k in m){const o=document.createElement('option');o.value=k;o.textContent=m[k];$(id).appendChild(o)}};
+ fill('#wMatA',MATS);fill('#wMatB',MATS);fill('#wMatP',MATS);fill('#wCapK',CAPS);fill('#wFrK',FRS);
+ fill('#wLiq',{nenhum:'Sem líquido',agua:'Água',lava:'Lava'});fill('#wCrate',{madeira:'Caixa de madeira',hazard:'Caixa de perigo (metal)'});
+ fill('#wClimb',{corda:'Corda',corrente:'Corrente',cipo:'Cipó'});fill('#wExtra',{nenhum:'Nenhum',trilho:'Trilho de mina'});
+ COLDEF.forEach(([k,l])=>{const d=document.createElement('label');d.className='cpick';d.innerHTML=`<input type="color" data-k="${k}"><span>${l}</span>`;$('#wColors').appendChild(d)});
+ document.querySelectorAll('#wColors input').forEach(i=>i.oninput=()=>{setp(CFG,i.dataset.k,i.value);run()});
+ const bindSel=(id,p)=>$(id).onchange=e=>{setp(CFG,p,e.target.value);run()},bindChk=(id,p)=>$(id).onchange=e=>{setp(CFG,p,e.target.checked);run()};
+ bindSel('#wMatA','A.mat');bindSel('#wMatB','B.mat');bindSel('#wMatP','P.mat');bindSel('#wCapK','cap.kind');bindSel('#wFrK','fr.kind');bindSel('#wLiq','liq.kind');bindSel('#wCrate','crate');bindSel('#wClimb','climb');bindSel('#wExtra','extra');
+ for(const [id,p] of[['#wCapA','A.cap'],['#wCapB','B.cap'],['#wCapP','P.cap'],['#wFrA','A.fr'],['#wFrB','B.fr'],['#wFrP','P.fr'],['#wGly','glyphs']])bindChk(id,p);
+ sel.onchange=()=>{loadWorld(sel.value);run()};
+ $('#wSize').onchange=e=>{CFG.T=+e.target.value;run()};
+ for(const [id,o,k,fmt] of[['#wRound','#oRound','round',v=>v+' px'],['#wOut','#oOut2','ow',v=>(v/10).toFixed(1)+' px'],['#wCapT','#oCapT','capT',v=>v+' px']])
+  $(id).oninput=()=>{const v=+$(id).value;CFG[k]=v;$(o).textContent=fmt(v);run()};
+ $('#wSeed').onclick=()=>{CFG.seed=1+Math.floor(Math.random()*9999);run()};
+ $('#wReset').onclick=()=>{loadWorld(CFG.world);run()};
+ $('#wGrid').onchange=renderScene;$('#wZoom').onchange=renderScene;
+ $('#wAnim').onchange=e=>{clearInterval(animT);animF=0;if(e.target.checked)animT=setInterval(()=>{animF=(animF+1)%4;renderScene()},220);else renderScene()};
+ $('#wZip').onclick=exportOne;$('#wZipAll').onclick=exportAll;
+ $('#wAtlas').onclick=()=>TS&&TS.atlas.toBlob(b=>window.__util.saveBlob(b,`${CFG.slug}_atlas_${TS.T}px.png`));
+ $('#wScenePng').onclick=()=>TS&&sceneCanvas(TS,DEMO,false).toBlob(b=>window.__util.saveBlob(b,`${CFG.slug}_cena.png`));
+ syncUI();
+ window.__wld={CFG,WORLDS,run,get TS(){return TS},get DEMO(){return DEMO},buildKit,composeDemo,sceneCanvas,loadWorld,syncUI,godot,MASKS,start:()=>{if(!TS)run()}}}
+initUI();
+})();
+
 </script>
 </body>
 </html>
