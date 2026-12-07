@@ -8,3 +8,7 @@ Ferramenta em um único arquivo HTML (roda offline no navegador).
 - **Modo Level**: editor de fases (até 256 × 128 tiles) com autotile automático, 3 camadas, pincel/retângulo/balde/borracha/conta-gotas, desfazer/refazer, seleção com copiar/colar/mover/espelhar, zoom e arrastar, marcadores (início, checkpoint, moeda, inimigo, segredo, final), várias fases por projeto, autosave, salvar/abrir projeto e exportação para Godot.
 
 Abra `index.html` no navegador.
+
+
+## Fundo com parallax
+No modo Level, a seção "Vista" liga camadas de fundo procedurais (8 temas, um por mundo) que rolam em velocidades diferentes e se repetem sem emenda. O ZIP de exportação inclui `fundo/camada_XX.png` e `fundo/fundo.gd` (ParallaxBackground), instanciado pelo script da fase. Ainda não testado no Godot.
