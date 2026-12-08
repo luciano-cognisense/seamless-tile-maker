@@ -67,15 +67,15 @@ def planks(seed=3,rows=4,tone=((92,50,22),(176,108,52),(222,152,80),(252,204,124
     out[gap]=out[gap]*.6
     return np.clip(out,0,255).astype(np.uint8)
 def stone(seed=5,n=11):
-    r=np.random.default_rng(seed);g4=4;pts=np.array([[( (i+.5+(r.random()-.5)*.55)/g4)*N,((j+.5+(r.random()-.5)*.55)/g4)*N] for i in range(g4) for j in range(g4)]);n=len(pts)
+    r=np.random.default_rng(seed);g4=3;pts=np.array([[( (i+.5+(r.random()-.5)*.55)/g4)*N,((j+.5+(r.random()-.5)*.55)/g4)*N] for i in range(g4) for j in range(g4)]);n=len(pts)
     P=np.concatenate([pts+np.array([i*N,j*N]) for i in(-1,0,1) for j in(-1,0,1)])
     Y,X=np.mgrid[0:N,0:N]
     best=np.full((N,N),1e9);second=best.copy();idx=np.zeros((N,N),int)
     for k,(px,py) in enumerate(P):
         d=np.hypot((X-px)*1.0,(Y-py)*1.25)
         m=d<best;second=np.where(m,best,np.minimum(second,d));idx=np.where(m,k%n,idx);best=np.where(m,d,best)
-    edge=second-best;inside=edge>4
-    bev=np.clip((edge-4)/20,0,1);H=np.sqrt(1-(1-bev)**2)
+    edge=second-best;inside=edge>6
+    bev=np.clip((edge-6)/30,0,1);H=np.sqrt(1-(1-bev)**2)
     g=.5*fbmw(seed+1,50,3)+.3*fbmw(seed+2,14,3)+.2*fbmw(seed+3,5,2)
     var=(r.random(n)-.5)*.2;v=np.clip(.45+.55*g+var[idx],0,1)
     col=ramp(v,[(0,(96,84,66)),(.45,(170,150,116)),(.75,(214,196,158)),(1,(246,232,200))])
