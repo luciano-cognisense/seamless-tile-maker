@@ -80,13 +80,40 @@ def stone(seed=5,n=11):
     var=(r.random(n)-.5)*.2;v=np.clip(.45+.55*g+var[idx],0,1)
     col=ramp(v,[(0,(96,84,66)),(.45,(170,150,116)),(.75,(214,196,158)),(1,(246,232,200))])
     col[~inside]=(46,38,30)
-    out=light(col,(H*7+g*1.5),hs=1.0,amb=.55)
+    mz=fbmw(seed+7,34,3);gy0=np.roll(H,1,0)-np.roll(H,-1,0)
+    moss=np.clip((mz-.60)*7,0,1)*inside*np.clip(.35+gy0*3,0,1)
+    mcol=ramp(np.clip(fbmw(seed+8,6,2),0,1),[(0,(46,100,40)),(.5,(98,168,66)),(1,(170,214,104))])
+    col=col*(1-moss[...,None])+mcol*moss[...,None]
+    out=light(col,(H*7+g*1.5+moss*1.2),hs=1.0,amb=.55)
     out[~inside]*=.55
     return np.clip(out,0,255).astype(np.uint8)
 def enc(a):
     b=io.BytesIO();Image.fromarray(a).save(b,'WEBP',quality=92,method=6);return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
+def grass_cap(seed=2,w=512,h=128):
+    global N
+    Y,X=np.mgrid[0:h,0:w]
+    def pw(sd,sy,sx):
+        r=np.random.default_rng(sd);a=r.random((max(2,h//sy),max(2,w//sx)));yy,xx=np.mgrid[0:h,0:w];return ndi.map_coordinates(a,[yy*a.shape[0]/h,xx*a.shape[1]/w],order=3,mode='grid-wrap')
+    t=Y/h
+    blades=pw(seed,40,3)*.6+pw(seed+1,14,6)*.4
+    mott=pw(seed+2,24,48)
+    v=np.clip(1-t*.95+.25*(blades-.5)+.2*(mott-.5),0,1)
+    col=ramp(v,[(0,(30,86,36)),(.35,(66,142,52)),(.65,(122,196,76)),(1,(206,238,126))])
+    H=blades*2+ (1-t)*3
+    gy=np.roll(H,1,0)-np.roll(H,-1,0)
+    col=col*(.82+.3*np.clip(gy*.6+.3,0,1))[...,None]
+    # pontos claros no topo
+    sp=(pw(seed+5,3,3)>.82)&(t<.5);col[sp]=np.minimum(255,col[sp]*1.25+20)
+    # flores raras
+    r=np.random.default_rng(seed+9)
+    for _ in range(4):
+        cx,cy=int(r.integers(0,w)),int(r.integers(6,h//2));rr=np.hypot(((X-cx+w//2)%w)-w//2,Y-cy);col[rr<3.2]=[(255,236,120),(255,255,255),(255,160,190),(255,236,120)][_]
+    return np.clip(col,0,255).astype(np.uint8)
+
 if __name__=='__main__':
     A=planks(3,rows=2);B=stone(5)
     Image.fromarray(np.vstack([np.hstack([A,A]),np.hstack([A,A])])).resize((512,512)).save('/home/claude/shots/tex_A_tiled.png')
     Image.fromarray(np.hstack([A,B])).save('/home/claude/shots/tex_AB.png')
-    json.dump({'w1':{'A':enc(A),'B':enc(B)}},open('/home/claude/art/tex_w1.json','w'));print('ok')
+    Cp=grass_cap();Image.fromarray(np.vstack([Cp]*3)).save('/home/claude/shots/cap_prev.png')
+    json.dump({'w1':{'A':enc(A),'B':enc(B),'cap':enc(Cp)}},open('/home/claude/art/tex_w1.json','w'));print('ok')
+
