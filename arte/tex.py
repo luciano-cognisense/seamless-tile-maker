@@ -3,7 +3,8 @@ from scipy import ndimage as ndi
 from PIL import Image
 N=512
 def pn(h,w,sy,sx,seed):
-    r=np.random.default_rng(seed);a=r.random((max(2,h//sy),max(2,w//sx)));return ndi.zoom(a,(h/a.shape[0],w/a.shape[1]),order=3,mode='grid-wrap')[:h,:w]
+    r=np.random.default_rng(seed);a=r.random((max(2,h//sy),max(2,w//sx)))
+    yy,xx=np.mgrid[0:h,0:w];return ndi.map_coordinates(a,[yy*a.shape[0]/h,xx*a.shape[1]/w],order=3,mode='grid-wrap')
 def fbmw(seed,base=64,oct=4,ax=1.0):
     o=np.zeros((N,N));amp=1;t=0
     for i in range(oct):
