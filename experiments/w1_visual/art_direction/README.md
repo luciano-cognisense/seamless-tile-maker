@@ -29,3 +29,17 @@ O teste Godot está descrito em ../modular/README.md; usar /tmp/w1-art-test.
 - O renderer real do editor foi executado via Canvas nativo e produziu as imagens demo_arte.png, demo_50_tiles_arte.png. O comparativo antes_depois.png mantém o mesmo cenário.
 - 2, 10 e 50 tiles: autotiling, apagar/repintar, continuidade pixel a pixel, personagem atravessa todas as emendas e salta por baixo (Godot 4.7.2).
 - A interface de navegador não foi validada (executável local ausente); o jogo completo e o tratamento atmosférico permanecem pendentes.
+
+## Revisão estrutural: pilares duplos
+A mesma peça modular agora representa dois pilares deslocados nos eixos X e Y
+do modelo, um dianteiro e um traseiro, com contraste de materiais, amarrações,
+travessas diagonais e pés de madeira independentes. A superfície do deck não
+foi alterada. Os encaixes e a colisão continuam os mesmos. A água e o fundo
+permanecem como controle para avaliar isoladamente a profundidade da estrutura.
+Para alterar apenas esta geometria, reutilize o deck_strip.png do render
+anterior e execute:
+```sh
+CAVEAUST_PIER_ONLY=1 CAVEAUST_SUPPORTS_ONLY=1 blender -b -t 8 --python experiments/w1_visual/art_direction/render_weathered.py -- --out /tmp/w1-double --samples 48
+python experiments/w1_visual/modular/build_tiles.py --renders /tmp/w1-double
+CAVEAUST_PROJECT=experiments/w1_visual/art_direction/fase_pier_arte.json CAVEAUST_PACK=experiments/w1_visual/art_direction/pacote_w1_arte.json node experiments/w1_visual/modular/test_editor.cjs /tmp/w1-double-test
+```

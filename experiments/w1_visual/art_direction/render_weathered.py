@@ -83,22 +83,38 @@ for label,direction,energy,c in [('Sun key',(-4,-4,8),3.2,'FFD2A1'),('Sky fill',
 def save(name):
     scene.render.filepath=str(out/(name+'.png'));bpy.ops.render.render(write_still=True)
 top=.152
-camera(12,1,6,top);save('deck_strip')
+if __import__('os').environ.get('CAVEAUST_SUPPORTS_ONLY')!='1':
+    camera(12,1,6,top);save('deck_strip')
 for o in list(scene.objects):
     if o.type=='MESH':bpy.data.objects.remove(o,do_unlink=True)
 factor=math.sqrt(1+pitch*pitch)
+# Two staggered rows in world space; the camera sees both posts and the depth
+# of the cross bracing. Everything stays inside the 96px modular footprint.
+back_post=timber('Shaded rear piling',['1E2524','3D3B30','65563B','967D55'],(24,24,1.8))
+brace_mat=timber('Weathered cross brace',['261B12','64432B','96643D','BF8C58'],(19,19,1.8))
 for x,base in [(1.5,False),(2.5,True)]:
-    lo=-3.1*factor if not base else -1.72*factor;hi=.55
-    cyl('Faceted timber piling',(x,0,(lo+hi)/2),.19,hi-lo,post_mat,10,bev=.022)
-    if base:
-        cyl('Reinforced foot',(x,0,lo+.1),.217,.16,rail,10,bev=.026)
-    for zz in [-.66,-1.79]:
-        for i in range(5):
-            torus('Hemp winding',(x,0,zz+i*.027),.196,.023,rope_mat)
-        # knots and short frayed ends near the winding
-        for k in range(3):torus('Knot',(x+.13,-.155,zz+.055+k*.019),.045,.015,rope_mat,(math.pi/2,0,.16))
-        cube('Iron nail',(x-.085,-.183,zz+.21),(.038,.025,.043),rust,.008)
+    rear=(x-.225,.23);front=(x+.205,-.23)
+    for (px,py),radius,material in [(rear,.132,back_post),(front,.147,post_mat)]:
+        lo=-3.1*factor if not base else -1.59*factor
+        hi=-.10
+        cyl('Paired hewn timber piling',(px,py,(lo+hi)/2),radius,hi-lo,material,10,bev=.017)
+        if base:cyl('Reinforced worn foot',(px,py,lo+.075),radius+.018,.13,material,10,bev=.018)
+        for zz in [-.66,-1.56 if base else -1.79]:
+            for i in range(4):torus('Hemp lashing',(px,py,zz+i*.023),radius+.003,.014,rope_mat)
+            for k in range(2):torus('Knot',(px+.08,py-radius*.8,zz+.04+k*.017),.034,.01,rope_mat,(math.pi/2,0,.16))
+    # Full depth transverse bearer immediately below the deck sills.
+    beam('Twin pile transverse bearer',(*rear,-.34),(*front,-.34),.145,.145,rail,.015)
+    # Repeat the diagonal and tie on each vertical module. Placement is safely
+    # away from seam rows, which carry only the two longitudinal post profiles.
+    for zz in [-.69,-1.40 if base else -1.82]:
+        beam('Diagonal timber cross bracing',(*rear,zz+.13),(*front,zz-.34),.10,.115,brace_mat,.012)
+        # Pegs on the front and rear timber, fastening the diagonal brace.
+        for (px,py),z in [(rear,zz+.13),(front,zz-.34)]:
+            cube('Forged brace fastener',(px,py-.14,z),(.043,.025,.05),rust,.005)
 camera(4,2,2,top);save('supports')
+
+# For a structural-only test, retain the original prop renders.
+if __import__('os').environ.get('CAVEAUST_PIER_ONLY')=='1':sys.exit(0)
 
 # Refinish the existing original props with the same art direction. Retain
 # their geometry, dimensions and pivots so the previous project still loads.
