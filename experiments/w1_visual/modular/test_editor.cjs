@@ -5,7 +5,7 @@ const {createCanvas,ImageData,Image,loadImage}=require('@napi-rs/canvas');
 const here=__dirname,root=path.resolve(here,'../../..'),out=process.argv[2]||'/tmp/w1-test';
 fs.mkdirSync(out,{recursive:true});
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const project=JSON.parse(fs.readFileSync(path.join(here,'fase_pier_continuo.json')));
+const project=JSON.parse(fs.readFileSync(process.env.CAVEAUST_PROJECT||path.join(here,'fase_pier_continuo.json')));
 function script(marker){
  const p=html.indexOf(marker),a=html.lastIndexOf('(()=>{',p),b=html.indexOf('</script>',p);assert(a>=0&&b>p);
  return html.slice(a,b);
@@ -25,8 +25,8 @@ const data=(key)=>JSON.parse(html.match(new RegExp('window\\.__'+key+'=(.*?);\\s
  const tx=data('texHD').w1;
  for(const [key,url] of Object.entries(tx)){const im=await loadImage(url);const cv=createCanvas(im.width,im.height);cv.getContext('2d').drawImage(im,0,0);w.BI['w1:'+key]={src:cv,rep:1,quant:false}}
  const bg=data('bgHD').w1;for(const [key,url] of Object.entries(bg))t.BGI['w1:'+key]=await loadImage(url);
- const pack=JSON.parse(fs.readFileSync(path.join(here,'../output/pacote_w1_poc.json')));
- for(const item of pack.itens)item.id='u_CaveaustW1_'+item.id;
+ const pack=JSON.parse(fs.readFileSync(process.env.CAVEAUST_PACK||path.join(here,'../output/pacote_w1_poc.json')));
+ for(const item of pack.itens)item.id='u_'+pack.nome.replace(/\W+/g,'').slice(0,10)+'_'+item.id;
  ctx.window.__sprHD={packs:[pack]};
  const K=w.buildKit(w.CFG);t.set(K,project);
  function platform(c,r=6){return l.tileAt(l.cur(),'frente',c,r)}
