@@ -48,3 +48,7 @@ python experiments/w1_visual/capture.py --out /tmp/w1-poc --browser /caminho/chr
 - O fundo, água, iluminação local, personagens e terreno ainda são os oficiais/não foram melhorados. O salto de fidelidade precisa ser avaliado em uma cena integrada antes de expandir para os demais mundos.
 
 Próximo marco: validar visualmente o POC dentro do editor e transformar o deck em módulos encaixáveis com bordas/apoios, definir iluminação e água em camadas e completar a vertical slice do Mundo 1.
+
+## Etapa 2
+
+O [píer 3D contínuo](modular/README.md) substitui a antiga prova de conceito isolada por tiles encaixáveis, integrados ao editor e testados no Godot.

@@ -1,0 +1,62 @@
+// Execute real editor functions with a native Canvas backend, without browser UI.
+// Requires npm @napi-rs/canvas (available in the development environment).
+const fs=require('fs'),path=require('path'),assert=require('assert/strict'),vm=require('vm');
+const {createCanvas,ImageData,Image,loadImage}=require('@napi-rs/canvas');
+const here=__dirname,root=path.resolve(here,'../../..'),out=process.argv[2]||'/tmp/w1-test';
+fs.mkdirSync(out,{recursive:true});
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const project=JSON.parse(fs.readFileSync(path.join(here,'fase_pier_continuo.json')));
+function script(marker){
+ const p=html.indexOf(marker),a=html.lastIndexOf('(()=>{',p),b=html.indexOf('</script>',p);assert(a>=0&&b>p);
+ return html.slice(a,b);
+}
+const ctx=vm.createContext({console,ImageData,Image,TextEncoder,atob,Uint8Array,Uint8ClampedArray,performance,
+ document:{createElement:n=>{assert.equal(n,'canvas');return createCanvas(1,1)}},window:{},localStorage:{getItem:()=>null},
+ setTimeout:()=>{},setInterval:()=>{},clearTimeout:()=>{},clearInterval:()=>{}});
+const world=script('MODO CENÁRIOS — kits').replace('initUI();','').replace('initExtra();',`window.__wld={CFG,buildKit,platformName,godot,composeDemo,sceneCanvas,rngf,BI,worldFiles};`);
+vm.runInContext(world,ctx);
+const w=ctx.window.__wld;ctx.window.__util={rngf:w.rngf,canvasBytes:async c=>c.toBuffer('image/png')};
+const level=script('MODO LEVEL — editor').replace('initUI();',`window.test={set(K0,p){K=K0;PROJ.levels=p.fases.map(dec);PROJ.cur=p.atual;cache.clear();PAR=null;OBJC.clear()},select(i){PROJ.cur=i;cache.clear();PAR=null},render,BGI,setCell};`);
+vm.runInContext(level,ctx);
+const l=ctx.window.__lvl,t=ctx.window.test;
+const data=(key)=>JSON.parse(html.match(new RegExp('window\\.__'+key+'=(.*?);\\s*\\n'))[1]);
+(async()=>{
+ Object.assign(w.CFG,project.config);
+ const tx=data('texHD').w1;
+ for(const [key,url] of Object.entries(tx)){const im=await loadImage(url);const cv=createCanvas(im.width,im.height);cv.getContext('2d').drawImage(im,0,0);w.BI['w1:'+key]={src:cv,rep:1,quant:false}}
+ const bg=data('bgHD').w1;for(const [key,url] of Object.entries(bg))t.BGI['w1:'+key]=await loadImage(url);
+ const pack=JSON.parse(fs.readFileSync(path.join(here,'../output/pacote_w1_poc.json')));
+ for(const item of pack.itens)item.id='u_CaveaustW1_'+item.id;
+ ctx.window.__sprHD={packs:[pack]};
+ const K=w.buildKit(w.CFG);t.set(K,project);
+ function platform(c,r=6){return l.tileAt(l.cur(),'frente',c,r)}
+ for(const [i,n] of [2,10,50].entries()){
+   t.select(i);const names=[];
+   for(let c=4;c<4+n;c++){const tile=platform(c);assert(tile);assert.equal(tile.kind,'oneway');assert.equal(tile.poly[0][1],-48);assert.equal(tile.poly[1][0],48);names.push(tile.name);}
+   assert.match(names[0],/^plat_l/);assert.match(names.at(-1),/^plat_r/);
+   if(n>6)assert.equal(new Set(names.slice(1,-1).map(n=>n.replace('_poste',''))).size,6);
+   const px=(tile,x)=>Buffer.from(tile.canvas.getContext('2d').getImageData(x,0,1,K.T).data);
+   for(let c=4;c<3+n;c++)assert.deepEqual(px(platform(c),95),px(platform(c+1),0));
+   // Remove a cell and check both neighboring caps; repaint and verify restoration.
+   const mid=4+Math.floor(n/2);t.setCell(l.cur(),'frente',mid,6,'');assert.equal(platform(mid),null);assert.match(platform(mid-1).name,/^plat_(r|single)/);
+   if(mid+1<4+n)assert.match(platform(mid+1).name,/^plat_(l|single)/);
+   t.setCell(l.cur(),'frente',mid,6,'=');assert.deepEqual(Array.from({length:n},(_,j)=>platform(j+4).name),names);
+   console.log('PASS run',n,'tiles: seam, one-way, erase/repaint, variants');
+ }
+ // Rendering same canvas routine used in Fase, including actual embedded backgrounds.
+ t.select(2);const c=createCanvas(1536,700);t.render(c.getContext('2d'),c.width,c.height,2*96,3*96,1,{grid:false,markers:false,ui:false});
+ await new Promise(r=>setTimeout(r,400));t.render(c.getContext('2d'),c.width,c.height,2*96,3*96,1,{grid:false,markers:false,ui:false});
+ fs.writeFileSync(path.join(out,'demo.png'),c.toBuffer('image/png'));
+ const all=createCanvas(58*96,12*96);t.render(all.getContext('2d'),all.width,all.height,0,0,1,{grid:false,markers:false,ui:false});fs.writeFileSync(path.join(out,'run50.png'),all.toBuffer('image/png'));
+ // The real exported atlas and TileSet used by Godot.
+ const prefix='m1_costa',dir=path.join(out,prefix);fs.mkdirSync(dir,{recursive:true});
+ fs.writeFileSync(path.join(dir,'atlas.png'),K.atlas.toBuffer('image/png'));fs.writeFileSync(path.join(dir,'tileset.tres'),w.godot(K,prefix));
+ const defs=[];for(const n of [2,10,50]){
+   t.select([2,10,50].indexOf(n));const cells=Array.from({length:n},(_,i)=>platform(i+4).pos);
+   defs.push({n,cells});
+ }
+ fs.writeFileSync(path.join(out,'runs.json'),JSON.stringify(defs));
+ // Legacy selector remains unchanged, including other worlds with flag.
+ const Kold={cfg:{world:'w2',pier3d:true,seed:1}};assert.equal(w.platformName(Kold,true,true,false,2,0),'plat_m_b');
+ console.log('PASS legacy selector; atlas, actual renderer and Godot resources exported');
+})().catch(e=>{console.error(e);process.exit(1)});
