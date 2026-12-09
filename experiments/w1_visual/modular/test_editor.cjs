@@ -81,6 +81,16 @@ const data=(key)=>JSON.parse(html.match(new RegExp('window\\.__'+key+'=(.*?);\\s
    fs.writeFileSync(path.join(out,'market_full.png'),cv.toBuffer('image/png'));
    console.log('PASS market phase:',cells,'one-way cells;',seams,'exact horizontal seams; object depth preserved');
  }
+ if(project.fases.length>4){
+   t.select(4);
+   for(const [i,[x,y]] of [[1.7,1.6],[54.0,1.2],[59.5,1.25]].entries()){
+      const cv=createCanvas(1536,864);t.render(cv.getContext('2d'),cv.width,cv.height,x*96,y*96,1,{grid:false,markers:false,ui:false});
+      await new Promise(r=>setTimeout(r,350));t.render(cv.getContext('2d'),cv.width,cv.height,x*96,y*96,1,{grid:false,markers:false,ui:false});
+      fs.writeFileSync(path.join(out,'village_'+i+'.png'),cv.toBuffer('image/png'));
+   }
+   assert.equal(platform(60,6).kind,'oneway');assert(platform(61,6).poly);
+   console.log('PASS wooden deck meets solid terrain at tile 61; actual village renderer captures');
+ }
  // The real exported atlas and TileSet used by Godot.
  const prefix='m1_costa',dir=path.join(out,prefix);fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'atlas.png'),K.atlas.toBuffer('image/png'));fs.writeFileSync(path.join(dir,'tileset.tres'),w.godot(K,prefix));
