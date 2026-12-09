@@ -66,7 +66,7 @@ def planks(seed=3,rows=4,tone=((92,50,22),(176,108,52),(222,152,80),(252,204,124
     out=light(col,H*6,hs=1.0,amb=.54)
     out[gap]=out[gap]*.6
     return np.clip(out,0,255).astype(np.uint8)
-def stone(seed=5,n=11):
+def stone(seed=5,n=11,pal=((96,84,66),(170,150,116),(214,196,158),(246,232,200)),mort=(46,38,30),mossk=1.0):
     r=np.random.default_rng(seed);g4=3;pts=np.array([[( (i+.5+(r.random()-.5)*.55)/g4)*N,((j+.5+(r.random()-.5)*.55)/g4)*N] for i in range(g4) for j in range(g4)]);n=len(pts)
     P=np.concatenate([pts+np.array([i*N,j*N]) for i in(-1,0,1) for j in(-1,0,1)])
     Y,X=np.mgrid[0:N,0:N]
@@ -78,10 +78,10 @@ def stone(seed=5,n=11):
     bev=np.clip((edge-6)/30,0,1);H=np.sqrt(1-(1-bev)**2)
     g=.5*fbmw(seed+1,50,3)+.3*fbmw(seed+2,14,3)+.2*fbmw(seed+3,5,2)
     var=(r.random(n)-.5)*.2;v=np.clip(.45+.55*g+var[idx],0,1)
-    col=ramp(v,[(0,(96,84,66)),(.45,(170,150,116)),(.75,(214,196,158)),(1,(246,232,200))])
-    col[~inside]=(46,38,30)
+    col=ramp(v,[(0,pal[0]),(.45,pal[1]),(.75,pal[2]),(1,pal[3])])
+    col[~inside]=mort
     mz=fbmw(seed+7,34,3);gy0=np.roll(H,1,0)-np.roll(H,-1,0)
-    moss=np.clip((mz-.60)*7,0,1)*inside*np.clip(.35+gy0*3,0,1)
+    moss=mossk*np.clip((mz-.60)*7,0,1)*inside*np.clip(.35+gy0*3,0,1)
     mcol=ramp(np.clip(fbmw(seed+8,6,2),0,1),[(0,(46,100,40)),(.5,(98,168,66)),(1,(170,214,104))])
     col=col*(1-moss[...,None])+mcol*moss[...,None]
     out=light(col,(H*7+g*1.5+moss*1.2),hs=1.0,amb=.55)

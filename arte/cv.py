@@ -5,6 +5,7 @@ from rl import noise,fbm,ramp
 WOODS={'a':[(0,(74,36,16)),(.4,(150,84,40)),(.7,(204,124,60)),(1,(244,178,98))],
  'b':[(0,(58,28,12)),(.4,(118,64,30)),(.7,(168,100,48)),(1,(214,146,78))],
  'c':[(0,(44,22,10)),(.4,(92,50,24)),(.7,(134,78,38)),(1,(176,112,60))]}
+NIGHT=[None]
 ROPE=[(0,(110,80,44)),(.5,(190,150,92)),(1,(242,214,150))]
 def stretch(h,w,seed,sx,sy):
     r=np.random.default_rng(seed);a=r.random((h//sy+3,w//sx+3));return ndi.zoom(a,(sy,sx),order=3)[:h,:w]
@@ -61,6 +62,7 @@ class Cv:
         c+=sp[...,None]*np.array([255,235,200])*.9
         c+=warm*np.clip(-gy*hs*6,0,1)[...,None]*np.array([255,190,110])*.5
         top=np.clip(-gy*hs*3,0,1)*s.rim;c+=top[...,None]*np.array([255,220,150])*.4
+        if NIGHT[0] is not None:c=c*np.array(NIGHT[0])
         c+=s.E
         m=s.A>.5;a=np.clip(ndi.gaussian_filter(s.A,.6),0,1)
         if ol:
