@@ -149,6 +149,20 @@ input[type=checkbox],input[type=radio]{accent-color:var(--acc)}
  .app{padding-bottom:64px}
 }
 input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 7px}
+
+/* Galeria de experimentos (capturas reais do editor) */
+.demo-gallery{padding:16px;display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.demo-gallery figure{margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.demo-gallery a{display:block;color:var(--txt);text-decoration:none}
+.demo-gallery a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.demo-gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.demo-gallery figcaption{padding:10px 12px;font-size:12px;color:var(--mut)}
+.demo-gallery figcaption b{display:block;color:var(--txt);font-size:14px;margin-bottom:3px}
+.demo-gallery a:hover figcaption b{color:var(--acc)}
+.gallery-intro{padding:10px 16px 0;color:var(--mut);margin:0;font-size:13px}
+.welcome-preview{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 14px}
+.welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
+@media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
 </head>
 <body>
@@ -435,6 +449,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
   </section>
 </main>
 <main class="main" id="mainWld" hidden>
+  <section class="card" id="exampleGallery"><header><h2>Caveaust · Mundo 1 — Costa dos Pescadores</h2><span class="grow"></span><span class="pill">Experimentações artísticas</span></header><p class="gallery-intro">Capturas reais do editor com os novos sprites modulares. Clique para ampliar cada cena.</p><div class="demo-gallery"><figure><a href="exemplos/vila.webp" target="_blank" rel="noopener"><img src="exemplos/vila-thumb.webp" alt="Vila de pescadores — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Vila de pescadores ↗</b>Casas e armazém renderizados em 3D, com madeira envelhecida.</figcaption></a></figure><figure><a href="exemplos/mercado.webp" target="_blank" rel="noopener"><img src="exemplos/mercado-thumb.webp" alt="Mercado sobre o píer — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Mercado sobre o píer ↗</b>Tábuas contínuas, guindaste, objetos e pilares em duplas.</figcaption></a></figure><figure><a href="exemplos/pier-falesia.webp" target="_blank" rel="noopener"><img src="exemplos/pier-falesia-thumb.webp" alt="Transição píer–falésia — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Transição píer–falésia ↗</b>Encaixe entre as plataformas e o terreno sólido.</figcaption></a></figure><figure><a href="exemplos/costa-rochosa.webp" target="_blank" rel="noopener"><img src="exemplos/costa-rochosa-thumb.webp" alt="Costa rochosa — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Costa rochosa ↗</b>Habitações e vegetação; textura natural ainda experimental.</figcaption></a></figure></div></section>
   <section class="card">
     <header><h2>Cena de demonstração</h2><span class="grow"></span><span class="dim" id="wSceneInfo"></span>
       <label class="mini dim">Zoom <select id="wZoom"><option value=".5">50%</option><option value=".75" selected>75%</option><option value="1">100%</option></select></label>
@@ -474,7 +489,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 </main>
 </div>
 
-<div id="welcome" hidden><div class="box"><h2>Vamos criar o cenário do seu jogo</h2><p>Escolha um mundo para começar. Você ajusta cores e materiais, confere as emendas, desenha a fase e baixa tudo pronto para o Godot, em quatro etapas.</p><div class="wgrid" id="welcomeGrid"></div><div style="text-align:right;margin-top:16px"><button class="btn pri" id="welcomeGo">Começar com este mundo →</button></div></div></div>
+<div id="welcome" hidden><div class="box"><h2>Vamos criar o cenário do seu jogo</h2><p>Escolha um mundo para começar. Você ajusta cores e materiais, confere as emendas, desenha a fase e baixa tudo pronto para o Godot, em quatro etapas.</p><a class="welcome-preview" href="exemplos/vila.webp" target="_blank" rel="noopener" title="Ampliar exemplo do Mundo 1"><img src="exemplos/vila-thumb.webp" alt="Exemplo do Mundo 1: vila costeira sobre píer" width="480" height="270"></a><div class="wgrid" id="welcomeGrid"></div><div style="text-align:right;margin-top:16px"><button class="btn pri" id="welcomeGo">Começar com este mundo →</button></div></div></div>
 <div class="busy" id="busy"><i></i>Processando…</div>
 <div class="drop" id="drop">Solte a imagem aqui</div>
 <div class="toast" id="toast"></div>
@@ -2796,6 +2811,7 @@ function go(step){
  $('#mainExp').hidden=step!=='exportar';$('#sideExp').hidden=true;
  if(step==='exportar'){$('#mainWld').hidden=true;$('#sideWld').hidden=true;$('#sideExp').hidden=false;fillExport()}
  else if(S.mode==='wld')setSections(step);
+ $('#exampleGallery').hidden=step!=='estilo';
  $$('.fstep').forEach(b=>b.classList.toggle('on',b.dataset.s===step));
  nav.querySelectorAll('[data-t]').forEach(b=>b.classList.remove('on'));
  if(step==='fase'&&L())L().start&&L().start();

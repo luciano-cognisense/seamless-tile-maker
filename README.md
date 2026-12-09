@@ -26,3 +26,6 @@ O app agora segue quatro etapas na barra lateral: **1 Estilo** (galeria de mundo
 - Rampas 45° e suaves (22°) no editor de fases, com colisão em polígono no TileSet.
 - Objetos livres (props, coletáveis, marcos, decoração, construções) com animação, espelhar, camadas atrás/meio/frente; exportam como `AnimatedSprite2D` em grupos `obj_<grupo>` (apenas visuais).
 - Pacote de artes do Mundo 1 (Costa dos Pescadores) embutido; pacotes próprios via Importar/Exportar pacote (.json).
+
+## Caveaust — Costa dos Pescadores (experimentação)
+A etapa **1 Estilo** agora inclui uma galeria de capturas reais das cenas: vila, mercado, transição para falésia e costa rochosa. Clique em uma imagem para ampliá-la. Os novos recursos e a fase editável estão em `experiments/w1_visual/village/`; os demais mundos permanecem disponíveis.
