@@ -8,6 +8,8 @@ exec((root/'render_assets.py').read_text().split('for name,fn in [(\'caixa\',cra
 from mathutils import Vector
 reset()
 r=random.Random(819)
+wide=__import__('os').environ.get('CAVEAUST_WIDE_DECK')=='1'
+D=1.8 if wide else 1.0
 scene=bpy.context.scene
 scene.render.engine='CYCLES';scene.cycles.samples=a.samples;scene.cycles.use_denoising=False
 scene.render.film_transparent=True;scene.render.resolution_percentage=100
@@ -55,7 +57,7 @@ def plank(x0,x1,front,back,z,m):
         cube('End grain split',(x,front+.004,z-.095),(.008,.013,l),rail,.002)
 def deck(start,end):
     # Sills are continuous, not independently bevelled at tile boundaries.
-    for y in (-.22,.22):
+    for y in (-.22*D,.22*D):
         cube('Dark continuous supporting sill',((start+end)/2,y,-.225),(end-start,.13,.18),rail,.025)
     # Deliberate wider and narrower boards, avoid mechanically repeatable groups.
     for c in range(start,end):
@@ -63,13 +65,13 @@ def deck(start,end):
         total=sum(weights);x=c
         for j,w0 in enumerate(weights):
             w=w0/total
-            front=-.31+r.uniform(-.045,.035);back=.31 # common maximum height at rear edge
+            front=-.31*D+r.uniform(-.045,.035);back=.31*D # common maximum height at rear edge
             plank(x+.008,x+w-.008,front,back,r.uniform(-.008,0),r.choices(boards,[4,4,3,1])[0])
             x+=w
         if c%2==0:
-            cube('Weathered cross-joist',(c+.49,-.02,-.225),(.16,.75,.16),endgrain,.033)
+            cube('Weathered cross-joist',(c+.49,-.02,-.225),(.16,.75*D,.16),endgrain,.033)
             for z in (-.18,-.26):
-                cyl('Iron pin',(c+.49,-.416,z),.023,.018,rust,8,(math.pi/2,0,0),.003)
+                cyl('Iron pin',(c+.49,-.416*D,z),.023,.018,rust,8,(math.pi/2,0,0),.003)
     # No cap intrudes into the continuous join; end grain exposed naturally.
 deck(1,9);deck(10,11)
 pitch=.53;d=Vector((0,-1,pitch)).normalized()
@@ -82,7 +84,7 @@ for label,direction,energy,c in [('Sun key',(-4,-4,8),3.2,'FFD2A1'),('Sky fill',
     bpy.ops.object.light_add(type='SUN');o=bpy.context.object;o.name=label;o.data.energy=energy;o.data.angle=.075;o.data.color=color(c)[:3];o.rotation_euler=(-Vector(direction)).to_track_quat('-Z','Y').to_euler()
 def save(name):
     scene.render.filepath=str(out/(name+'.png'));bpy.ops.render.render(write_still=True)
-top=.152
+top=.275 if wide else .152
 if __import__('os').environ.get('CAVEAUST_SUPPORTS_ONLY')!='1':
     camera(12,1,6,top);save('deck_strip')
 for o in list(scene.objects):
@@ -93,7 +95,7 @@ factor=math.sqrt(1+pitch*pitch)
 back_post=timber('Shaded rear piling',['1E2524','3D3B30','65563B','967D55'],(24,24,1.8))
 brace_mat=timber('Weathered cross brace',['261B12','64432B','96643D','BF8C58'],(19,19,1.8))
 for x,base in [(1.5,False),(2.5,True)]:
-    rear=(x-.225,.23);front=(x+.205,-.23)
+    rear=(x-.225,.23*D);front=(x+.205,-.23*D)
     for (px,py),radius,material in [(rear,.132,back_post),(front,.147,post_mat)]:
         lo=-3.1*factor if not base else -1.59*factor
         hi=-.10

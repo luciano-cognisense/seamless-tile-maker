@@ -62,6 +62,25 @@ const data=(key)=>JSON.parse(html.match(new RegExp('window\\.__'+key+'=(.*?);\\s
    console.log('PASS coastal water: depth variants, exact vertical seams, erase/repaint cache invalidation, decorative seafloor');
  }
  const all=createCanvas(58*96,12*96);t.render(all.getContext('2d'),all.width,all.height,0,0,1,{grid:false,markers:false,ui:false});fs.writeFileSync(path.join(out,'run50.png'),all.toBuffer('image/png'));
+ if(project.fases.length>3){
+   t.select(3);const lv=l.cur(),phase=project.fases[3];
+   const px=(tile,x)=>Buffer.from(tile.canvas.getContext('2d').getImageData(x,0,1,K.T).data);
+   let seams=0,cells=0;
+   for(let r=0;r<phase.rows;r++)for(let c=0;c<phase.cols;c++)if(phase.camadas.frente[r][c]==='='){
+      const ti=platform(c,r);assert.equal(ti.kind,'oneway');assert.equal(ti.poly[0][1],-48);cells++;
+      if(phase.camadas.frente[r][c+1]==='='){assert.deepEqual(px(ti,95),px(platform(c+1,r),0));seams++}
+   }
+   assert.equal(l.enc(lv).objetos.filter(o=>o.z).length,phase.objetos.filter(o=>o.z).length);
+   const views=[[1.7,2.05],[17.1,1.55],[37.4,2.55]];
+   for(const [i,[x,y]] of views.entries()){
+      const cv=createCanvas(1536,864);t.render(cv.getContext('2d'),cv.width,cv.height,x*96,y*96,1,{grid:false,markers:false,ui:false});
+      await new Promise(r=>setTimeout(r,300));t.render(cv.getContext('2d'),cv.width,cv.height,x*96,y*96,1,{grid:false,markers:false,ui:false});
+      fs.writeFileSync(path.join(out,'market_'+i+'.png'),cv.toBuffer('image/png'));
+   }
+   const cv=createCanvas(64*96,14*96);t.render(cv.getContext('2d'),cv.width,cv.height,0,0,1,{grid:false,markers:false,ui:false});
+   fs.writeFileSync(path.join(out,'market_full.png'),cv.toBuffer('image/png'));
+   console.log('PASS market phase:',cells,'one-way cells;',seams,'exact horizontal seams; object depth preserved');
+ }
  // The real exported atlas and TileSet used by Godot.
  const prefix='m1_costa',dir=path.join(out,prefix);fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(path.join(dir,'atlas.png'),K.atlas.toBuffer('image/png'));fs.writeFileSync(path.join(dir,'tileset.tres'),w.godot(K,prefix));
@@ -79,6 +98,10 @@ const data=(key)=>JSON.parse(html.match(new RegExp('window\\.__'+key+'=(.*?);\\s
    for(const a of [...bg,...ob.files]){const f=path.join(out,a.name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,a.data)}
    fs.writeFileSync(path.join(dir,'fase_costa.gd'),t.levelGd(l.cur(),prefix,ob.defs||''));
    fs.writeFileSync(path.join(dir,'fase_costa.tscn'),`[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${prefix}/fase_costa.gd" id="1"]\n\n[node name="Costa" type="Node2D"]\nscript = ExtResource("1")\n`);
+   if(project.fases.length>3){
+      t.select(3);fs.writeFileSync(path.join(dir,'fase_mercado.gd'),t.levelGd(l.cur(),prefix,ob.defs||''));
+      fs.writeFileSync(path.join(dir,'fase_mercado.tscn'),`[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://${prefix}/fase_mercado.gd" id="1"]\n\n[node name="Mercado" type="Node2D"]\nscript = ExtResource("1")\n`);
+   }
    console.log('PASS real Godot level resources, parallax textures and objects exported');
  }
 })().catch(e=>{console.error(e);process.exit(1)});

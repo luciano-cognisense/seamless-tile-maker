@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse,base64,json
 import numpy as np
 from PIL import Image
-p=argparse.ArgumentParser();p.add_argument('--renders',type=Path,required=True);a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--renders',type=Path,required=True);p.add_argument('--wide',action='store_true');a=p.parse_args()
 here=Path(__file__).resolve().parent;repo=here.parents[2]
 T=96
 def crop(im,x,y,offset=2):
@@ -41,6 +41,13 @@ out={}
 for n,im in tiles.items():
     out['plat_'+n]=im
     combined=connector.copy();combined.alpha_composite(im)
+    # Canonical columns must also survive alpha compositing against transparent
+    # antialiasing pixels from the wider support render.
+    if a.wide and n in names:
+        arr=np.array(combined)
+        if n!='l':arr[:,0]=canonical
+        if n!='r':arr[:,-1]=canonical
+        combined=Image.fromarray(arr)
     out['plat_'+n+'_poste']=combined
 out['pilar_meio']=middle;out['pilar_base']=base
 for n,im in out.items():assert im.size==(96,96) and im.getbbox()
@@ -55,9 +62,10 @@ assert np.array_equal(np.array(out['pilar_meio'])[-1],np.array(out['pilar_base']
 assert np.array_equal(np.array(out['plat_l_poste'])[-1],np.array(out['pilar_meio'])[0])
 data={n:base64.b64encode(im.tobytes()).decode() for n,im in out.items()}
 html=repo/'index.html';src=html.read_text()
-start='/* W1_DECK_DATA_START */';end='/* W1_DECK_DATA_END */'
+tag='W1_WIDE_DECK' if a.wide else 'W1_DECK'
+start='/* '+tag+'_DATA_START */';end='/* '+tag+'_DATA_END */'
 # Embedding avoids network, async image decoding, and sidecar files when opening index.html.
-block=start+'\nconst W1_DECK_RGBA='+json.dumps(data,separators=(',',':'))+';\n'+end
+block=start+'\nconst '+tag+'_RGBA='+json.dumps(data,separators=(',',':'))+';\n'+end
 if start in src:src=src[:src.index(start)]+block+src[src.index(end)+len(end):]
 else:src=src.replace('function buildKit(cfg){',block+'\nfunction buildKit(cfg){',1)
 html.write_text(src)
