@@ -1,0 +1,90 @@
+// Native Godot 4.3+ level files. No _ready builder: painting and moving instances is non-destructive.
+(function(root){
+'use strict';
+const q=JSON.stringify, num=x=>Math.round(x*10000)/10000,vec=(x,y)=>'Vector2('+num(x)+', '+num(y)+')';
+const text=(name,s)=>({name,data:new TextEncoder().encode(s+'\n')});
+function packed(tiles){
+ const values=[0,0];
+ for(const [c,r,x,y] of tiles)for(const n of [c,r,0,x,y,0])values.push(n&255,(n>>8)&255);
+ return 'PackedByteArray('+values.join(', ')+')';
+}
+function prefab(prefix,it){
+ const id=it.id,lines=['[gd_scene format=3]','[ext_resource type="Texture2D" path="res://'+prefix+'/objetos/'+id+'.png" id="img"]'];
+ const anim=it.frames>1;
+ if(anim){
+  const frames=[];
+  for(let i=0;i<it.frames;i++){
+   lines.push('[sub_resource type="AtlasTexture" id="fr'+i+'"]','atlas = ExtResource("img")','region = Rect2('+[i*it.fw,0,it.fw,it.fh].join(', ')+')');
+   frames.push('{"duration": 1.0, "texture": SubResource("fr'+i+'")}');
+  }
+  lines.push('[sub_resource type="SpriteFrames" id="anim"]','animations = [{"frames": ['+frames.join(', ')+'], "loop": true, "name": &"default", "speed": '+Number(it.fps||6)+'}]');
+ }
+ lines.push('[node name="'+id+'" type="Node2D" groups=['+q('obj_'+(it.grupo||it.cat))+']]','metadata/arte = '+q(id),'[node name="Arte" type="'+(anim?'AnimatedSprite2D':'Sprite2D')+'" parent="."]','centered = false','offset = '+vec(-it.anc[0],-it.anc[1]));
+ lines.push(anim?'sprite_frames = SubResource("anim")\nautoplay = "default"':'texture = ExtResource("img")');
+ return text(prefix+'/objetos/'+id+'.tscn',lines.join('\n'));
+}
+const liftScript=`extends AnimatableBody2D
+## Ligue o sinal de abertura da comporta a ativar(). Sem vínculo, inicia automaticamente.
+@export var percurso: float = 288.0
+@export var periodo: float = 8.0
+@export var ativo: bool = true
+@export var comporta: NodePath
+var tempo := 0.0
+@onready var origem := position
+func ativar() -> void:
+ ativo = true
+func _physics_process(delta: float) -> void:
+ if ativo:
+  tempo += delta
+  position = origem + Vector2.UP * percurso * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))`;
+function scene({lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
+ const res=[],subs=[],nodes=[],seen=new Map();
+ function ref(type,file){
+  if(!seen.has(file)){const id='r'+seen.size;seen.set(file,id);res.push('[ext_resource type="'+type+'" path="res://'+prefix+'/'+file+'" id="'+id+'"]')}
+  return 'ExtResource("'+seen.get(file)+'")';
+ }
+ const tileset=ref('TileSet','tileset.tres');
+ nodes.push('[node name="'+key+'" type="Node2D"]','metadata/nome = '+q(lv.nome),'metadata/tamanho = Vector2i('+lv.cols+', '+lv.rows+')');
+ if(par){
+  const folder=lv.marAberto?'mar':'fundo',h=horizon*T,scale=Math.max(1,Math.min(3.2,h*.85/(640*T/96)));
+  nodes.push('[node name="Paisagem" type="Node2D" parent="."]','z_index = -100');
+  subs.push('[sub_resource type="Gradient" id="sky"]','colors = PackedColorArray('+par.bg.map(hex=>[1,3,5].map(i=>num(parseInt(hex.slice(i,i+2),16)/255)).join(', ')+', 1').join(', ')+')','[sub_resource type="GradientTexture2D" id="skyTex"]','gradient = SubResource("sky")','fill_to = Vector2(0, 1)','width = 4','height = 256');
+  nodes.push('[node name="Ceu" type="Sprite2D" parent="Paisagem"]','centered = false','texture = SubResource("skyTex")','scale = '+vec(lv.cols*T/4,lv.rows*T/256));
+  par.layers.forEach(({canvas,sp},i)=>{
+   const n='Plano_'+i,tex=ref('Texture2D',folder+'/camada_'+String(i).padStart(2,'0')+'.png'),height=canvas.height*scale;
+   nodes.push('[node name="'+n+'" type="Parallax2D" parent="Paisagem"]','scroll_scale = '+vec(sp.sp,1),'repeat_size = '+vec(canvas.width*scale,0),'repeat_times = 3','[node name="Arte" type="Sprite2D" parent="Paisagem/'+n+'"]','centered = false','texture = '+tex,'scale = '+vec(scale,scale),'position = '+vec(0,sp.top?0:h+height*(1-(sp.base||.8))*.35-height));
+  });
+ }
+ function layer(name,tiles,z,visual=false){
+  nodes.push('[node name="'+name+'" type="TileMapLayer" parent="."]','z_index = '+z,'tile_set = '+tileset,'tile_map_data = '+packed(tiles));
+  if(visual)nodes.push('collision_enabled = false','modulate = Color(1, 1, 1, 0.32)');
+ }
+ layer('agua',layers.agua,-4);layer('fundo',layers.fundo,-2);layer('frente',layers.frente,1);
+ if(water)layer('agua_visual',layers.agua,3,true);
+ nodes.push('[node name="Objetos" type="Node2D" parent="."]');
+ const names=order.map((o,i)=>o.id+'_'+(i+1));
+ order.forEach((o,i)=>{
+  const it=map.get(o.id),name=names[i],z=({atras:-5,meio:0,frente:2})[o.z||it.z]??0;
+  const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',body=lift||o.hit;
+  const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
+  nodes.push('[node name="'+name+'" '+(body?'type="'+(lift?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
+  if(o.f)nodes.push('scale = Vector2(-1, 1)');
+  if(body){
+   if(lift){
+    const gate=order.findIndex(a=>a.id==='comporta'&&a.uid&&a.uid===o.link);
+    nodes.push('script = '+ref('Script','objetos/elevador.gd'),'percurso = '+num((o.travel||3)*T),'periodo = '+(o.period||8),'ativo = '+(gate<0));
+    if(gate>=0)nodes.push('comporta = NodePath("../'+names[gate]+'")');
+   }
+   const b=lift?{w:1.6,h:.15,x:0,y:.075,kind:'oneway'}:o.hit;
+   subs.push('[sub_resource type="RectangleShape2D" id="rect'+i+'"]','size = '+vec(b.w*T,b.h*T));
+   nodes.push('[node name="Visual" parent="Objetos/'+name+'" instance='+art+']','[node name="Colisao" type="CollisionShape2D" parent="Objetos/'+name+'"]','position = '+vec(b.x*T,b.y*T),'shape = SubResource("rect'+i+'")','one_way_collision = '+(b.kind==='oneway'));
+  }
+ });
+ nodes.push('[node name="Marcadores" type="Node2D" parent="."]');
+ lv.mk.forEach((m,i)=>nodes.push('[node name="'+m.t+'_'+i+'" type="Marker2D" parent="Marcadores" groups=['+q('marcador_'+m.t)+']]','position = '+vec((m.c+.5)*T,(m.r+.5)*T)));
+ if(lights.length)nodes.push('[node name="Iluminacao" type="Node2D" parent="."]','z_index = 4');
+ lights.forEach((f,i)=>{const [,x,y]=f.name.match(/_(\d+)_(\d+)\.png$/);nodes.push('[node name="Luz_'+i+'" type="Sprite2D" parent="Iluminacao"]','texture = '+ref('Texture2D',f.name.slice(prefix.length+1)),'centered = false','position = '+vec(x*2,y*2),'scale = Vector2(2, 2)')});
+ return text(prefix+'/fases/'+key+'.tscn',['[gd_scene format=3]',...res,...subs,...nodes].join('\n'));
+}
+root.CaveGodot={prefab,scene,text,liftScript};
+})(typeof window==='undefined'?globalThis:window);

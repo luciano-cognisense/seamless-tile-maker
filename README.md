@@ -1,6 +1,16 @@
-# Seamless Tile Maker
+# Caveaust Studio · Seamless Tile Maker
 
-Ferramenta em um único arquivo HTML (roda offline no navegador).
+[Editor de fases](https://luciano-cognisense.github.io/seamless-tile-maker/#travessia) · [Jogar a Travessia da Enseada](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=travessia) · [Projeto Godot](https://luciano-cognisense.github.io/seamless-tile-maker/enseada/Travessia_Godot.zip)
+
+A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure espaço para um salto alto, solte antes para um salto curto. Baixo + espaço permite descer de uma passarela. A bandeira azul é o ponto de retorno, a vermelha é a chegada.
+
+Para trabalhar no Godot, extraia o ZIP, importe `project.godot` e use F5. O projeto foi testado com Godot 4.7.2. A cena editável e o controlador do personagem de teste ficam separados. Para editar no navegador, escolha **Biblioteca → Travessia da Enseada → Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.
+
+### Rodar localmente
+
+Execute `python -m http.server 8080` na raiz e abra http://localhost:8080/. Sirva também as pastas de recursos: o editor carrega imagens e exemplos separadamente. A edição anterior em HTML único continua disponível [neste commit](https://github.com/luciano-cognisense/seamless-tile-maker/tree/1f044e74be910f2d2ce6d910ff9fbb6891a1e1f8).
+
+### Ferramentas
 
 - **Modo Seamless**: transforma uma imagem em tile contínuo (Poisson/FFT, deslocamento, crossfade, espelhamento), com medidor de continuidade, retoque e exportação.
 - **Modo Terreno**: gera um tileset de terreno para plataforma 2D (rampas 45° e 2:1, camadas, variações, colisão) e exporta atlas, tiles, TileSet e cena para Godot 4.
