@@ -35,10 +35,11 @@ function record(r,prior={}){
 // Camera coordinates are in tiles. Zoom never enters the physics or the hitbox.
 function camera(r,zoom,old,dt){
  const {s,W,H,bay,farol}=r;
- const frame=r.framing||framingTools.profile(null,bay&&!farol);
+ const zone=framingTools.active(r.zones,s);
+ const frame=zone?.camera||r.framing||framingTools.profile(null,bay&&!farol);
  const z=clamp(zoom??frame.zoom,.9,1.3),w=16/z,h=9/z;
  const maxX=Math.max(0,W-w),maxY=Math.max(0,H-h);
- const x=clamp(s.x-w*frame.x,0,maxX);
+ let x=clamp(s.x-w*frame.x,0,maxX);
  const lead=clamp(-s.vy*.16,0,1.18);
  const horizon=frame.vertical==='horizonte';
  const base=(horizon?r.startY:s.y)-h*frame.y;
@@ -52,11 +53,16 @@ function camera(r,zoom,old,dt){
   y=clamp(Math.max(y,s.y-h+1.6),-4.25,maxY);
  }
  if(!bay)y=clamp(Math.max(s.y-h+.8,Math.min(y,s.y-1.6)),0,maxY);
+ // A fixed composition yields only when the actor would leave the frame.
+ if(zone?.fixa){
+  x=clamp(clamp(zone.cx-w/2,s.x-w+.65,s.x-.65),0,maxX);
+  y=clamp(clamp(zone.cy-h/2,s.y-h+.55,s.y-1.7),bay?-4.25:0,maxY);
+ }
  if(!old||Math.abs(s.x-old.x-w/2)>w*.8||!dt)return {x,y,z};
  // Interpolate the view centre, not its top-left, across zoom steps.
  const ox=old.x+8/old.z-w/2,oy=old.y+4.5/old.z-h/2;
- return {z,x:clamp(ox+(x-ox)*Math.min(1,dt*8),0,maxX),
-  y:clamp(Math.max(s.y-h+.55,oy+(y-oy)*Math.min(1,dt*(y<oy?13:7))),bay?-4.25:0,maxY)};
+ return {z,x:clamp(clamp(ox+(x-ox)*(1-Math.exp(-dt*8)),s.x-w+.55,s.x-.55),0,maxX),
+  y:clamp(clamp(oy+(y-oy)*(1-Math.exp(-dt*(y<oy?13:7))),s.y-h+.55,s.y-1.6),bay?-4.25:0,maxY)};
 }
 function create(phase,inventory=0){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
@@ -221,13 +227,18 @@ function create(phase,inventory=0){
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
   if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
- return {farol,bay,framing,startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
-if(typeof module!=='undefined')module.exports={create,record,camera,controls};
-root.CaveaustPlay={create,record,camera,controls};
+function stepCamera(r,old,dt,manual=null){
+ const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
+ const z=old?target+(old.z-target)*Math.exp(-7*dt):target;
+ return camera(r,Math.abs(z-target)<.0005?target:z,old,dt);
+}
+if(typeof module!=='undefined')module.exports={create,record,camera,controls,stepCamera};
+root.CaveaustPlay={create,record,camera,controls,stepCamera};
 if(!root.document)return;
 const $=id=>document.getElementById(id);
-let camZoom=1,view=null,summary=null,sessionInventory=0,storageFail=false;
+let manualZoom=null,camZoom=1,view=null,summary=null,sessionInventory=0,storageFail=false;
 const adventureKey='cv:costa:aventura:v1';
 function progress(){
  if(root.bayRun)try{
@@ -237,7 +248,12 @@ function progress(){
  return sessionInventory;
 }
 function updateZoom(v){
- camZoom=clamp(Math.round(v*100),90,130)/100;
+ manualZoom=v==null?null:clamp(Math.round(v*100),90,130)/100;
+ const auto=framingTools.active(runtime.zones,runtime.s)?.camera.zoom??runtime.framing.zoom;
+ showZoom(manualZoom??auto);
+}
+function showZoom(v){
+ camZoom=Math.round(v*100)/100;
  $('zoomHome').textContent=Math.round(camZoom*100)+'%';
  $('zoomOut').disabled=camZoom<=.9;$('zoomIn').disabled=camZoom>=1.3;
 
@@ -295,9 +311,8 @@ function loop(now){
   sessionInventory=s.inventory;
   if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
  }
- const targetZoom=camZoom;
- const next=view?view.z+(targetZoom-view.z)*Math.min(1,dt*13):targetZoom;
- view=camera(runtime,Math.abs(next-targetZoom)<.001?targetZoom:next,view,dt);
+ view=stepCamera(runtime,view,dt,manualZoom);
+ if(manualZoom===null&&Math.round(view.z*100)!==Math.round(camZoom*100))showZoom(view.z);
  cam=view.x;camY=view.y;
  const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
@@ -400,7 +415,7 @@ function finish(){
  }else $('playWin').replaceChildren(label);
 }
 function setup(){
- updateZoom(runtime.framing.zoom);
+ updateZoom(null);
  summary=null;$('playWin').hidden=true;$('playScore').replaceChildren();
  view=null;
  $('sizeControl').hidden=!runtime.bay;
@@ -435,12 +450,12 @@ function install(){
  showRecord(false);showRecord(true);
  $('zoomOut').onclick=()=>updateZoom(camZoom-.1);
  $('zoomIn').onclick=()=>updateZoom(camZoom+.1);
- $('zoomHome').onclick=()=>updateZoom(runtime.framing.zoom);
+ $('zoomHome').onclick=()=>updateZoom(null);
  for(const id of ['nilo','nilo2','ore','pick','rest','pearl'])image('cv_'+id);
  for(const n of [...Object.values(root.CaveaustHero).flat().filter(v=>typeof v==='string'),'hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
  $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol,travessia:!!root.__lvl.K.cfg.travessia},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
  for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();keys.set(k,true);b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys.set(k,false)}}
- addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?runtime.framing.zoom:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
+ addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?null:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
  addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys.set(codes[e.code],false)}},true);
  addEventListener('blur',()=>{keys=controls();last=performance.now()});
  document.addEventListener('visibilitychange',()=>{keys=controls();last=performance.now()});

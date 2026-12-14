@@ -45,6 +45,7 @@ function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon})
  }
  const tileset=ref('TileSet','tileset.tres');
  nodes.push('[node name="'+key+'" type="Node2D"]','metadata/nome = '+q(lv.nome),'metadata/tamanho = Vector2i('+lv.cols+', '+lv.rows+')');
+ if(lv.zonasCamera?.length)nodes.push('metadata/camera_zonas = '+JSON.stringify(lv.zonasCamera));
  if(lv.camera)nodes.push('metadata/camera_zoom = '+num(lv.camera.zoom),'metadata/camera_ancora = '+vec(lv.camera.x,lv.camera.y),'metadata/camera_vertical = '+q(lv.camera.vertical));
  if(tide)nodes.push('script = '+ref('Script','mare.gd'));
  if(par){

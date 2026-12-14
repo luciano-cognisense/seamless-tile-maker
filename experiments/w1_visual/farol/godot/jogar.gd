@@ -30,6 +30,8 @@ var tool := Sprite2D.new()
 var effect := 0.0
 var notice := 0.0
 var zoom_level := 10.0
+var manual_zoom := false
+var camera_zones: Array = []
 var phase_zoom := 10.0
 var anchor_ratio := Vector2(.44,.61)
 var horizon := false
@@ -40,9 +42,11 @@ var view_origin := Vector2.ZERO
 func _unhandled_key_input(event):
  if not (event is InputEventKey) or not event.pressed or event.echo: return
  match event.keycode:
-  KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_level=minf(13,zoom_level+1)
-  KEY_MINUS, KEY_KP_SUBTRACT: zoom_level=maxf(9,zoom_level-1)
-  KEY_0, KEY_KP_0: zoom_level=phase_zoom
+  KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: adjust_zoom(1)
+  KEY_MINUS, KEY_KP_SUBTRACT: adjust_zoom(-1)
+  KEY_0, KEY_KP_0:
+   manual_zoom=false
+   zoom_level=phase_zoom
   KEY_R: get_tree().reload_current_scene();return
   KEY_ENTER, KEY_KP_ENTER:
    if won and ResourceLoader.exists("res://outra.tscn"):
@@ -51,30 +55,49 @@ func _unhandled_key_input(event):
   _: return
  save_quest()
 
+func adjust_zoom(change:float):
+ zoom_level=clampf((zoom_level if manual_zoom else zoom_now*10)+change,9,13)
+ manual_zoom=true
+
+func zone_at(pos:Vector2) -> Dictionary:
+ for i in range(camera_zones.size()-1,-1,-1):
+  var zone:Dictionary=camera_zones[i]
+  if Rect2(zone.x,zone.y,zone.w,zone.h).has_point(pos):return zone
+ return {}
+
 func follow_camera(dt:float,snap:=false):
+ var pos:=player.position/T
+ var zone:=zone_at(pos)
+ var profile:Dictionary=zone.get("camera",{})
+ var auto_zoom:=float(profile.get("zoom",phase_zoom*.1))
+ var desired:=zoom_level*.1 if manual_zoom else auto_zoom
+ var anchor:=Vector2(profile.get("x",anchor_ratio.x),profile.get("y",anchor_ratio.y))
+ var hold:bool=horizon if profile.is_empty() else profile.vertical=="horizonte"
  var old_size:=Vector2(16,9)/zoom_now
- zoom_now=lerpf(zoom_now,zoom_level*.1,1.0 if snap else minf(1,dt*13))
+ zoom_now=lerpf(zoom_now,desired,1.0 if snap else 1.0-exp(-7.0*dt))
+ if absf(zoom_now-desired)<.0005:zoom_now=desired
  $Camera.zoom=Vector2.ONE*zoom_now
  var size:=Vector2(16,9)/zoom_now
- var pos:=player.position/T
- var edge:=limits/T-size
- var target:=Vector2(pos.x,start_y if horizon else pos.y)-size*anchor_ratio
- if not horizon and not player.is_on_floor() and not snap: target.y=view_origin.y
+ var edge:=(limits/T-size).max(Vector2.ZERO)
+ var target:=Vector2(pos.x,start_y if hold else pos.y)-size*anchor
+ if not hold and not player.is_on_floor() and not snap: target.y=view_origin.y
  var lead:=clampf(-player.velocity.y/T*.16,0,1.18)
  for o in story:
   if o.visible and o.get_meta("arte")=="cv_ore":
    target.y=minf(target.y,o.position.y/T-.8+maxf(0,absf(pos.x-o.position.x/T)-3)*.6)
  target.y=minf(target.y,pos.y-lead-2.26)
  target.y=maxf(target.y,pos.y-size.y+1.6)
+ if zone.get("fixa",false):
+  target=Vector2(zone.cx,zone.cy)-size*.5
+  target=target.clamp(pos-size+Vector2(.65,.55),pos-Vector2(.65,1.7))
  var lo:=Vector2(0,-4.25)
  target=target.clamp(lo,edge)
  if snap: view_origin=target
  else:
   view_origin+=(old_size-size)*.5
-  view_origin.x=lerpf(view_origin.x,target.x,minf(1,8*dt))
-  view_origin.y=lerpf(view_origin.y,target.y,minf(1,(13 if target.y<view_origin.y else 7)*dt))
-  view_origin.y=maxf(view_origin.y,pos.y-size.y+.55)
-  view_origin=view_origin.clamp(lo,edge)
+  view_origin.x=lerpf(view_origin.x,target.x,1-exp(-8*dt))
+  view_origin.y=lerpf(view_origin.y,target.y,1-exp(-(13 if target.y<view_origin.y else 7)*dt))
+  view_origin=view_origin.clamp(pos-size+Vector2(.55,.55),pos-Vector2(.55,1.6)).clamp(lo,edge)
  $Camera.position=(view_origin+size*.5)*T
 
 func say(line:String):
@@ -181,6 +204,7 @@ func _ready():
  limits=Vector2($Fase.get_meta("tamanho"))*T
  lighthouse = $Fase.has_node("Objetos") and name=="Farol"
  start_y=safe.y/T
+ camera_zones=$Fase.get_meta("camera_zonas",[])
  phase_zoom=clampf(float($Fase.get_meta("camera_zoom",1.0))*10.0,9.0,13.0)
  zoom_level=phase_zoom
  anchor_ratio=$Fase.get_meta("camera_ancora",Vector2(.44,.61 if lighthouse else .67))
@@ -391,4 +415,4 @@ func advance(dt,axis,jump,down,action=false):
   $HUD/Aviso.text="Espere a plataforma subir antes de saltar."
  elif absf(pos.x-safe.x)>6*T:
   $HUD/Aviso.text=""
- $HUD/Placar.text="Caixas %d/%d   •   Cristais %d/%d   •   Moedas %d/%d   •   Proteção %d   •   Zoom %d%%   %s" % [broken,crates.size(),gems,jewels,coins,total,shield,roundi(zoom_level*10),["","Minério","Picareta","Pérola"][inventory]]
+ $HUD/Placar.text="Caixas %d/%d   •   Cristais %d/%d   •   Moedas %d/%d   •   Proteção %d   •   Zoom %d%%   %s" % [broken,crates.size(),gems,jewels,coins,total,shield,roundi(zoom_now*100),["","Minério","Picareta","Pérola"][inventory]]

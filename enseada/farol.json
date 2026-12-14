@@ -95,6 +95,24 @@
  "fases": [
   {
    "designVersion": 2,
+   "zonasCamera": [
+    {
+     "nome": "Lanterna do Farol",
+     "x": 63,
+     "y": 0,
+     "w": 9,
+     "h": 7.5,
+     "cx": 65,
+     "cy": 3.25,
+     "fixa": true,
+     "camera": {
+      "zoom": 1.08,
+      "x": 0.44,
+      "y": 0.61,
+      "vertical": "pousos"
+     }
+    }
+   ],
    "camera": {
     "zoom": 1,
     "x": 0.44,

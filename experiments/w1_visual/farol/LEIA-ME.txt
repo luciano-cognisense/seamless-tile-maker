@@ -24,7 +24,12 @@ AVENTURA DA COSTA
 No projeto combinado, jogar.tscn inicia a Enseada e outra.tscn inicia o Farol.
 Use Enter ao concluir para mudar de fase. As versões isoladas compartilham os
 dados em user://costa.cfg (pasta Caveaust/Costa) no mesmo computador e usuário.
-Mais e menos: zoom de 90% a 130%. Zero: zoom definido pela fase.
+Mais e menos: zoom de 90% a 130%. Zero: zoom automático da fase ou zona.
+O campo camera_zonas guarda os retângulos de ativação em tiles (x, y, w, h).
+Os pés determinam a zona ativa; a última da lista prevalece nas interseções.
+Em modo fixo (fixa=true), cx e cy são o centro em tiles. O enquadramento
+cede nos limites para evitar cortar o personagem. A posição e o zoom suavizam
+ao entrar e sair. + e − substituem só o zoom até usar 0 ou reiniciar.
 O ajuste de teste não altera o projeto. No nó raiz da fase, camera_zoom é
 um fator (1,0 = 100%). camera_ancora indica a posição dos pés na tela
 a partir da esquerda e do topo. camera_vertical aceita horizonte ou pousos.

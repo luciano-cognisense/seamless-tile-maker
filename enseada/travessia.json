@@ -94,6 +94,24 @@
  "fases": [
   {
    "designVersion": 2,
+   "zonasCamera": [
+    {
+     "nome": "Mercado da Maré",
+     "x": 44,
+     "y": 0,
+     "w": 9,
+     "h": 10,
+     "cx": 48.5,
+     "cy": 4.5,
+     "fixa": false,
+     "camera": {
+      "zoom": 1.12,
+      "x": 0.4,
+      "y": 0.68,
+      "vertical": "horizonte"
+     }
+    }
+   ],
    "camera": {
     "zoom": 1,
     "x": 0.44,

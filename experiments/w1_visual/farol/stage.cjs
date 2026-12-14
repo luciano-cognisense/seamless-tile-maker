@@ -4,7 +4,7 @@ const p=require(dir+'travessia.json'),cols=72,rows=25;
 Object.assign(p.config,{slug:'m1_farol',nome:'Costa dos Pescadores · O Caminho do Farol',farol:true,bg:['#4664a2','#de7062'],desc:'Escalada das falésias ao entardecer.'});
 const setores=[['Vila do Poente',8,19.5],['Guindaste da Falésia',21,15.5],['Gruta de Cristal',31,15.1],['Ponte Suspensa',43,13],['Cais das Alturas',54,11],['Lanterna do Farol',64,4.5]].map(([nome,x,y])=>({nome,x,y}));
 const camadas={},marcadores=[],objetos=[];
-p.fases=[{designVersion:2,camera:{zoom:1,x:.44,y:.61,vertical:'pousos'},nome:'O Caminho do Farol',cols,rows,setores,camadas,marcadores,objetos}];
+p.fases=[{designVersion:2,zonasCamera:[{nome:'Lanterna do Farol',x:63,y:0,w:9,h:7.5,cx:65,cy:3.25,fixa:true,camera:{zoom:1.08,x:.44,y:.61,vertical:'pousos'}}],camera:{zoom:1,x:.44,y:.61,vertical:'pousos'},nome:'O Caminho do Farol',cols,rows,setores,camadas,marcadores,objetos}];
 for(const k of ['frente','fundo','agua'])camadas[k]=Array.from({length:rows},(_,y)=>Array(cols).fill(k==='agua'&&y>=22?'~':'.'));
 const place=(id,x,y,z='meio',f=0,extra={})=>objetos.push({id,x,y,z,f,...extra});
 const art=(id,x,y,f=0,z='atras')=>place('luz_'+id,x,y,z,f);

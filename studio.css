@@ -240,3 +240,24 @@ body[data-screen=fase] .side{padding-top:12px}
 .shotBar{border-top:1px solid var(--line);justify-content:end;gap:8px}
 #shotReset{margin-right:auto}
 @media(max-width:800px){.shotGrid{grid-template-columns:1fr;gap:16px;padding:12px}.shotHead,.shotBar{padding:12px}.shotBar{position:sticky;bottom:0;background:var(--panel)}.shotBar .btn{font-size:12px;padding:7px}}
+
+#shotDialog [hidden]{display:none!important}
+#shotDialog{width:min(1060px,96vw)}
+.shotGrid{grid-template-columns:minmax(0,1fr) 280px;padding:12px 20px;gap:20px}
+.shotHead,.shotBar{padding:10px 20px}
+.shotStage{min-width:0}
+#shotCanvas{max-height:42vh;object-fit:contain}
+.zoneBar,.zoneNumbers{display:flex;gap:6px;align-items:center}
+.zoneBar{flex-wrap:wrap;margin-bottom:8px}
+.zoneBar select{min-width:120px;max-width:100%;flex:1}
+#zoneMap{display:block;width:100%;height:clamp(100px,17vh,175px);background:#08131e;border:1px solid #475764;border-radius:6px;touch-action:none;cursor:crosshair}
+#zoneDelete{color:#ffaaa1}
+#zoneHint{margin:6px 0 10px;line-height:1.4;color:#b1bece;font-size:12px}
+#zoneHint[data-drawing="yes"]{color:#ffcd74}
+.zoneNumbers label{flex:1;min-width:0;font-size:12px}
+.shotControls label,.shotControls .zoneNumbers label:first-child{margin-top:9px;gap:3px}
+#shotFollow{margin-top:8px}
+#zoneFields input{font:inherit;padding:5px 6px;border-radius:5px;border:1px solid #465668;background:#121d29;color:var(--txt);min-width:0;min-height:32px}
+#zoneFields label{grid-template-columns:minmax(0,1fr)}
+.shotBar{position:sticky;bottom:0;background:var(--panel);z-index:1}
+@media(max-width:800px){.shotGrid{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}.shotHead,.shotBar{padding:10px}.shotControls{border-top:1px solid var(--line);padding-top:10px}.shotControls label{gap:5px}#zoneMap{height:115px}.zoneBar select{flex-basis:100%}}

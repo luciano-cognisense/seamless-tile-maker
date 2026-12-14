@@ -19,8 +19,15 @@ func run():
   quit(1);return
  await reset_at(stage,41.38,14)
  var ok=true
+ await reset_at(stage,65,4)
+ var fixed=stage.view_origin
+ await reset_at(stage,68,4)
+ ok=ok and fixed.is_equal_approx(stage.view_origin) and abs(stage.zoom_now-1.08)<.001
+ print("Fixed room: ",ok)
+ await reset_at(stage,41.38,14)
  for cycle in 3:
   var top=14.0
+  stage.manual_zoom=true
   stage.zoom_level=[9,13,10][cycle]
   for i in 115:
    await physics_frame
@@ -40,6 +47,7 @@ func run():
  await reset_at(stage,2.45,6)
  ok=ok and stage.shield==1
  await reset_at(stage,46.96,6)
+ ok=ok and abs(stage.zoom_now-1.12)<.001
  stage.advance(1.0/60,0,false,false,true)
  ok=ok and stage.inventory==2
  await reset_at(stage,74.1,6)
