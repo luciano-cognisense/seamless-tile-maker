@@ -8,8 +8,9 @@ function create(phase){
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
  const coin=objects.filter(o=>o.id==='moeda'||o.id==='diamante'),gates=objects.filter(o=>o.id==='comporta');
- const bay=objects.some(o=>o.id.startsWith('enseada_'));
- const s={x:start.c+.5,y:start.r+1,vx:0,vy:0,ground:false,face:1,coins:new Set(),opened:new Set(),deaths:0,checkpoint:false,won:false,message:bay?'Salte pelos conveses até a bandeira vermelha.':'Explore a vila e acione as comportas.',time:0,walk:0};
+ const farol=phase.farol??objects.some(o=>o.id==='luz_lanterna');
+ const bay=farol||objects.some(o=>o.id.startsWith('enseada_'));
+ const s={x:start.c+.5,y:start.r+1,vx:0,vy:0,ground:false,face:1,coins:new Set(),opened:new Set(),deaths:0,checkpoint:false,won:false,message:farol?'Siga até a lanterna do farol.':bay?'Salte pelos conveses até a bandeira vermelha.':'Explore a vila e acione as comportas.',time:0,walk:0};
  const half=.23,height=.78;
  const standard=phase.cols===64&&gates.length===2&&phase.nome?.includes('Caminho das Comportas');
  // Ground-level access remains open; lifts connect optional upper routes.
@@ -44,7 +45,7 @@ function create(phase){
   for(const e of enemies)if(!e.dead){e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
   for(const e of elevators){
    e.lastY=e.y;
-   if(e.gate<0||lift.get(gates[e.gate])>=.95){e.started??=s.time;const t=((s.time-e.started)%(e.period||8))/(e.period||8);e.y=e.bottom-(e.bottom-e.top)*(.5-.5*Math.cos(t*Math.PI*2));}
+   if(e.gate<0||lift.get(gates[e.gate])>=.95){e.started??=farol?0:s.time;const t=((s.time-e.started)%(e.period||8))/(e.period||8);e.y=e.bottom-(e.bottom-e.top)*(.5-.5*Math.cos(t*Math.PI*2));}
    if(s.onLift===e)s.y+=e.y-e.lastY;
   }
   const dir=Number(!!keys.right)-Number(!!keys.left);if(dir)s.face=dir;
@@ -81,14 +82,14 @@ function create(phase){
   }
   if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
   const previousY=s.y;s.y=ny;if(s.ground)s.walk+=Math.abs(s.vx)*dt;
-  if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(bay?7.66:10.15)||s.y>H+1){respawn();return}
+  if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){respawn();return}
   for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.vy=-5.5;s.ground=false;s.message='Caranguejo superado!'}else if(!s.invulnerable){s.hits++;respawn();s.message='Cuidado com os caranguejos!';return}}
   for(const o of coin)if(Math.abs(o.x-s.x)<.58&&Math.abs(o.y-(s.y-.35))<.8)s.coins.add(o);
   if(checkpoint&&!s.checkpoint&&(bay?s.x>=checkpoint.c&&s.x<=checkpoint.c+5&&s.ground:Math.abs(s.x-checkpoint.c-.5)<.8)&&Math.abs(s.y-checkpoint.r-1)<1){s.checkpoint=true;s.message='Checkpoint ativado!'}
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
   if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
- return {bay,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {farol,bay,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 if(typeof module!=='undefined')module.exports={create};
 root.CaveaustPlay={create};
@@ -113,8 +114,9 @@ function outlined(im){
 }
 function drawHero(g,x,y,t,s){
  if(s.ground)shadow(g,x,y,t,.32,.53);
- const im=image(!s.ground?'hero_jump':s.vx?'hero'+Math.floor(s.walk*2.6)%6:'hero0');
- if(ready(im)){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.scale(s.face,1);if(s.invulnerable&&Math.floor(s.time*12)%2)g.globalAlpha=.5;if(runtime.bay){g.shadowColor='#0e233ede';g.shadowBlur=t*.055;g.drawImage(outlined(im),-t*.53,-t*1.025,t*1.06,t*1.06)}
+ const skin=root.CaveaustHero;
+ const im=image(!s.ground?(s.vy>0?skin.fall:skin.jump):s.vx?skin.run[Math.floor(s.walk*skin.framesPerTile)%skin.run.length]:skin.idle);
+ if(ready(im)){g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.scale(s.face,1);if(s.invulnerable&&Math.floor(s.time*12)%2)g.globalAlpha=.5;if(runtime.bay){g.shadowColor='#0e233ede';g.shadowBlur=t*.055;g.drawImage(outlined(im),-t*skin.width*skin.feet[0],-t*skin.height*skin.feet[1],t*skin.width,t*skin.height)}
  else g.drawImage(im,-t*.46,-t*.92,t*.92,t*.92);g.restore();return}
  g.save();g.translate(x,y);g.scale(t/96,t/96);g.scale(s.face,1);
  const stride=s.ground?Math.sin(s.walk)*6:4;
@@ -140,10 +142,10 @@ function loop(now){
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
  const steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)runtime.step(dt/steps,keys);
- const ts=cv.width/16,zoom=ts/L.K.T;if(runtime.bay)camY=0;else camY+=(clamp(s.y-5.5,0,Math.max(0,runtime.H-9))-camY)*Math.min(1,dt*6);const vy=camY*L.K.T,target=clamp(s.x-7,0,Math.max(0,runtime.W-16));cam+=(target-cam)*Math.min(1,dt*8);
+ const ts=cv.width/16,zoom=ts/L.K.T;if(runtime.bay&&!runtime.farol)camY=0;else if(!runtime.farol||s.ground||s.y-camY<2.65||s.y-camY>6.5)camY+=(clamp(s.y-5.5,0,Math.max(0,runtime.H-9))-camY)*Math.min(1,dt*6);const vy=camY*L.K.T,target=clamp(s.x-7,0,Math.max(0,runtime.W-16));cam+=(target-cam)*Math.min(1,dt*8);
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
  L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
- for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
+ if(!runtime.farol)for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
   g.save();g.lineWidth=ts*.075;g.strokeStyle='#59452e';g.beginPath();g.moveTo(x-ts*.53,top-ts*.22);g.lineTo(x-ts*.53,bottom+ts*.35);g.moveTo(x+ts*.53,top-ts*.22);g.lineTo(x+ts*.53,bottom+ts*.35);g.stroke();
   g.lineWidth=ts*.026;g.strokeStyle='#cab385';g.beginPath();g.moveTo(x-ts*.48,top-ts*.22);g.lineTo(x-ts*.48,y+ts*.25);g.moveTo(x+ts*.58,top-ts*.22);g.lineTo(x+ts*.58,y+ts*.25);g.stroke();
   const im=image('lift');if(ready(im))g.drawImage(im,x-e.width*ts/2,y,e.width*ts,ts*.59);else{g.fillStyle='#ac7946';g.fillRect(x-e.width*ts/2,y,e.width*ts,ts*.24)}
@@ -158,28 +160,36 @@ function loop(now){
  for(const gate of runtime.gates){const x=(gate.x-cam)*ts,y=gate.y*ts-vy*zoom-1.1*ts;if(Math.abs(gate.x-s.x)<2||s.opened.has(gate)){g.fillStyle=s.opened.has(gate)?'#3ed4a1':'#f2d48a';g.beginPath();g.arc(x,y,9,0,Math.PI*2);g.fill();g.fillStyle='#152321';g.font='bold 12px system-ui';g.textAlign='center';g.fillText(s.opened.has(gate)?'✓':'E',x,y+4)}}
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s);
  if(now>=hudAt||s.won){hudAt=now+100;const count=id=>[...s.coins].filter(o=>o.id===id).length+'/'+runtime.coin.filter(o=>o.id===id).length;
- const score='Moedas: '+count('moeda')+(runtime.bay?' · Diamantes: '+count('diamante')+(s.checkpoint?' · Cais ✓':''):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;if($('playScore').textContent!==score)$('playScore').textContent=score;
+ const score='Moedas: '+count('moeda')+(runtime.bay?' · Diamantes: '+count('diamante')+(s.checkpoint?(runtime.farol?' · Ponte ✓':' · Cais ✓'):''):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;if($('playScore').textContent!==score)$('playScore').textContent=score;
  const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
- const hint=near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):s.message;
+ const hint=runtime.farol&&!s.won?(
+   s.x>63?'Alterne os saltos entre as galerias até a luz.':
+   near?'Espere a plataforma subir antes de saltar.':
+   s.x>25&&s.x<29&&s.y<16?'↓ + espaço: desça para explorar a gruta.':
+   s.checkpoint?'Ponto de retorno ativado.':'Suba pelas falésias até a lanterna do farol.'
+  ):near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):s.message;
  if($('playMessage').textContent!==hint)$('playMessage').textContent=hint;$('playWin').hidden=!s.won;
- $('playProgress').value=s.won?100:100*clamp(s.x/runtime.W,0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
+ $('playProgress').value=s.won?100:100*clamp(runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:s.x/runtime.W,0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
  const time=Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0');if($('playTime').textContent!==time)$('playTime').textContent=time;}
  raf=requestAnimationFrame(loop);
 }
-function close(){if(root.bayRun){location.replace('./#travessia');return}opened=false;cancelAnimationFrame(raf);keys={};$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys={};$('playOverlay').hidden=true;oldFocus?.focus();}
 function open(){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
- const phase=L.enc(L.cur());runtime=create(phase);
+ const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;runtime=create(phase);
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent='Caveaust · '+phase.nome;
  document.querySelector('#playOverlay footer span').textContent='Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.bay?'':' · E: acionar')+' · Esc: sair';
  document.querySelector('[data-play-key="action"]').hidden=runtime.bay;
- $('playWin').textContent=runtime.bay?'Você chegou à Ponta do Farol!':'Parabéns! A vila está conectada.';
+ $('playWin').textContent=runtime.farol?'Você alcançou a lanterna do farol!':runtime.bay?'Você chegou à Ponta do Farol!':'Parabéns! A vila está conectada.';
+ if(root.bayRun&&!runtime.farol){
+  const next=document.createElement('a');next.href='?jogar=farol';next.className='btn pri';next.textContent='Seguir para 1-2 →';next.style.marginLeft='12px';$('playWin').append(next)
+ }
  $('playWin').hidden=true;hudAt=0;cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);last=performance.now();keys={};oldFocus=document.activeElement;opened=true;$('playOverlay').hidden=false;$('playExit').focus();raf=requestAnimationFrame(loop);
 }
 function install(){
- for(const n of ['hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
- $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create(root.__lvl.enc(root.__lvl.cur()));cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);keys={}};
+ for(const n of [root.CaveaustHero.idle,...root.CaveaustHero.run,root.CaveaustHero.jump,root.CaveaustHero.fall,'crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
+ $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol});cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys={}};
  for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys[k]=false}}
  addEventListener('keydown',e=>{if(!opened)return;if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=true}},true);
  addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=false}},true);

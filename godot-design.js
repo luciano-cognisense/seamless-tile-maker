@@ -47,13 +47,13 @@ function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon})
  nodes.push('[node name="'+key+'" type="Node2D"]','metadata/nome = '+q(lv.nome),'metadata/tamanho = Vector2i('+lv.cols+', '+lv.rows+')');
  if(tide)nodes.push('script = '+ref('Script','mare.gd'));
  if(par){
-  const folder=lv.marAberto?'mar':'fundo',h=horizon*T,scale=Math.max(1,Math.min(3.2,h*.85/(640*T/96)));
+  const folder=lv.marAberto?'mar':'fundo',h=horizon*T,scale=par.layers[0]?.sp.sy?1:Math.max(1,Math.min(3.2,h*.85/(640*T/96)));
   nodes.push('[node name="Paisagem" type="Node2D" parent="."]','z_index = -100');
   subs.push('[sub_resource type="Gradient" id="sky"]','colors = PackedColorArray('+par.bg.map(hex=>[1,3,5].map(i=>num(parseInt(hex.slice(i,i+2),16)/255)).join(', ')+', 1').join(', ')+')','[sub_resource type="GradientTexture2D" id="skyTex"]','gradient = SubResource("sky")','fill_to = Vector2(0, 1)','width = 4','height = 256');
   nodes.push('[node name="Ceu" type="Sprite2D" parent="Paisagem"]','centered = false','texture = SubResource("skyTex")','scale = '+vec(lv.cols*T/4,lv.rows*T/256));
   par.layers.forEach(({canvas,sp},i)=>{
    const n='Plano_'+i,tex=ref('Texture2D',folder+'/camada_'+String(i).padStart(2,'0')+'.png'),height=canvas.height*scale;
-   nodes.push('[node name="'+n+'" type="Parallax2D" parent="Paisagem"]','scroll_scale = '+vec(sp.sp,1),'repeat_size = '+vec(canvas.width*scale,0),'repeat_times = 3','[node name="Arte" type="Sprite2D" parent="Paisagem/'+n+'"]','centered = false','texture = '+tex,'scale = '+vec(scale,scale),'position = '+vec(0,sp.top?0:h+height*(1-(sp.base||.8))*.35-height));
+   nodes.push('[node name="'+n+'" type="Parallax2D" parent="Paisagem"]','scroll_scale = '+vec(sp.sp,sp.sy??1),'repeat_size = '+vec(canvas.width*scale,0),'repeat_times = 3','[node name="Arte" type="Sprite2D" parent="Paisagem/'+n+'"]','centered = false','texture = '+tex,'scale = '+vec(scale,scale),'position = '+vec(0,sp.top?0:h+height*(1-(sp.base||.8))*.35-height));
   });
  }
  function layer(name,tiles,z,visual=false){
@@ -88,5 +88,14 @@ function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon})
  lights.forEach((f,i)=>{const [,x,y]=f.name.match(/_(\d+)_(\d+)\.png$/);nodes.push('[node name="Luz_'+i+'" type="Sprite2D" parent="Iluminacao"]','texture = '+ref('Texture2D',f.name.slice(prefix.length+1)),'centered = false','position = '+vec(x*2,y*2),'scale = Vector2(2, 2)')});
  return text(prefix+'/fases/'+key+'.tscn',['[gd_scene format=3]',...res,...subs,...nodes].join('\n'));
 }
-root.CaveGodot={prefab,scene,text,liftScript};
+const hoistScript=liftScript+`
+  queue_redraw()
+func _draw():
+ var u:=float(get_node("../../frente").tile_set.tile_size.x)
+ for dx in [-.68,.68]:
+  var a:=Vector2(float(dx)*u,origem.y-position.y-percurso-1.7*u)
+  var b:=Vector2(a.x,-.13*u)
+  draw_line(a,b,Color("#452039"),.062*u,true)
+  draw_line(a,b,Color("#ffbf69"),.025*u,true)`;
+root.CaveGodot={prefab,scene,text,liftScript,hoistScript};
 })(typeof window==='undefined'?globalThis:window);

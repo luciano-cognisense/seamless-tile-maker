@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),vm=r
 const {createCanvas,ImageData,Image,loadImage}=require('@napi-rs/canvas');
 const here=__dirname,root=path.resolve(here,'..'),out=process.argv[2]||'/tmp/w2test';
 fs.mkdirSync(out,{recursive:true});
-const stage=process.argv.includes('--stage'),bay=stage||process.argv.includes('--bay');const world='w'+process.argv[3];const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),project=JSON.parse(fs.readFileSync(path.join(root,stage?'enseada/travessia.json':bay?'enseada/fase.json':process.argv[3]==='1'?'experiments/w1_visual/village/fase_vila.json':'fase_demo_mundo'+process.argv[3]+'.json')));
+const farol=process.argv.includes('--farol'),stage=farol||process.argv.includes('--stage'),bay=stage||process.argv.includes('--bay');const world='w'+process.argv[3];const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),project=JSON.parse(fs.readFileSync(path.join(root,farol?'enseada/farol.json':stage?'enseada/travessia.json':bay?'enseada/fase.json':process.argv[3]==='1'?'experiments/w1_visual/village/fase_vila.json':'fase_demo_mundo'+process.argv[3]+'.json')));
 function script(marker){const p=html.indexOf(marker),a=html.lastIndexOf('(()=>{',p),b=html.indexOf('</script>',p);assert(a>=0&&b>p);return html.slice(a,b)}
 const ctx=vm.createContext({Blob,console,ImageData,Image,TextEncoder,atob,Uint8Array,Uint8ClampedArray,performance,document:{querySelector:()=>({classList:{toggle(){},add(){},remove(){}}}),createElement:n=>{assert.equal(n,'canvas');return createCanvas(1,1)}},window:{},localStorage:{getItem:()=>null},setTimeout:()=>{},setInterval:()=>{},clearTimeout:()=>{},clearInterval:()=>{}});
 vm.runInContext(script('MODO CENÁRIOS — kits').replace('initUI();','').replace('initExtra();','window.__wld={CFG,buildKit,platformName,godot,composeDemo,sceneCanvas,rngf,BI,worldFiles};'),ctx);
@@ -23,9 +23,9 @@ const data=key=>ctx.window['__'+key];
 
  if(bay){
   const m=t.objMap();await Promise.all([...m.values()].map(it=>it.ready));
-  for(const [x,part] of stage?project.fases[0].setores.map((s,i)=>[s.x-8,'setor'+i]):[[0,'enseada'],[8,'guincho']]){
-   const cv=createCanvas(1536,864);l.playRender(cv.getContext('2d'),1536,864,x*K.T,0,96/K.T,[],[],1.25);
-   fs.writeFileSync(path.join(out,'w1-'+part+'.webp'),cv.toBuffer('image/webp',94))
+  for(const [x,part,y=0] of stage?project.fases[0].setores.map((s,i)=>[s.x-8,farol?'farol-'+i:'setor'+i,s.y-4.5]):[[0,'enseada'],[8,'guincho']]){
+   const cv=createCanvas(1536,864);l.playRender(cv.getContext('2d'),1536,864,x*K.T,y*K.T,96/K.T,[],[],1.25);
+   fs.writeFileSync(path.join(out,(farol?'':'w1-')+part+'.webp'),cv.toBuffer('image/webp',94))
   }
  }
  if(process.argv.includes('--zip')){

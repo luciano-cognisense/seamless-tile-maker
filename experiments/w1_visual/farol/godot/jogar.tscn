@@ -1,0 +1,51 @@
+[gd_scene format=3]
+[ext_resource type="Script" path="res://jogar.gd" id="game"]
+[ext_resource type="PackedScene" path="res://m1_farol/fases/o_caminho_do_farol.tscn" id="stage"]
+[sub_resource type="Shader" id="outline"]
+code = "shader_type canvas_item;
+void fragment(){
+ vec4 hero = texture(TEXTURE, UV);
+ vec2 px = TEXTURE_PIXEL_SIZE * 4.0;
+ float edge = 0.0;
+ for (int i=0; i<8; i++) {
+  float a = float(i) * 0.785398;
+  edge = max(edge, texture(TEXTURE, UV + px * vec2(cos(a), sin(a))).a);
+ }
+ hero.rgb *= 1.13;
+ COLOR = vec4(mix(vec3(1.0,0.91,0.67), hero.rgb, hero.a), max(hero.a,edge));
+}"
+[sub_resource type="ShaderMaterial" id="rim"]
+shader = SubResource("outline")
+[sub_resource type="RectangleShape2D" id="rect"]
+size = Vector2(40, 75)
+
+[node name="Farol" type="Node2D"]
+script = ExtResource("game")
+[node name="Fase" parent="." instance=ExtResource("stage")]
+[node name="Jogador" type="CharacterBody2D" parent="."]
+position = Vector2(144,2016)
+z_index = 5
+[node name="Corpo" type="CollisionShape2D" parent="Jogador"]
+shape = SubResource("rect")
+position = Vector2(0,-37.5)
+[node name="Arte" type="Sprite2D" parent="Jogador"]
+material = SubResource("rim")
+position = Vector2(0,-47.5)
+scale = Vector2(0.53,0.53)
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(768,1920)
+[node name="HUD" type="CanvasLayer" parent="."]
+[node name="Placar" type="Label" parent="HUD"]
+offset_left = 26.0
+offset_top = 18.0
+theme_override_colors/font_outline_color = Color(0.03,0.1,0.17,0.92)
+theme_override_constants/outline_size = 9
+theme_override_font_sizes/font_size = 26
+[node name="Aviso" type="Label" parent="HUD"]
+offset_top = 792.0
+offset_bottom = 850.0
+offset_right = 1536.0
+horizontal_alignment = 1
+theme_override_colors/font_outline_color = Color(0.03,0.1,0.17,0.92)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 25

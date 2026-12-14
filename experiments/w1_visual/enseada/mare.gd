@@ -16,7 +16,7 @@ func _ready():
   var art=o.get_node_or_null("Visual")
   if not art: art=o
   var tag=art.get_meta("arte","")
-  if tag in ["enseada_barco","enseada_coral","enseada_espuma","enseada_palma","enseada_folhas","enseada_festao","enseada_flutuador","enseada_rede","moeda","diamante","peixe","enseada_casa","enseada_farol"]:
+  if tag in ["enseada_barco","enseada_coral","enseada_espuma","enseada_palma","enseada_folhas","enseada_festao","enseada_flutuador","enseada_rede","moeda","diamante","peixe","enseada_casa","enseada_farol","luz_lanterna"]:
    actors.append([o,tag,o.position,o.scale,art])
  for cell in $agua.get_used_cells():
   if $agua.get_cell_source_id(cell+Vector2i.UP)==-1:water.append(cell)
@@ -84,17 +84,24 @@ func glints():
     var p:=fmod(i/7.0+tempo*.29,1)
     var xx:float=-1.42*signf(a[3].x)+.61*p+.04*sin(p*9+tempo)
     highlights.draw_circle(a[2]+Vector2(xx,-3.89-p*1.46)*t,(.052+p*.19)*t,Color(1,.96,.90,.43*(1-p)))
+  if a[1]=="luz_lanterna":
+   var beacon:Vector2=a[2]+Vector2(0,-1.31*t)
+   for j in 20:
+    highlights.draw_circle(beacon,(j+1)*t*(.081+.009*sin(tempo*2.3)),Color(1,.94,.6,.035))
   if a[1]!="enseada_farol":continue
   var center_light:Vector2=a[2]+Vector2(-.5*signf(a[3].x),-2.83)*t
   for j in 12:
    highlights.draw_circle(center_light,(j+1)*t*.05,Color(1,.91,.48,.029+.07*pow(.5+.5*sin(tempo*2.4),6)))
 
 func gulls():
+ var dy:=0.0
+ if has_node("Paisagem/Plano_0") and $Paisagem/Plano_0.scroll_scale.y<1:
+  dy=1.03+.92*get_viewport().get_canvas_transform().affine_inverse().origin.y/t
  var left:=get_viewport().get_canvas_transform().affine_inverse().origin.x/t
  for group in 6:
   var x:=fmod(group*12.23+4.8+tempo*.64,74)-4
   for i in 3:
-   var p:=Vector2(x+.53*i+left*.59,1.06+.36*sin(group*2.75)+.12*sin(x*.8+i)+i*.13)
+   var p:=Vector2(x+.53*i+left*.59,dy+1.06+.36*sin(group*2.75)+.12*sin(x*.8+i)+i*.13)
    var flap:=.055*sin(tempo*5.2+i*.74+group)
    var wing:=.23+i*.027
    var line:=PackedVector2Array()

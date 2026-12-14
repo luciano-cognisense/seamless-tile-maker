@@ -1,0 +1,13 @@
+config_version=5
+[application]
+config/name="Caveaust · O Caminho do Farol"
+run/main_scene="res://jogar.tscn"
+[display]
+window/size/viewport_width=1536
+window/size/viewport_height=864
+window/size/window_width_override=1152
+window/size/window_height_override=648
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+[rendering]
+renderer/rendering_method="gl_compatibility"
