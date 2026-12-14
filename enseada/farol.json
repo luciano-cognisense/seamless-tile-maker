@@ -95,6 +95,12 @@
  "fases": [
   {
    "designVersion": 2,
+   "camera": {
+    "zoom": 1,
+    "x": 0.44,
+    "y": 0.61,
+    "vertical": "pousos"
+   },
    "nome": "O Caminho do Farol",
    "cols": 72,
    "rows": 25,

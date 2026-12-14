@@ -54,6 +54,7 @@ cp experiments/w1_visual/farol/LEIA-ME.txt "$work/costa/FAROL.txt"
  zip -qr "$work/Costa_Godot.zip" .
 )
 cp experiments/w1_visual/prova_aventura.gd "$work/costa/"
+node experiments/w1_visual/camera.cjs
 node experiments/w1_visual/adventure.cjs
 (
  cd "$work/costa"

@@ -217,3 +217,26 @@ body[data-screen=fase] .side{padding-top:12px}
  #playOverlay #cvGear img{width:23px;height:22px}
  #playOverlay.coast #playMessage:not(:empty){display:block;bottom:51px;max-width:95vw;font-size:12px;pointer-events:none}
 }
+
+/* Framing belongs to the level, separate from the editor viewport. */
+#lTools #lCamera{color:var(--acc)}
+#shotDialog{color:var(--txt);background:var(--panel);border:1px solid #415361;border-radius:14px;width:min(1100px,96vw);max-height:94dvh;margin:auto;padding:0;box-shadow:0 24px 70px #0009}
+#shotDialog::backdrop{background:#040d18ce}
+.shotHead,.shotBar,.shotMetrics,.shotStage label,.shotScale{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.shotHead,.shotBar{padding:14px 20px}
+.shotHead{border-bottom:1px solid var(--line);color:var(--mut)}
+.shotHead h2{font-size:18px;margin:0;color:var(--txt)}
+.shotGrid{display:grid;grid-template-columns:minmax(0,1fr) 245px;align-items:center;gap:22px;padding:18px 20px}
+.shotStage label{margin-bottom:10px}.shotStage select{min-width:0;max-width:100%}
+#shotCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:7px;background:#091622}
+.shotMetrics,.shotScale{justify-content:space-between;font-variant-numeric:tabular-nums;font-size:13px;color:#b1bece}
+.shotMetrics{margin-top:10px}
+.shotControls label{display:grid;grid-template-columns:1fr auto;gap:7px;font-weight:500;margin:13px 0 0}
+.shotControls label:first-child{margin:0}
+.shotControls output,.shotScale strong,.shotMetrics strong{color:var(--acc);font-variant-numeric:tabular-nums}
+.shotControls input,.shotControls select{grid-column:1/-1;width:100%;margin:0;accent-color:var(--acc)}
+.shotControls input{height:24px;cursor:pointer}
+.shotControls p{font-size:12px;color:#b1bece;margin:12px 0 0}
+.shotBar{border-top:1px solid var(--line);justify-content:end;gap:8px}
+#shotReset{margin-right:auto}
+@media(max-width:800px){.shotGrid{grid-template-columns:1fr;gap:16px;padding:12px}.shotHead,.shotBar{padding:12px}.shotBar{position:sticky;bottom:0;background:var(--panel)}.shotBar .btn{font-size:12px;padding:7px}}

@@ -24,7 +24,11 @@ AVENTURA DA COSTA
 No projeto combinado, jogar.tscn inicia a Enseada e outra.tscn inicia o Farol.
 Use Enter ao concluir para mudar de fase. As versões isoladas compartilham os
 dados em user://costa.cfg (pasta Caveaust/Costa) no mesmo computador e usuário.
-Mais e menos: zoom de 90% a 130%. Zero: câmera padrão. O zoom não muda a física.
+Mais e menos: zoom de 90% a 130%. Zero: zoom definido pela fase.
+O ajuste de teste não altera o projeto. No nó raiz da fase, camera_zoom é
+um fator (1,0 = 100%). camera_ancora indica a posição dos pés na tela
+a partir da esquerda e do topo. camera_vertical aceita horizonte ou pousos.
+Os limites da fase e a segurança nos saltos prevalecem sobre a âncora.
 Solte e pressione espaço uma segunda vez no ar. Nilo protege de até dois golpes;
 cair no mar continua levando ao ponto de retorno.
 Busque o minério acima da ponte suspensa de 1-2 com o pulo duplo. Volte ao

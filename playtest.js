@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const framingTools=root.CaveCamera||(typeof require==='function'?require('./enseada/camera.js'):null);
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 // Quick taps can begin and end between two paints. Replay both edges at
 // physics cadence; a held key (including OS repeats) never generates a tap.
@@ -34,20 +35,23 @@ function record(r,prior={}){
 // Camera coordinates are in tiles. Zoom never enters the physics or the hitbox.
 function camera(r,zoom,old,dt){
  const {s,W,H,bay,farol}=r;
- const z=bay?clamp(zoom,.9,1.3):1, w=16/z,h=9/z;
+ const frame=r.framing||framingTools.profile(null,bay&&!farol);
+ const z=clamp(zoom??frame.zoom,.9,1.3),w=16/z,h=9/z;
  const maxX=Math.max(0,W-w),maxY=Math.max(0,H-h);
- const x=clamp(s.x-w*.44,0,maxX);
+ const x=clamp(s.x-w*frame.x,0,maxX);
  const lead=clamp(-s.vy*.16,0,1.18);
- const base=farol?s.y-h*.61:bay?Math.max(0,6-h*2/3):s.y-h*.61;
- let y=clamp(base,0,maxY);
+ const horizon=frame.vertical==='horizonte';
+ const base=(horizon?r.startY:s.y)-h*frame.y;
+ let y=clamp(base,bay?-4.25:0,maxY);
  if(bay){
-  if(!s.ground&&old&&farol)y=old.y;
+  if(!s.ground&&old&&!horizon)y=old.y;
   // Keep the high nugget visible at the tightest zoom, without a camera jump.
   for(const o of r.story)if(o.id==='cv_ore'&&!s.used.has(o))
    y=Math.min(y,o.y-.8+Math.max(0,Math.abs(s.x-o.x)-3)*.6);
   y=Math.min(y,s.y-lead-2.26);
   y=clamp(Math.max(y,s.y-h+1.6),-4.25,maxY);
  }
+ if(!bay)y=clamp(Math.max(s.y-h+.8,Math.min(y,s.y-1.6)),0,maxY);
  if(!old||Math.abs(s.x-old.x-w/2)>w*.8||!dt)return {x,y,z};
  // Interpolate the view centre, not its top-left, across zoom steps.
  const ox=old.x+8/old.z-w/2,oy=old.y+4.5/old.z-h/2;
@@ -60,7 +64,8 @@ function create(phase,inventory=0){
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
  const coin=objects.filter(o=>o.id==='moeda'||o.id==='diamante'||o.id==='cv_cristal'),gates=objects.filter(o=>o.id==='comporta');
  const farol=phase.farol??objects.some(o=>o.id==='luz_lanterna');
- const bay=farol||objects.some(o=>o.id.startsWith('enseada_'));
+ const bay=farol||(phase.travessia??objects.some(o=>o.id.startsWith('enseada_')));
+ const framing=framingTools.profile(phase.camera,bay&&!farol);
  const s={x:start.c+.5,y:start.r+1,vx:0,vy:0,ground:false,face:1,coins:new Set(),opened:new Set(),deaths:0,checkpoint:false,won:false,message:farol?'Siga até a lanterna do farol.':bay?'Salte pelos conveses até a bandeira vermelha.':'Explore a vila e acione as comportas.',time:0,walk:0};
  const boxes=objects.filter(o=>o.id==='cv_caixa');
  Object.assign(s,{broken:new Set(),bursts:[],strike:0,land:0,hurt:0,actionHeld:false});
@@ -216,7 +221,7 @@ function create(phase,inventory=0){
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
   if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
- return {farol,bay,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {farol,bay,framing,startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 if(typeof module!=='undefined')module.exports={create,record,camera,controls};
 root.CaveaustPlay={create,record,camera,controls};
@@ -232,10 +237,10 @@ function progress(){
  return sessionInventory;
 }
 function updateZoom(v){
- camZoom=clamp(Math.round(v*10),9,13)/10;
+ camZoom=clamp(Math.round(v*100),90,130)/100;
  $('zoomHome').textContent=Math.round(camZoom*100)+'%';
  $('zoomOut').disabled=camZoom<=.9;$('zoomIn').disabled=camZoom>=1.3;
- try{localStorage.setItem('cv:zoom',String(camZoom))}catch{}
+
 }
 
 let runtime=null,raf=0,keys=controls(),last=0,cam=0,camY=0,opened=false,oldFocus,hudAt=0;
@@ -290,7 +295,7 @@ function loop(now){
   sessionInventory=s.inventory;
   if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
  }
- const targetZoom=runtime.bay?camZoom:1;
+ const targetZoom=camZoom;
  const next=view?view.z+(targetZoom-view.z)*Math.min(1,dt*13):targetZoom;
  view=camera(runtime,Math.abs(next-targetZoom)<.001?targetZoom:next,view,dt);
  cam=view.x;camY=view.y;
@@ -395,6 +400,7 @@ function finish(){
  }else $('playWin').replaceChildren(label);
 }
 function setup(){
+ updateZoom(runtime.framing.zoom);
  summary=null;$('playWin').hidden=true;$('playScore').replaceChildren();
  view=null;
  $('sizeControl').hidden=!runtime.bay;
@@ -414,7 +420,7 @@ function setup(){
 function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 function open(){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
- const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;runtime=create(phase,progress());
+ const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;phase.travessia=!!L.K.cfg.travessia;runtime=create(phase,progress());
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent='Caveaust · '+phase.nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
@@ -427,17 +433,14 @@ function open(){
 }
 function install(){
  showRecord(false);showRecord(true);
- let z=1;
- try{z=Number(localStorage.getItem('cv:zoom'))||1}catch{}
- updateZoom(z);
  $('zoomOut').onclick=()=>updateZoom(camZoom-.1);
  $('zoomIn').onclick=()=>updateZoom(camZoom+.1);
- $('zoomHome').onclick=()=>updateZoom(1);
+ $('zoomHome').onclick=()=>updateZoom(runtime.framing.zoom);
  for(const id of ['nilo','nilo2','ore','pick','rest','pearl'])image('cv_'+id);
  for(const n of [...Object.values(root.CaveaustHero).flat().filter(v=>typeof v==='string'),'hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
- $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
+ $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol,travessia:!!root.__lvl.K.cfg.travessia},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
  for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();keys.set(k,true);b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys.set(k,false)}}
- addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?1:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
+ addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?runtime.framing.zoom:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
  addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys.set(codes[e.code],false)}},true);
  addEventListener('blur',()=>{keys=controls();last=performance.now()});
  document.addEventListener('visibilitychange',()=>{keys=controls();last=performance.now()});

@@ -29,16 +29,20 @@ var pickup := Sprite2D.new()
 var tool := Sprite2D.new()
 var effect := 0.0
 var notice := 0.0
-var zoom_level := 10
+var zoom_level := 10.0
+var phase_zoom := 10.0
+var anchor_ratio := Vector2(.44,.61)
+var horizon := false
+var start_y := 6.0
 var zoom_now := 1.0
 var view_origin := Vector2.ZERO
 
 func _unhandled_key_input(event):
  if not (event is InputEventKey) or not event.pressed or event.echo: return
  match event.keycode:
-  KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_level=mini(13,zoom_level+1)
-  KEY_MINUS, KEY_KP_SUBTRACT: zoom_level=maxi(9,zoom_level-1)
-  KEY_0, KEY_KP_0: zoom_level=10
+  KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_level=minf(13,zoom_level+1)
+  KEY_MINUS, KEY_KP_SUBTRACT: zoom_level=maxf(9,zoom_level-1)
+  KEY_0, KEY_KP_0: zoom_level=phase_zoom
   KEY_R: get_tree().reload_current_scene();return
   KEY_ENTER, KEY_KP_ENTER:
    if won and ResourceLoader.exists("res://outra.tscn"):
@@ -54,8 +58,8 @@ func follow_camera(dt:float,snap:=false):
  var size:=Vector2(16,9)/zoom_now
  var pos:=player.position/T
  var edge:=limits/T-size
- var target:=Vector2(pos.x-size.x*.44,pos.y-size.y*.61 if lighthouse else maxf(0,6-size.y*2/3))
- if lighthouse and not player.is_on_floor() and not snap: target.y=view_origin.y
+ var target:=Vector2(pos.x,start_y if horizon else pos.y)-size*anchor_ratio
+ if not horizon and not player.is_on_floor() and not snap: target.y=view_origin.y
  var lead:=clampf(-player.velocity.y/T*.16,0,1.18)
  for o in story:
   if o.visible and o.get_meta("arte")=="cv_ore":
@@ -82,7 +86,6 @@ func save_quest():
  var cfg:=ConfigFile.new()
  cfg.load("user://costa.cfg")
  cfg.set_value("aventura","etapa",maxi(inventory,cfg.get_value("aventura","etapa",0)))
- cfg.set_value("aventura","zoom",zoom_level)
  if cfg.save("user://costa.cfg")!=OK:say("Não foi possível salvar a aventura.")
 
 func icon(node:Sprite2D,id:String,width:float):
@@ -177,11 +180,15 @@ func _ready():
  player.position = safe
  limits=Vector2($Fase.get_meta("tamanho"))*T
  lighthouse = $Fase.has_node("Objetos") and name=="Farol"
+ start_y=safe.y/T
+ phase_zoom=clampf(float($Fase.get_meta("camera_zoom",1.0))*10.0,9.0,13.0)
+ zoom_level=phase_zoom
+ anchor_ratio=$Fase.get_meta("camera_ancora",Vector2(.44,.61 if lighthouse else .67))
+ horizon=$Fase.get_meta("camera_vertical","pousos" if lighthouse else "horizonte")=="horizonte"
  if persist:
   var cfg:=ConfigFile.new()
   cfg.load("user://costa.cfg")
   inventory=clampi(cfg.get_value("aventura","etapa",0),0,3)
-  zoom_level=clampi(cfg.get_value("aventura","zoom",10),9,13)
  var art:Sprite2D=$Fase/Paisagem/Plano_0/Arte
  var sky:=Sprite2D.new()
  sky.centered=false
@@ -384,4 +391,4 @@ func advance(dt,axis,jump,down,action=false):
   $HUD/Aviso.text="Espere a plataforma subir antes de saltar."
  elif absf(pos.x-safe.x)>6*T:
   $HUD/Aviso.text=""
- $HUD/Placar.text="Caixas %d/%d   •   Cristais %d/%d   •   Moedas %d/%d   •   Proteção %d   •   Zoom %d%%   %s" % [broken,crates.size(),gems,jewels,coins,total,shield,zoom_level*10,["","Minério","Picareta","Pérola"][inventory]]
+ $HUD/Placar.text="Caixas %d/%d   •   Cristais %d/%d   •   Moedas %d/%d   •   Proteção %d   •   Zoom %d%%   %s" % [broken,crates.size(),gems,jewels,coins,total,shield,roundi(zoom_level*10),["","Minério","Picareta","Pérola"][inventory]]

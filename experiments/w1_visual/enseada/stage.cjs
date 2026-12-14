@@ -4,7 +4,7 @@ const p=require(dir+'fase.json'),orig=p.fases[0],cols=96,rows=10;
 Object.assign(p.config,{slug:'m1_travessia',nome:'Costa dos Pescadores · Travessia da Enseada',travessia:true});
 const objetos=[],marcadores=[],camadas={};
 const setores=['Casa dos pescadores','Passagem das redes','Regata','Mercado da Maré','Ponte dos Ventos','Ponta do Farol'].map((nome,i)=>({nome,x:[8,24,39,50,72,88][i],y:4.5}));
-p.fases=[{designVersion:2,nome:'Travessia da Enseada',cols,rows,setores,camadas,marcadores,objetos}];
+p.fases=[{designVersion:2,camera:{zoom:1,x:.44,y:.67,vertical:'horizonte'},nome:'Travessia da Enseada',cols,rows,setores,camadas,marcadores,objetos}];
 for(const k of ['frente','fundo','agua'])camadas[k]=Array.from({length:rows},(_,i)=>Array(cols).fill(k==='agua'&&i>=7?'~':'.'));
 function pier(x,len,y,posts=[0,len-1]){
  camadas.frente[y].fill('=',x,x+len);

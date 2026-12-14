@@ -166,8 +166,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 .welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
-<link rel="stylesheet" href="studio.css?v=3">
-<script src="godot-design.js"></script></head>
+<link rel="stylesheet" href="studio.css?v=4">
+<script src="godot-design.js?v=2"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
 <div class="app">
@@ -485,7 +485,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
   <section class="card">
     <header><select id="lSel" aria-label="Selecionar fase"></select><h2 id="lTitle">Fase</h2><button class="btn sm" id="lSaveQuick">Salvar JSON</button><button class="btn pri sm" id="lPlay">Testar W3</button><button class="btn pri sm" id="lExportQuick">Exportar Godot</button><span class="grow"></span>
       <button class="btn sm" id="lUndo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button><button class="btn sm" id="lRedo" title="Refazer (Ctrl+Y)">↷ Refazer</button><button class="btn sm" id="lFit" title="Enquadrar fase">Enquadrar</button><button class="btn sm" id="lZoomOut" title="Diminuir zoom">−</button><button class="btn sm" id="lZoomIn" title="Aumentar zoom">+</button></header>
-    <div class="tgrid" id="lTools"></div><div id="designTools"><button id="moduleTab" class="btn sm">Módulos</button><button class="btn sm" id="showPhysics" aria-pressed="false">Colisões</button><button class="btn sm" id="refToggle">Cena de referência</button></div>
+    <div class="tgrid" id="lTools"></div><div id="designTools"><button id="moduleTab" class="btn sm">Módulos</button><button class="btn sm" id="showPhysics" aria-pressed="false">Colisões</button><button class="btn sm" id="lCamera" aria-haspopup="dialog">Câmera</button><button class="btn sm" id="refToggle">Cena de referência</button></div>
     <div id="objInspector" class="edit-inspector" hidden>
      <div class="inspect-heading"><strong id="objCount">Nenhum objeto selecionado</strong><button class="btn sm" id="objClear">Limpar seleção</button><label>Encaixe <select id="objSnap" aria-label="Precisão do encaixe"><option value="0.08333333333333333">1/12 tile</option><option value="0.25">1/4 tile</option><option value="1">1 tile</option></select></label></div>
      <div class="inspect-controls"><label>X <input type="number" step="0.0833333333" id="objX" title="Posição X do primeiro selecionado; move o conjunto" aria-label="Posição X em tiles"></label><label>Y <input type="number" step="0.0833333333" id="objY" title="Posição Y do primeiro selecionado; move o conjunto" aria-label="Posição Y em tiles"></label><button class="btn sm" id="objDup" title="Ctrl+D">Duplicar</button><button class="btn sm" id="objGroup">Agrupar</button><button class="btn sm" id="objUngroup">Desagrupar</button><button class="btn sm" id="objMirror" title="F">Espelhar</button><button class="btn sm" id="lObjDepth" title="L">Camada</button><button class="btn sm" id="objDelete" title="Delete">Excluir</button></div>
@@ -497,6 +497,25 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <div id="lvlFooter"><span id="lStat"></span><select id="lSector" hidden aria-label="Ir para trecho da fase"><option value="">Ir para trecho…</option></select><span class="grow"></span><label class="chk"><input type="checkbox" id="lAnim">Animar cenário</label><label class="chk"><input type="checkbox" id="lGrid" checked>Grade</label><label class="chk"><input type="checkbox" id="lMk" checked>Marcadores</label><button class="btn sm" id="lClean">Prévia limpa</button><span class="dim">Espaço: mover · roda: zoom</span></div>
   </section>
 </main>
+<dialog id="shotDialog" aria-labelledby="shotTitle">
+ <div class="shotHead"><h2 id="shotTitle">Câmera da fase</h2><span id="shotName"></span></div>
+ <div class="shotGrid">
+  <div class="shotStage">
+   <label>Prévia em <select id="shotPoint"></select></label>
+   <canvas id="shotCanvas" width="960" height="540" aria-label="Prévia do enquadramento em 16:9"></canvas>
+   <div class="shotMetrics"><strong id="shotSize"></strong><span id="shotActual"></span></div>
+  </div>
+  <div class="shotControls">
+   <label for="shot_zoom">Zoom do jogo <output id="shotVal_zoom" for="shot_zoom"></output><input type="range" min="90" max="130" step="1" id="shot_zoom"></label>
+   <div class="shotScale">Protagonista <strong id="shotHeight"></strong></div>
+   <label for="shot_x">Posição horizontal <output id="shotVal_x" for="shot_x"></output><input type="range" min="25" max="75" id="shot_x"></label>
+   <label for="shot_y">Altura dos pés <output id="shotVal_y" for="shot_y"></output><input type="range" min="40" max="75" id="shot_y"></label>
+   <label>Movimento vertical <select id="shot_vertical"><option value="pousos">Acompanhar os pousos</option><option value="horizonte">Manter o horizonte inicial</option></select></label>
+   <p>Posições medidas a partir da esquerda e do topo. Nas bordas e nos saltos, a câmera se ajusta para manter o personagem visível.</p>
+  </div>
+ </div>
+ <div class="shotBar"><button class="btn" id="shotReset">Restaurar padrão</button><button class="btn" id="shotCancel">Cancelar</button><button class="btn pri" id="shotApply">Aplicar à fase</button></div>
+</dialog>
 <main class="main" id="mainExp" hidden>
   <section class="card"><header><h2>Exportar projeto</h2><span class="grow"></span></header>
    <div class="xbody"><div class="xgrid">
@@ -531,6 +550,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <script src="enseada/mare.js"></script>
 <script src="enseada/farol.js"></script>
 <script src="enseada/objetivos.js?v=3"></script>
+<script src="enseada/camera.js"></script>
 <script src="enseada/contraste.js"></script>
 <script src="enseada/tide.js"></script>
 <script>
@@ -2754,7 +2774,7 @@ function buildPalette(){syncRef();
  pickItem(sel.kind,sel.id);const q=$('#lTileSearch');if(q&&q.value)q.dispatchEvent(new Event('input'))}
 function refreshLevels(){syncRef();
  const s=$('#lSel');s.innerHTML='';PROJ.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=i;o.textContent=l.nome;s.appendChild(o)});s.value=PROJ.cur;
- const lv=cur();const sector=$('#lSector');sector.replaceChildren(new Option('Ir para trecho…',''));for(const [i,s] of (lv.setores||[]).entries())sector.add(new Option(s.nome,String(i)));sector.hidden=!lv.setores?.length;$('#lName').value=lv.nome;$('#lCols').value=lv.cols;$('#lRows').value=lv.rows;$('#lTitle').textContent=lv.nome}
+ const lv=cur();$('#lCamera').textContent='Câmera · '+Math.round((lv.camera?.zoom||1)*100)+'%';const sector=$('#lSector');sector.replaceChildren(new Option('Ir para trecho…',''));for(const [i,s] of (lv.setores||[]).entries())sector.add(new Option(s.nome,String(i)));sector.hidden=!lv.setores?.length;$('#lName').value=lv.nome;$('#lCols').value=lv.cols;$('#lRows').value=lv.rows;$('#lTitle').textContent=lv.nome}
 function switchLevel(i){endPaste();clearObjSel();selR=null;PROJ.cur=clamp(i,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
 function resizeLevel(nc,nr){endPaste();clearObjSel();selR=null;const lv=cur();nc=clamp(nc|0,8,256);nr=clamp(nr|0,8,128);if(nc===lv.cols&&nr===lv.rows)return;
  const L={agua:new Uint8Array(nc*nr),fundo:new Uint8Array(nc*nr),frente:new Uint8Array(nc*nr)},dr=nr-lv.rows;   // âncora: canto inferior esquerdo
@@ -2762,8 +2782,8 @@ function resizeLevel(nc,nr){endPaste();clearObjSel();selR=null;const lv=cur();nc
  lv.mk=lv.mk.map(m=>({...m,r:m.r+dr})).filter(m=>m.c<nc&&m.r>=0&&m.r<nr);lv.obj=(lv.obj||[]).map(o=>({...o,y:o.y+dr})).filter(o=>o.x<=nc&&o.y>=0&&o.y<=nr);lv.setores=(lv.setores||[]).map(s=>({...s,y:s.y+dr})).filter(s=>s.x>=0&&s.x<=nc&&s.y>=0&&s.y<=nr);lv.L=L;lv.cols=nc;lv.rows=nr;undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
 
 /* ---------- projeto: salvar, abrir, autosave ---------- */
-const enc=lv=>({designVersion:2,...(lv.setores?.length?{setores:lv.setores}:{}),...(lv.marAberto?{marAberto:true}:{}),objetos:(lv.obj||[]).map(o=>({...details(o),id:o.id,x:o.x,y:o.y,f:o.f?1:0,...(o.g?{g:o.g}:{}),...(['atras','meio','frente'].includes(o.z)?{z:o.z}:{})})),nome:lv.nome,cols:lv.cols,rows:lv.rows,camadas:Object.fromEntries(LAYERS.map(l=>[l,Array.from({length:lv.rows},(_,r)=>Array.from({length:lv.cols},(_,c)=>get(lv,l,c,r)||'.').join(''))])),marcadores:lv.mk.map(m=>({c:m.c,r:m.r,tipo:m.t}))});
-function dec(o){const lv={setores:Array.isArray(o.setores)?o.setores.filter(s=>typeof s.nome==='string'&&Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>({nome:s.nome,x:s.x,y:s.y})):[],marAberto:!!o.marAberto,nome:o.nome||'Fase',cols:o.cols,rows:o.rows,L:{},mk:(o.marcadores||[]).map(m=>({c:m.c,r:m.r,t:m.tipo})),obj:(o.objetos||[]).map(q=>({...details(q),id:q.id,x:q.x,y:q.y,f:q.f?1:0,...(typeof q.g==='string'?{g:q.g}:{}),...(['atras','meio','frente'].includes(q.z)?{z:q.z}:{})}))};
+const enc=lv=>({designVersion:2,...(lv.camera?{camera:{...lv.camera}}:{}),...(lv.setores?.length?{setores:lv.setores}:{}),...(lv.marAberto?{marAberto:true}:{}),objetos:(lv.obj||[]).map(o=>({...details(o),id:o.id,x:o.x,y:o.y,f:o.f?1:0,...(o.g?{g:o.g}:{}),...(['atras','meio','frente'].includes(o.z)?{z:o.z}:{})})),nome:lv.nome,cols:lv.cols,rows:lv.rows,camadas:Object.fromEntries(LAYERS.map(l=>[l,Array.from({length:lv.rows},(_,r)=>Array.from({length:lv.cols},(_,c)=>get(lv,l,c,r)||'.').join(''))])),marcadores:lv.mk.map(m=>({c:m.c,r:m.r,tipo:m.t}))});
+function dec(o){const lv={...(o.camera?{camera:window.CaveCamera.profile(o.camera,K?.cfg.travessia&&!K?.cfg.farol)}:{}),setores:Array.isArray(o.setores)?o.setores.filter(s=>typeof s.nome==='string'&&Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>({nome:s.nome,x:s.x,y:s.y})):[],marAberto:!!o.marAberto,nome:o.nome||'Fase',cols:o.cols,rows:o.rows,L:{},mk:(o.marcadores||[]).map(m=>({c:m.c,r:m.r,t:m.tipo})),obj:(o.objetos||[]).map(q=>({...details(q),id:q.id,x:q.x,y:q.y,f:q.f?1:0,...(typeof q.g==='string'?{g:q.g}:{}),...(['atras','meio','frente'].includes(q.z)?{z:q.z}:{})}))};
  if(!o.designVersion&&lv.nome.includes('Caminho das Comportas')&&lv.cols===64&&!lv.obj.some(x=>x.id==='cv_elevador')){
   const gates=lv.obj.filter(x=>x.id==='comporta');if(gates.length===2)gates.forEach((gate,i)=>{gate.uid||='agua_'+i;lv.obj.push({id:'cv_elevador',x:i?42.05:20.55,y:9,z:'frente',travel:i?4:3,period:8,link:gate.uid,f:0})})}
  for(const l of LAYERS){const a=new Uint8Array(o.cols*o.rows);(o.camadas[l]||[]).forEach((row,r)=>{for(let c=0;c<o.cols;c++){const ch=row[c];if(ch&&ch!=='.')a[r*o.cols+c]=ch.charCodeAt(0)}});lv.L[l]=a}return lv}
@@ -2840,7 +2860,8 @@ Objetos inteiros são instâncias de objetos/*.tscn. Edite a cena original para 
 Colisões manuais são filhos de corpos estáticos ou móveis. O espelhamento respeita a âncora de cada arte.
 Marcadores são Marker2D em grupos marcador_<tipo>. Grupo montagem_* identifica peças da mesma composição.
 Elevadores automáticos se movem em tempo de execução. Para os vinculados, chame ativar() na abertura da comporta identificada em comporta.
-O ZIP é uma fase editável, não um jogo: câmera, jogador, inimigos e lógica de acionamento são responsabilidade do jogo.
+Câmera da fase: camera.zoom e camera.x/y são fatores normalizados; X e Y medem a posição dos pés a partir do canto superior esquerdo. No nó raiz: camera_zoom, camera_ancora e camera_vertical (horizonte inicial ou pousos). Em 16:9, a área de referência é de 16 × 9 tiles divididos pelo zoom.
+O ZIP é uma fase editável, não um jogo: o controle da câmera, jogador e inimigos é responsabilidade do jogo. Os projetos jogáveis da Costa já leem esses metadados.
 Para continuar no editor web, abra projeto.json. Edições feitas no Godot não retornam automaticamente ao JSON.`));
  return files;
 }
@@ -2887,7 +2908,7 @@ function initUI(){
  $('#lFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{loadProject(JSON.parse(await f.text()));toast('Projeto carregado')}catch(err){toast('Erro: '+err.message)}};
  $('#lReset').onclick=()=>{if(!confirm('Descartar as fases atuais e começar um projeto novo?'))return;clearObjSel();selR=null;PROJ.levels=[newLevel('Fase 1')];PROJ.cur=0;undo=[];redo=[];cache.clear();refreshLevels();fit();scheduleSave()};
  $('#lPng').onclick=()=>K&&exportPng();$('#lJson').onclick=()=>download(`${slug(cur().nome)}.json`,new Blob([JSON.stringify(enc(cur()))],{type:'application/json'}));$('#lZip').onclick=()=>K&&exportZip();
- addEventListener('keydown',e=>{if($('#mainLvl').hidden)return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+ addEventListener('keydown',e=>{if($('#mainLvl').hidden||$('#shotDialog').open)return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();doCopy(false);return}
@@ -3403,12 +3424,12 @@ status();
 <style>
 #playOverlay[hidden]{display:none!important}#playOverlay{position:fixed;inset:0;z-index:10000;background:#101c20;color:#e9f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}#playOverlay header,#playOverlay footer{width:min(100%,1100px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#playOverlay header strong{font-size:18px}#playCanvas{width:min(100%,1100px);height:auto;max-height:65vh;object-fit:contain;background:#183c46;box-shadow:0 8px 25px #0008;border-radius:8px}#playOverlay button{touch-action:none;font-size:15px;min-height:40px}#playOverlay footer{justify-content:space-between}#playOverlay .play-controls{display:flex;gap:7px;flex-wrap:wrap}#playMessage{margin:0;color:#f4d38b}#playWin{font-weight:bold;color:#64e2ac}.play-hud{width:min(100%,1100px);display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px}.play-hud progress{grid-column:1/-1;width:100%;height:6px;accent-color:#65cdb1}.play-controls button:active{background:#70c5ad;color:#132827}
 </style><section id="playOverlay" hidden role="dialog" aria-modal="true" aria-label="Teste jogável"><header><strong>Caveaust · Caminho das Comportas</strong><span class="grow"></span><div id="sizeControl" role="group" aria-label="Zoom da câmera">
-<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Restaurar câmera (0)" aria-label="Restaurar zoom">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=5"></script><script>window.CaveaustPlay.install();
+<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom da fase (0)" aria-label="Voltar ao zoom da fase">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=6"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();
 if(window.bayRun)(async()=>{
  document.title=window.farolRun?'O Caminho do Farol · Caveaust':'Travessia da Enseada · Caveaust';
  const note=document.createElement('div');note.id='bayWait';document.body.append(note);note.textContent=window.farolRun?'Carregando o Caminho do Farol…':'Carregando a Travessia da Enseada…';
  try{
-  const res=await fetch(window.farolRun?'enseada/farol.json?v=3':'enseada/travessia.json?v=3');if(!res.ok)throw Error(res.status);
+  const res=await fetch(window.farolRun?'enseada/farol.json?v=4':'enseada/travessia.json?v=4');if(!res.ok)throw Error(res.status);
   const p=await res.json(),L=window.__lvl;
   const ready=new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{window.removeEventListener('kit-updated',done);reject(Error('Kit indisponível'))},25000);
