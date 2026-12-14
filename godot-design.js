@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
  if ativo:
   tempo += delta
   position = origem + Vector2.UP * percurso * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))`;
-function scene({lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
+function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
  const res=[],subs=[],nodes=[],seen=new Map();
  function ref(type,file){
   if(!seen.has(file)){const id='r'+seen.size;seen.set(file,id);res.push('[ext_resource type="'+type+'" path="res://'+prefix+'/'+file+'" id="'+id+'"]')}
@@ -45,6 +45,7 @@ function scene({lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
  }
  const tileset=ref('TileSet','tileset.tres');
  nodes.push('[node name="'+key+'" type="Node2D"]','metadata/nome = '+q(lv.nome),'metadata/tamanho = Vector2i('+lv.cols+', '+lv.rows+')');
+ if(tide)nodes.push('script = '+ref('Script','mare.gd'));
  if(par){
   const folder=lv.marAberto?'mar':'fundo',h=horizon*T,scale=Math.max(1,Math.min(3.2,h*.85/(640*T/96)));
   nodes.push('[node name="Paisagem" type="Node2D" parent="."]','z_index = -100');
@@ -65,9 +66,10 @@ function scene({lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
  const names=order.map((o,i)=>o.id+'_'+(i+1));
  order.forEach((o,i)=>{
   const it=map.get(o.id),name=names[i],z=({atras:-5,meio:0,frente:2})[o.z||it.z]??0;
+  const floating=tide&&['enseada_barco','enseada_coral'].includes(o.id);
   const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',body=lift||o.hit;
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
-  nodes.push('[node name="'+name+'" '+(body?'type="'+(lift?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
+  nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
   if(o.f)nodes.push('scale = Vector2(-1, 1)');
   if(body){
    if(lift){

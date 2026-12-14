@@ -25,3 +25,22 @@ for(let i=0;i<100;i++)initial.step(1/60,{});
 assert.equal(initial.s.deaths,0);
 assert.equal(initial.s.x,1.5);
 assert.equal(initial.s.y,6);
+const tide=require('../../../enseada/tide.js');
+const boats=p.objetos.filter(o=>tide.ship(o.id));
+assert.equal(boats.length,5);
+for(const o of boats){
+ const sim=create(p),pos=sim.s;
+ pos.x=o.x;pos.y=6.1;
+ let low=9,high=0;
+ for(let i=0;i<480;i++){
+  sim.step(1/60,{});
+  if(i<40)continue;
+  const surface=o.y+o.hit.y-o.hit.h/2+tide.bob(o.x,pos.time);
+  assert.equal(pos.deaths,0);assert(pos.ground);
+  assert(Math.abs(pos.y-surface)<1e-6);
+  low=Math.min(low,pos.y);high=Math.max(high,pos.y)
+ }
+ assert(high-low>.11);
+ sim.step(1/60,{jump:true});assert(pos.vy<0&&!pos.ground);
+}
+console.log('PASS: cinco conveses móveis, contato contínuo e salto');

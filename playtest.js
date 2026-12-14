@@ -2,6 +2,7 @@
 (function(root){
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 function create(phase){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
@@ -19,7 +20,8 @@ function create(phase){
  ).map(e=>({...e,y:e.bottom,lastY:e.bottom}));
  const bounds=objects.filter(o=>o.hit).map(o=>{
   const b=o.hit,x=o.x+(o.f?-b.x:b.x),y=o.y+b.y;
-  return {l:x-b.w/2,r:x+b.w/2,t:y-b.h/2,b:y+b.h/2,solid:b.kind==='solid'}
+  const base=y-b.h/2,boat=!!(bay&&tide?.ship(o.id)),delta=boat?tide.bob(o.x,0):0;
+  return {boat,base,at:o.x,prev:base+delta,l:x-b.w/2,r:x+b.w/2,t:base+delta,b:y+b.h/2+delta,solid:b.kind==='solid'}
  });
  const overlaps=b=>s.x+half>b.l+.001&&s.x-half<b.r-.001;
  s.coyote=0;s.buffer=0;s.jumpHeld=false;s.drop=0;s.onLift=null;s.climbing=false;
@@ -34,6 +36,10 @@ function create(phase){
  function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.deaths++;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  function step(dt,keys){
   if(s.won||!(dt>0))return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
+  for(const b of bounds)if(b.boat){
+   b.prev=b.t;b.t=b.base+tide.bob(b.at,s.time);b.b+=b.t-b.prev;
+   if(s.ground&&!s.drop&&overlaps(b)&&Math.abs(s.y-b.prev)<.0001)s.y=b.t;
+  }
   for(const gate of gates)if(s.opened.has(gate))lift.set(gate,Math.min(1,lift.get(gate)+dt*1.4));
   for(const e of enemies)if(!e.dead){e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
   for(const e of elevators){
@@ -70,7 +76,7 @@ function create(phase){
   if(s.vy>=0){for(let r=Math.floor(s.y+.001);r<=Math.floor(ny+.001);r++)for(let c=l;c<=rr;c++)if((solid(c,r)||(!climb&&!s.drop&&platform(c,r)))&&s.y<=r+.04&&ny>=r){ny=r;s.vy=0;s.ground=true}}
   else{for(let r=Math.floor(ny-height);r<=Math.floor(s.y-height);r++)for(let c=l;c<=rr;c++)if(solid(c,r)&&s.y-height>=r+1-.03&&ny-height<r+1){ny=r+1+height;s.vy=0}}
   for(const b of bounds)if(overlaps(b)){
-   if(s.vy>=0&&(b.solid||(!climb&&!s.drop))&&s.y<=b.t+.001&&ny>=b.t){ny=b.t;s.vy=0;s.ground=true}
+   if(s.vy>=0&&(b.solid||(!climb&&!s.drop))&&s.y<=(b.boat?Math.max(b.t,b.prev):b.t)+.001&&ny>=b.t){ny=b.t;s.vy=0;s.ground=true}
    else if(s.vy<0&&b.solid&&s.y-height>=b.b-.001&&ny-height<=b.b){ny=b.b+height;s.vy=0}
   }
   if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
@@ -136,7 +142,7 @@ function loop(now){
  const steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)runtime.step(dt/steps,keys);
  const ts=cv.width/16,zoom=ts/L.K.T;if(runtime.bay)camY=0;else camY+=(clamp(s.y-5.5,0,Math.max(0,runtime.H-9))-camY)*Math.min(1,dt*6);const vy=camY*L.K.T,target=clamp(s.x-7,0,Math.max(0,runtime.W-16));cam+=(target-cam)*Math.min(1,dt*8);
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
- L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...runtime.enemies.map(e=>e.source)]:s.coins,swaps);
+ L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
  for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
   g.save();g.lineWidth=ts*.075;g.strokeStyle='#59452e';g.beginPath();g.moveTo(x-ts*.53,top-ts*.22);g.lineTo(x-ts*.53,bottom+ts*.35);g.moveTo(x+ts*.53,top-ts*.22);g.lineTo(x+ts*.53,bottom+ts*.35);g.stroke();
   g.lineWidth=ts*.026;g.strokeStyle='#cab385';g.beginPath();g.moveTo(x-ts*.48,top-ts*.22);g.lineTo(x-ts*.48,y+ts*.25);g.moveTo(x+ts*.58,top-ts*.22);g.lineTo(x+ts*.58,y+ts*.25);g.stroke();

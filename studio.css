@@ -151,3 +151,11 @@ body[data-screen=fase] .side{padding-top:12px}
  #playOverlay footer{inset:auto 5px 4px;width:auto;background:none}#playOverlay .play-controls{width:100%}
  #playOverlay [data-play-key=jump]{margin-left:auto}#playOverlay button{background:#132827d9;color:white;min-width:46px}
 }
+.bayPreview{min-width:0;background:#0d1926;align-self:center}
+#bayShot,#bayShot img{display:block;height:auto}
+.bayStrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:8px}
+.bayStrip button{cursor:pointer;border:2px solid transparent;padding:0;min-width:0;background:#112638;overflow:hidden;border-radius:5px;opacity:.72}
+.bayStrip button:hover,.bayStrip button:focus-visible,.bayStrip button[aria-pressed=true]{opacity:1;border-color:#6ee6cd}
+#bayCaption{font-size:1rem;color:#c6dce6;margin:12px 0 0}
+#lvlFooter{flex-wrap:wrap}
+@media(max-width:640px){.bayStrip{gap:3px;padding:5px}.bayStrip button{min-height:36px}#coverBay .bayStrip img{height:100%}}
