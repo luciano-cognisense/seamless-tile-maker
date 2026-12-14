@@ -32,6 +32,21 @@ const data=key=>ctx.window['__'+key];
    for(const f of ['playassets/protagonista.js','playtest.js'])vm.runInContext(fs.readFileSync(path.join(root,f.split('?')[0]),'utf8'),ctx);
    const hero=ctx.window.CaveaustHero;
    for(const id of [hero.idle,hero.jump,...hero.run])frames[id]=await loadImage(path.join(root,'playassets',id+'.webp'));
+   if(process.argv.includes('--saltos')){
+    vm.runInContext(fs.readFileSync(path.join(root,'enseada/saltos.js'),'utf8'),ctx);
+    const P=ctx.window.CaveaustPlay,J=ctx.window.CaveJumps,phase=l.enc(l.cur());
+    const warm=farol?{x:17.6,y:19}:{x:3.6,y:6};
+    const rt=P.create(phase),floors=rt.surfaces(),from=J.pick(floors,warm);
+    assert(from);
+    const hits=J.scan(phase,from,{},true),traces=[0,28].map(delay=>J.trace(phase,from,{delay,hold:farol?48:120}));
+    console.log(traces.map(t=>[t.reason,t.distance,t.landing?.margin,t.height]));
+    const cv=createCanvas(1152,648),g=cv.getContext('2d'),ts=72;
+    const left=farol?14.4:0,top=farol?12.3:0;
+    l.playRender(g,cv.width,cv.height,left*K.T,top*K.T,ts/K.T,[],[],0);
+    J.draw(g,{from,floors,hits,traces,hero:(g,x,y,t)=>P.drawHero(g,x,y,t,{ground:true,time:0,face:1},true,id=>frames[id])},-left*ts,-top*ts,ts);
+    fs.writeFileSync(path.join(out,farol?'salto-farol.webp':'salto-enseada.webp'),cv.toBuffer('image/webp',94));
+    return;
+   }
   }
   let n=0;
   for(const [x,part,y=0] of stage?project.fases[0].setores.map((s,i)=>[s.x-8,farol?'farol-'+i:'setor'+i,s.y-4.5]):[[0,'enseada'],[8,'guincho']]){

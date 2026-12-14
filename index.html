@@ -166,7 +166,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 .welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
-<link rel="stylesheet" href="studio.css?v=5">
+<link rel="stylesheet" href="studio.css?v=6">
 <script src="godot-design.js?v=3"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
@@ -345,7 +345,27 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <p class="hint">O kit traz atlas, tiles avulsos, tiles.json, TileSet do Godot 4 (colisão, terrenos autotile, animação da água) e a cena de exemplo.</p>
   </div>
 </div>
-<div id="sideLvl" hidden><div id="levelTabs"><button class="btn on" data-panel="tiles">Tiles</button><button class="btn" data-panel="objects">Objetos</button><button class="btn" data-panel="phase">Fase</button><button class="btn" data-panel="view">Vista</button></div><div id="conceptPanel" hidden><div class="refHead"><strong id="refName"></strong><button class="btn sm" id="refClose" aria-label="Fechar referência">×</button></div><a id="fullConcept" target="_blank" rel="noopener"><img id="conceptImg" alt=""></a><a id="refAlt" target="_blank" rel="noopener" href="exemplos/w1-enseada.webp" hidden>Ver a enseada original</a></div><div id="selectedAsset" aria-live="polite">Selecionado: Bloco A</div>
+<div id="sideLvl" hidden><section id="jumpPanel" hidden aria-labelledby="jumpTitle">
+ <h2 id="jumpTitle">Simulador de saltos</h2>
+ <div class="jumpRow"><span>Saída</span><strong id="jumpStart"></strong></div>
+ <div class="jumpRow"><label for="jumpDir">Direção</label>
+  <select id="jumpDir"><option value="1">Direita →</option><option value="-1">← Esquerda</option></select>
+ </div>
+ <label class="chk"><input type="checkbox" id="jumpRun"> Partir em velocidade máxima</label>
+ <label class="jumpRange" for="jumpHold">Manter direção <output id="jumpHoldTime"></output><input type="range" min="0" max="120" step="1" value="120" id="jumpHold"></label>
+ <label class="jumpRange" id="jumpDelay" for="jumpBoost">2º impulso após <output id="jumpBoostTime"></output><input type="range" min="10" max="55" step="1" value="28" id="jumpBoost"></label>
+ <div class="jumpRow"><strong>Pousos simulados</strong><span>em tiles</span></div>
+ <div class="jumpCard" id="jumpCard0" hidden><div class="jumpRow"><b>Simples</b><output></output></div>
+ <dl><div><dt>Alcance</dt><dd></dd></div><div><dt>Altura</dt><dd></dd></div><div><dt>Tempo</dt><dd></dd></div><div><dt>Margem</dt><dd></dd></div></dl></div>
+<div class="jumpCard" id="jumpCard1" hidden><div class="jumpRow"><b>Duplo</b><output></output></div>
+ <dl><div><dt>Alcance</dt><dd></dd></div><div><dt>Altura</dt><dd></dd></div><div><dt>Tempo</dt><dd></dd></div><div><dt>Margem</dt><dd></dd></div></dl></div>
+ <p id="jumpCount"></p>
+ <details><summary>Como ler a simulação</summary>
+ <p>As linhas mostram o caminho dos pés. A faixa sobre o piso indica pelo menos um pouso encontrado, variando o tempo de direção e do segundo impulso. Faixas tracejadas indicam pisos móveis. Uma cruz indica queda ou interrupção.</p>
+ <p>A margem é a distância entre a lateral da colisão do personagem e a borda mais próxima do piso. Abaixo de 0,20 tile, o pouso é apertado; margem negativa indica apoio parcial.</p>
+ <p>O teste manual começa parado. A simulação usa 60 passos/s a partir do instante inicial. Não testa inversões de direção ou pulos curtos. A falta de uma faixa não prova que o salto é impossível.</p></details>
+</section>
+<div id="levelTabs"><button class="btn on" data-panel="tiles">Tiles</button><button class="btn" data-panel="objects">Objetos</button><button class="btn" data-panel="phase">Fase</button><button class="btn" data-panel="view">Vista</button></div><div id="conceptPanel" hidden><div class="refHead"><strong id="refName"></strong><button class="btn sm" id="refClose" aria-label="Fechar referência">×</button></div><a id="fullConcept" target="_blank" rel="noopener"><img id="conceptImg" alt=""></a><a id="refAlt" target="_blank" rel="noopener" href="exemplos/w1-enseada.webp" hidden>Ver a enseada original</a></div><div id="selectedAsset" aria-live="polite">Selecionado: Bloco A</div>
   <div class="sec" style="border-top:0">
     <h3>Fase</h3>
     
@@ -483,8 +503,11 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 </main>
 <main class="main" id="mainLvl" hidden>
   <section class="card">
-    <header><select id="lSel" aria-label="Selecionar fase"></select><h2 id="lTitle">Fase</h2><button class="btn sm" id="lSaveQuick">Salvar JSON</button><button class="btn pri sm" id="lPlay">Testar W3</button><button class="btn pri sm" id="lExportQuick">Exportar Godot</button><span class="grow"></span>
+    <header><select id="lSel" aria-label="Selecionar fase"></select><h2 id="lTitle">Fase</h2><div id="editModes" role="group" aria-label="Modo do editor">
+<button id="artMode" aria-pressed="true">Arte</button><button id="jumpMode" aria-pressed="false" title="Simular saltos e medir pousos">Level Design</button><button id="lPlay" title="Jogar desde o início">Teste</button></div><button class="btn sm" id="lSaveQuick">Salvar JSON</button><button class="btn pri sm" id="lExportQuick">Exportar Godot</button><span class="grow"></span>
       <button class="btn sm" id="lUndo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button><button class="btn sm" id="lRedo" title="Refazer (Ctrl+Y)">↷ Refazer</button><button class="btn sm" id="lFit" title="Enquadrar fase">Enquadrar</button><button class="btn sm" id="lZoomOut" title="Diminuir zoom">−</button><button class="btn sm" id="lZoomIn" title="Aumentar zoom">+</button></header>
+    <div id="jumpBar" hidden><span id="jumpNote" role="status"></span>
+     <button class="btn sm" id="jumpFocus">Centralizar</button><button class="btn sm" id="jumpAim" aria-pressed="false">Mirar pouso</button><button class="btn pri sm" id="jumpTry" title="Começar parado no ponto de saída">Testar daqui</button></div>
     <div class="tgrid" id="lTools"></div><div id="designTools"><button id="moduleTab" class="btn sm">Módulos</button><button class="btn sm" id="showPhysics" aria-pressed="false">Colisões</button><button class="btn sm" id="lCamera" aria-haspopup="dialog">Câmera</button><button class="btn sm" id="refToggle">Cena de referência</button></div>
     <div id="objInspector" class="edit-inspector" hidden>
      <div class="inspect-heading"><strong id="objCount">Nenhum objeto selecionado</strong><button class="btn sm" id="objClear">Limpar seleção</button><label>Encaixe <select id="objSnap" aria-label="Precisão do encaixe"><option value="0.08333333333333333">1/12 tile</option><option value="0.25">1/4 tile</option><option value="1">1 tile</option></select></label></div>
@@ -493,7 +516,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     </div>
     <div id="physBox" hidden><div id="physArt"><span id="physSize"></span><label>Colisão <select id="physKind"><option value="none">Só visual</option><option value="solid">Sólido</option><option value="oneway">Plataforma</option></select></label><div id="physValues" hidden><label>Largura <input type="number" step=".05" id="phys_w" title="Largura em tiles"></label><label>Altura <input type="number" step=".05" id="phys_h" title="Altura em tiles"></label><label>Centro X <input type="number" step=".05" id="phys_x" title="Centro X em tiles"></label><label>Centro Y <input type="number" step=".05" id="phys_y" title="Centro Y em tiles"></label><span>em tiles, relativos à âncora</span></div></div><div id="physLift"><label>Curso (tiles) <input id="physTravel" type="number" step=".25" min=".25" max="128"></label><label>Ciclo (s) <input id="physPeriod" type="number" min="1" max="60"></label><label>Acionamento <select id="physLink"></select></label></div></div>
     <div id="areaInspector" class="edit-inspector" hidden><div class="inspect-controls"><strong id="areaCount">Arraste uma área</strong><button class="btn sm" id="areaCopy">Copiar</button><button class="btn sm" id="areaPaste">Colar</button><button class="btn sm" id="areaFlip">Espelhar</button><button class="btn sm" id="areaDelete">Excluir área</button><input class="inp" id="stampName" placeholder="Nome do módulo" aria-label="Nome do módulo"><button class="btn sm" id="stampSave">Salvar módulo</button><select id="stampSelect" aria-label="Módulos salvos"><option value="">Módulos salvos…</option></select><button class="btn sm" id="stampUse">Inserir módulo</button><button class="btn sm" id="stampDelete" title="Remover módulo pessoal">Remover</button></div><small>Inclui tiles e objetos pelos pontos de apoio, sem marcadores. Os barcos prontos não incluem água.</small></div>
-    <div id="physLegend" hidden><span>Sólido</span><span>Plataforma</span><span>Água</span></div><div class="lwrap"><canvas id="lCanvas" aria-label="Área de edição da fase"></canvas></div>
+    <div id="physLegend" hidden><span>Sólido</span><span>Plataforma</span><span>Água</span></div><div class="lwrap"><canvas id="lCanvas" tabindex="0" aria-label="Área de edição da fase"></canvas><div id="jumpLegend"><span>Simples</span><span id="jumpKey2">Duplo · ◆ 2º impulso</span></div></div>
     <div id="lvlFooter"><span id="lStat"></span><select id="lSector" hidden aria-label="Ir para trecho da fase"><option value="">Ir para trecho…</option></select><span class="grow"></span><label class="chk"><input type="checkbox" id="lZones">Zonas de câmera</label><label class="chk"><input type="checkbox" id="lAnim">Animar cenário</label><label class="chk"><input type="checkbox" id="lGrid" checked>Grade</label><label class="chk"><input type="checkbox" id="lMk" checked>Marcadores</label><button class="btn sm" id="lClean">Prévia limpa</button><span class="dim">Espaço: mover · roda: zoom</span></div>
   </section>
 </main>
@@ -2613,7 +2636,7 @@ function setupDesign(){
 }
 function syncRef(){
  if(!K)return;const w=K.cfg.world,p=$('#conceptPanel');if(!p)return;
- $('#lPlay').hidden=w!=='w3'&&!K.cfg.travessia;$('#lPlay').textContent=K.cfg.travessia?'Testar fase':'Testar W3';if(p.hidden)return;
+ $('#lPlay').hidden=w!=='w3'&&!K.cfg.travessia;$('#editModes').hidden=$('#lPlay').hidden;if(p.hidden)return;
  const img=$('#conceptImg'),url='exemplos/'+({w1:K.cfg.travessia?(K.cfg.farol?'farol-':'w1-setor')+Math.min(5,+$('#lSector').value||0):'w1-setor0',w2:'w2-grande-farol',w3:'w3-entrada'}[w]||w+'-fase')+'.webp';
  if(img.getAttribute('src')!==url){img.src=url;$('#fullConcept').href=url;img.alt='Cena de referência · '+K.cfg.nome;$('#refName').textContent=K.cfg.nome}
  $('#refAlt').hidden=w!=='w1';
@@ -2675,7 +2698,23 @@ function render(g,vw,vh,vx,vy,z,o){
    else{if(sel.kind==='tile'&&(tool==='pincel'||tool==='retangulo'||tool==='balde')){const t=itemTile(sel.id);if(t){g.globalAlpha=.55;g.drawImage(t.canvas,sx,sy,ts,ts);g.globalAlpha=1}}
     g.strokeStyle=tool==='borracha'?'#ff6b6b':'#fff';g.lineWidth=2;g.strokeRect(sx+1,sy+1,ts-2,ts-2)}}}}
 function itemTile(id){const it=ITEMS.find(i=>i.id===id);if(!it)return null;const n=it.tile==='#climb'?K.cfg.climb:it.tile;return K.by[n]||null}
-function frame(){if((dirty||(animOn&&K?.cfg.travessia&&!$('#mainLvl').hidden&&$('#playOverlay')?.hidden))&&K&&cur()){dirty=false;const cv=$('#lCanvas'),g=cv.getContext('2d');render(g,cv.width,cv.height,view.x,view.y,view.z,{grid:showGrid,markers:showMk,ui:!$('#lClean').classList.contains('on')});status()}requestAnimationFrame(frame)}
+function frame(){
+ const lab=window.JumpLab?.active();
+ if((dirty||(!lab&&animOn&&K?.cfg.travessia&&!$('#mainLvl').hidden&&$('#playOverlay')?.hidden))&&K&&cur()){
+  dirty=false;
+  const cv=$('#lCanvas'),g=cv.getContext('2d');
+  if(lab){
+   const z=view.z;
+   try{
+    playTime=0;
+    render(g,cv.width,cv.height,view.x,view.y,z,{grid:false,markers:false,ui:false});
+   }finally{playTime=null;sceneTime=null}
+   window.JumpLab.paint(g,-view.x*z,-view.y*z,K.T*z);
+  }else render(g,cv.width,cv.height,view.x,view.y,view.z,{grid:showGrid,markers:showMk,ui:!$('#lClean').classList.contains('on')});
+  status();
+ }
+ requestAnimationFrame(frame)
+}
 function status(){const lv=cur();const ar=$('#areaCount');if(ar){ar.textContent=selR?(selR.c1-selR.c0+1)+' × '+(selR.r1-selR.r0+1)+' tiles':'Arraste uma área';for(const id of ['areaCopy','areaFlip','areaDelete','stampSave'])$('#'+id).disabled=!selR}$('#lStat').textContent=`${lv.cols} × ${lv.rows} · zoom ${Math.round(view.z*100)}%`+(hover?` · col ${hover.c}, linha ${hover.r}`:'')}
 
 /* ---------- edição ---------- */
@@ -2754,7 +2793,9 @@ function bindCanvas(){
  cv.oncontextmenu=e=>e.preventDefault();
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);
   if(e.button===1||e.button===2||space||tool==='mao'){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y};cv.style.cursor='grabbing';return}
-  if(e.button!==0)return;const p=cellAt(e);
+  if(e.button!==0)return;
+  if(window.JumpLab?.active()){cv.focus({preventScroll:true});window.JumpLab.click(worldAt(e));return}
+  const p=cellAt(e);
   if(pasting){if(!inb(cur(),p)||p.c+clip.w>cur().cols||p.r+clip.h>cur().rows){toast('O módulo precisa caber inteiro na fase');return}begin();pasteClip(clip,p.c,p.r);commit();return}
   if(tool==='selecao'){if(!inb(cur(),p))return;if(insideR(selR,p)){moving={cl:grab(selR),from:p,r:selR,off:{c:0,r:0}};begin();clearRect(selR);dirty=true}else{selDrag=p;selR=norm(p,p);dirty=true}return}
   if(tool==='conta'){const lv=cur();const m=lv.mk.find(m=>m.c===p.c&&m.r===p.r);if(m){pickItem('mk',m.t)}else for(const l of['frente','fundo','agua']){const ch=get(lv,l,p.c,p.r);if(ch){pickItem('tile',ch);break}}setTool('pincel');return}
@@ -2767,18 +2808,20 @@ function bindCanvas(){
  cv.onpointermove=e=>{
   if(pan){const b=cv.getBoundingClientRect(),k=cv.width/b.width;view.x=pan.vx-(e.clientX-pan.x)*k/view.z;view.y=pan.vy-(e.clientY-pan.y)*k/view.z;dirty=true;return}
   const p=cellAt(e);hover=p;hoverW=worldAt(e);dirty=true;
+  if(window.JumpLab?.active()){window.JumpLab.hover(hoverW);return}
   if(objMove(e))return;
   if(selDrag){selR=norm(selDrag,{c:clamp(p.c,0,cur().cols-1),r:clamp(p.r,0,cur().rows-1)});return}
   if(moving){moving.off={c:clamp(p.c-moving.from.c,-moving.r.c0,cur().cols-1-moving.r.c1),r:clamp(p.r-moving.from.r,-moving.r.r0,cur().rows-1-moving.r.r1)};return}
   if(stroke&&lastCell&&(tool==='pincel'||tool==='borracha')){line(lastCell,p,q=>tool==='pincel'?paint(q):erase(q,e.shiftKey));lastCell=p}};
  cv.onpointerup=e=>{if(objUp()){dirty=true;return}
   if(pan){pan=null;cv.style.cursor=tool==='mao'||space?'grab':'crosshair';return}
+  if(window.JumpLab?.active())return;
   if(selDrag){selDrag=null;return}
   if(moving){const m=moving;moving=null;if(!m.off.c&&!m.off.r){if(stroke)applyOps(stroke,true);stroke=null;visited=null;dirty=true;return}const nc=m.r.c0+m.off.c,nr=m.r.r0+m.off.r;pasteClip(m.cl,nc,nr);selR={c0:nc,r0:nr,c1:nc+m.cl.w-1,r1:nr+m.cl.h-1};commit();dirty=true;return}
   if(stroke&&tool==='retangulo'&&rectA){rectFill(rectA,cellAt(e),false);rectA=null}
   commit();dirty=true};
  cv.onpointercancel=()=>{if(objDrag){cur().obj=objDrag.old;objDrag=null}objMarquee=null;pan=null;if(moving&&stroke){applyOps(stroke,true);moving=null;stroke=null}else if(stroke)commit();selDrag=null;rectA=null;dirty=true;syncInspector()};
- cv.onpointerleave=()=>{hover=null;hoverW=null;dirty=true};
+ cv.onpointerleave=()=>{window.JumpLab?.hover(null);hover=null;hoverW=null;dirty=true};
  cv.onwheel=e=>{e.preventDefault();const b=cv.getBoundingClientRect(),k=cv.width/b.width,mx=(e.clientX-b.left)*k,my=(e.clientY-b.top)*k,T=K.T,wx=mx/view.z+view.x,wy=my/view.z+view.y;
   view.z=clamp(view.z*(e.deltaY<0?1.12:1/1.12),.12,3);view.x=wx-mx/view.z;view.y=wy-my/view.z;dirty=true};
  new ResizeObserver(()=>{const w=cv.parentElement;const nw=Math.max(200,w.clientWidth),nh=Math.max(200,w.clientHeight);if(cv.width>200&&cv.height>200){view.x+=(cv.width-nw)/(2*view.z);view.y+=(cv.height-nh)/(2*view.z)}cv.width=nw;cv.height=nh;dirty=true}).observe(cv.parentElement)}
@@ -2797,7 +2840,7 @@ function buildPalette(){syncRef();
  const sep=document.createElement('div');sep.className='sub';sep.style.gridColumn='1/-1';sep.textContent='Marcadores';box.appendChild(sep);
  for(const m of MARKS)mkBtn('mk',m.id,m.nome,null,m);
  pickItem(sel.kind,sel.id);const q=$('#lTileSearch');if(q&&q.value)q.dispatchEvent(new Event('input'))}
-function refreshLevels(){syncRef();
+function refreshLevels(){window.JumpLab?.reset();syncRef();
  const s=$('#lSel');s.innerHTML='';PROJ.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=i;o.textContent=l.nome;s.appendChild(o)});s.value=PROJ.cur;
  const lv=cur();$('#lCamera').textContent='Câmera · '+Math.round((lv.camera?.zoom||1)*100)+'%';const sector=$('#lSector');sector.replaceChildren(new Option('Ir para trecho…',''));for(const [i,s] of (lv.setores||[]).entries())sector.add(new Option(s.nome,String(i)));sector.hidden=!lv.setores?.length;$('#lName').value=lv.nome;$('#lCols').value=lv.cols;$('#lRows').value=lv.rows;$('#lTitle').textContent=lv.nome}
 function switchLevel(i){endPaste();clearObjSel();selR=null;PROJ.cur=clamp(i,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
@@ -2934,7 +2977,13 @@ function initUI(){
  $('#lFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{loadProject(JSON.parse(await f.text()));toast('Projeto carregado')}catch(err){toast('Erro: '+err.message)}};
  $('#lReset').onclick=()=>{if(!confirm('Descartar as fases atuais e começar um projeto novo?'))return;clearObjSel();selR=null;PROJ.levels=[newLevel('Fase 1')];PROJ.cur=0;undo=[];redo=[];cache.clear();refreshLevels();fit();scheduleSave()};
  $('#lPng').onclick=()=>K&&exportPng();$('#lJson').onclick=()=>download(`${slug(cur().nome)}.json`,new Blob([JSON.stringify(enc(cur()))],{type:'application/json'}));$('#lZip').onclick=()=>K&&exportZip();
- addEventListener('keydown',e=>{if($('#mainLvl').hidden||$('#shotDialog').open)return;const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+ addEventListener('keydown',e=>{if($('#mainLvl').hidden||$('#shotDialog').open||!$('#playOverlay')?.hidden)return;
+  if(window.JumpLab?.active()){
+   if(e.key==='Escape')window.JumpLab.reset();
+   if(e.code==='Space'&&!['INPUT','BUTTON','SELECT'].includes(e.target.tagName)){space=true;$('#lCanvas').style.cursor='grab';e.preventDefault()}
+   return
+  }
+  const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();doCopy(false);return}
@@ -2947,7 +2996,7 @@ function initUI(){
   if(e.code==='Space'){if(!space){space=true;$('#lCanvas').style.cursor='grab'}e.preventDefault();return}
   const m={b:'pincel',r:'retangulo',g:'balde',e:'borracha',h:'mao',i:'conta',s:'selecao',o:'objeto'}[e.key.toLowerCase()];if(m&&!e.ctrlKey&&!e.metaKey)setTool(m)});
  addEventListener('keyup',e=>{if(e.code==='Space'){space=false;$('#lCanvas').style.cursor=tool==='mao'?'grab':'crosshair'}});
- addEventListener('kit-updated',()=>{K=W().TS;cache.clear();PAR=null;OBJC.clear();try{buildObjPalette()}catch(e){}syncStamps();if(cur()){buildPalette();syncInspector();dirty=true}});
+ addEventListener('kit-updated',()=>{window.JumpLab?.reset();K=W().TS;cache.clear();PAR=null;OBJC.clear();try{buildObjPalette()}catch(e){}syncStamps();if(cur()){buildPalette();syncInspector();dirty=true}});
  // restaura autosave
  try{const s=!window.bayRun&&localStorage.getItem('stm-proj-v1');if(s){const o=JSON.parse(s);restoreArt(o);PROJ.levels=o.fases.map(dec);PROJ.cur=clamp(o.atual|0,0,PROJ.levels.length-1);if(o.config){const C=W().CFG;for(const k of Object.keys(C))delete C[k];Object.assign(C,o.config);W().syncUI()}}}catch(e){}
  if(!PROJ.levels.length)PROJ.levels=[newLevel('Fase 1')];
@@ -2957,7 +3006,7 @@ function start(){
  if(W().TS){go();return}
  window.addEventListener('kit-updated',function f(){window.removeEventListener('kit-updated',f);go()});W().start()}
 initUI();
-window.__lvl={objMap,mapRender(g,w,h,x,y,z){render(g,w,h,x,y,z,{map:true,grid:false,markers:false,ui:false})},playRender(g,w,h,x,y,z,hidden,swaps=[],clock=null){playTime=clock;playHidden=[...hidden];playSwaps=swaps;try{render(g,w,h,x,y,z,{grid:false,markers:false,ui:false})}finally{playHidden=null;playSwaps=null;playTime=null}},fit,focus(x,y){if(!K)return;const cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(16*T),cv.height/(9*T)),.12,1.5);view.x=x*T-cv.width/(2*view.z);view.y=y*T-cv.height/(2*view.z);dirty=true},exportZip,save:scheduleSave,redraw(){dirty=true},doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
+window.__lvl={get currentTool(){return tool},objMap,mapRender(g,w,h,x,y,z){render(g,w,h,x,y,z,{map:true,grid:false,markers:false,ui:false})},playRender(g,w,h,x,y,z,hidden,swaps=[],clock=null){playTime=clock;playHidden=[...hidden];playSwaps=swaps;try{render(g,w,h,x,y,z,{grid:false,markers:false,ui:false})}finally{playHidden=null;playSwaps=null;playTime=null}},fit,focus(x,y){if(!K)return;const cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(16*T),cv.height/(9*T)),.12,1.5);view.x=x*T-cv.width/(2*view.z);view.y=y*T-cv.height/(2*view.z);dirty=true},exportZip,save:scheduleSave,redraw(){dirty=true},doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
 })();
 
 </script>
@@ -3450,7 +3499,7 @@ status();
 <style>
 #playOverlay[hidden]{display:none!important}#playOverlay{position:fixed;inset:0;z-index:10000;background:#101c20;color:#e9f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}#playOverlay header,#playOverlay footer{width:min(100%,1100px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#playOverlay header strong{font-size:18px}#playCanvas{width:min(100%,1100px);height:auto;max-height:65vh;object-fit:contain;background:#183c46;box-shadow:0 8px 25px #0008;border-radius:8px}#playOverlay button{touch-action:none;font-size:15px;min-height:40px}#playOverlay footer{justify-content:space-between}#playOverlay .play-controls{display:flex;gap:7px;flex-wrap:wrap}#playMessage{margin:0;color:#f4d38b}#playWin{font-weight:bold;color:#64e2ac}.play-hud{width:min(100%,1100px);display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px}.play-hud progress{grid-column:1/-1;width:100%;height:6px;accent-color:#65cdb1}.play-controls button:active{background:#70c5ad;color:#132827}
 </style><section id="playOverlay" hidden role="dialog" aria-modal="true" aria-label="Teste jogável"><header><strong>Caveaust · Caminho das Comportas</strong><span class="grow"></span><div id="sizeControl" role="group" aria-label="Zoom da câmera">
-<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=7"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();
+<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=8"></script><script src="enseada/saltos.js"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();window.CaveJumps.install();
 if(window.bayRun)(async()=>{
  document.title=window.farolRun?'O Caminho do Farol · Caveaust':'Travessia da Enseada · Caveaust';
  const note=document.createElement('div');note.id='bayWait';document.body.append(note);note.textContent=window.farolRun?'Carregando o Caminho do Farol…':'Carregando a Travessia da Enseada…';

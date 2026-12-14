@@ -261,3 +261,38 @@ body[data-screen=fase] .side{padding-top:12px}
 #zoneFields label{grid-template-columns:minmax(0,1fr)}
 .shotBar{position:sticky;bottom:0;background:var(--panel);z-index:1}
 @media(max-width:800px){.shotGrid{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}.shotHead,.shotBar{padding:10px}.shotControls{border-top:1px solid var(--line);padding-top:10px}.shotControls label{gap:5px}#zoneMap{height:115px}.zoneBar select{flex-basis:100%}}
+
+/* Read-only traversal analysis shares the editor's pan and zoom. */
+#editModes{display:flex;align-items:center;padding:3px;background:#0c141f;border-radius:8px;border:1px solid var(--line)}
+#editModes button{font-size:13px;font-weight:600;min-height:30px;background:none;cursor:pointer;border:0;border-radius:5px;padding:5px 11px;color:#c0cfdf;white-space:nowrap}
+#editModes button[aria-pressed=true]{background:#224742;color:#91f9db}
+#editModes button:hover{background:#254158}
+#editModes #lPlay::before{content:'▶';font-size:11px;color:var(--acc);margin-right:6px}
+#sideLvl.jumping>:not(#jumpPanel),#mainLvl.jumping :is(#lTools,#physBox,#physLegend,#areaInspector,#objInspector,#lUndo,#lRedo,#lClean,#lvlFooter .chk){display:none!important}
+#jumpBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;padding:8px 12px;background:#162434;border-bottom:1px solid var(--line)}
+#jumpNote{flex:1 1 195px;color:#d3e4f3}
+#jumpAim[aria-pressed=true]{border-color:var(--warn);color:var(--warn)}
+#jumpPanel{font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
+#jumpPanel [hidden]{display:none!important}
+#jumpPanel h2{margin:0 0 12px;font-size:17px}
+.jumpRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}
+.jumpRow span,#jumpPanel details,#jumpCount{color:#b2c4d7;font-size:12px}
+#jumpPanel select{min-width:108px}
+#jumpPanel .chk{font-size:13px}
+#jumpPanel summary{cursor:pointer;color:var(--acc)}
+.jumpRange{display:grid;grid-template-columns:1fr auto;align-items:center;margin-top:12px;gap:4px}
+.jumpRange input{grid-column:1/-1;height:21px}
+.jumpRange output{color:#dbeafa;font-weight:600}
+#jumpDelay input{accent-color:#ffcd64}
+.jumpCard{--jump:#64ffe1;background:#0e1925;border-left:3px solid var(--jump);border-radius:7px;padding:10px 12px;margin-bottom:9px}
+#jumpCard1{--jump:#ffcd64}
+.jumpCard .jumpRow{margin:0 0 9px;color:var(--jump)}
+.jumpCard output{font-size:12px}.jumpCard output.caution{color:#ffb3ad}
+.jumpCard dl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0}
+.jumpCard dt{font-size:11px;color:#a6bacd}.jumpCard dd{margin:0;font-size:15px;font-weight:600}
+#jumpLegend{display:none;pointer-events:none;position:absolute;left:12px;top:12px;padding:7px 11px;gap:16px;border-radius:7px;font-size:12px;font-weight:600;background:#071b29ee;color:#64ffe1}
+#mainLvl.jumping #jumpLegend{display:flex}
+#jumpKey2{color:#ffcd64}
+#jumpLegend span::before{display:inline-block;vertical-align:middle;width:22px;content:'';border-top:3px solid currentColor;margin-right:6px}
+#jumpLegend #jumpKey2::before{border-top-style:dashed}
+@media(max-width:800px){#mainLvl.jumping .lwrap{height:43dvh;min-height:220px}#mainLvl.jumping :is(#lSaveQuick,#lExportQuick){display:none}#jumpBar{padding:6px 8px}#jumpNote{flex-basis:100%}.jumpCard dl{grid-template-columns:repeat(4,1fr)}#jumpLegend{top:6px;left:6px;font-size:11px}}

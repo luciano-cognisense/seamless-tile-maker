@@ -128,7 +128,7 @@ function create(phase,inventory=0){
    s.buddy??={x,y};s.buddy.x+=(x-s.buddy.x)*.16;s.buddy.y+=(y-s.buddy.y)*.18;
   }
  }
- const half=.23,height=.78;
+ const half=.23,height=.78,runSpeed=4.5;
  const standard=phase.cols===64&&gates.length===2&&phase.nome?.includes('Caminho das Comportas');
  // Ground-level access remains open; lifts connect optional upper routes.
  const decks=objects.filter(o=>o.id==='cv_elevador');
@@ -174,7 +174,7 @@ function create(phase,inventory=0){
    if(s.onLift===e)s.y+=e.y-e.lastY;
   }
   const dir=Number(!!keys.right)-Number(!!keys.left);if(dir)s.face=dir;
-  const target=dir*4.5,accel=(dir?30:42)*dt;s.vx+=clamp(target-s.vx,-accel,accel);
+  const target=dir*runSpeed,accel=(dir?30:42)*dt;s.vx+=clamp(target-s.vx,-accel,accel);
   s.coyote=s.ground?.105:Math.max(0,s.coyote-dt);s.buffer=Math.max(0,s.buffer-dt);s.drop=Math.max(0,s.drop-dt);
   const pressed=keys.jump&&!s.jumpHeld;s.jumpHeld=!!keys.jump;
   if(pressed)s.buffer=.12;
@@ -227,7 +227,35 @@ function create(phase,inventory=0){
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
   if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
- return {farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ // The jump inspector reads the same collision predicates and moving bodies
+ // as step(). Runs of adjacent tiles form one usable landing surface.
+ let gridFloors;
+ function surfaces(){
+  if(!gridFloors){
+   gridFloors=[];
+   for(let y=0;y<H;y++){
+    let l=-1;
+    for(let c=0;c<=W;c++){
+     const floor=c<W&&(platform(c,y)||solid(c,y))&&!solid(c,y-1);
+     if(floor&&l<0)l=c;
+     if(!floor&&l>=0){
+      gridFloors.push({id:'t'+y+':'+l,l,r:c,y,edge:half-.03});
+      l=-1;
+     }
+    }
+   }
+  }
+  return [...gridFloors,...bounds.map((b,i)=>({id:'b'+i,l:b.l,r:b.r,y:b.t,edge:half-.001,moving:b.boat})),
+   ...elevators.map((e,i)=>({id:'e'+i,l:e.x-e.width/2,r:e.x+e.width/2,y:e.y,edge:half,moving:true,lift:e}))];
+ }
+ function place(point){
+  const b=surfaces().find(a=>a.id===point.id);
+  if(!b||point.x<b.l||point.x>b.r)return false;
+  Object.assign(s,{x:clamp(point.x,half,W-half),y:b.y,ground:true,air:bay,onLift:b.lift||null,
+   face:point.dir===-1?-1:1,vx:0,vy:0});
+  return true;
+ }
+ return {surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 function stepCamera(r,old,dt,manual=null){
  const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
@@ -307,7 +335,8 @@ function loop(now){
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
  const steps=Math.max(1,Math.ceil(dt*60));if(dt>0)for(let i=0;i<steps;i++)runtime.step(dt/steps,keys.read());
- if(runtime.bay&&s.inventory>sessionInventory){
+ if(practice&&s.deaths){runtime=newRuntime();runtime.s.invulnerable=1.4;setup();keys=controls();raf=requestAnimationFrame(loop);return}
+ if(!practice&&runtime.bay&&s.inventory>sessionInventory){
   sessionInventory=s.inventory;
   if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
  }
@@ -433,11 +462,18 @@ function setup(){
  }
 }
 function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
-function open(){
+let practice=null;
+function newRuntime(){
+ const L=root.__lvl;
+ const r=create({...L.enc(L.cur()),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia},practice?0:progress());
+ if(practice&&!r.place(practice))practice=null;
+ return r;
+}
+function open(point=null){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
- const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;phase.travessia=!!L.K.cfg.travessia;runtime=create(phase,progress());
+ practice=point;runtime=newRuntime();
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
- document.querySelector('#playOverlay header strong').textContent='Caveaust · '+phase.nome;
+ document.querySelector('#playOverlay header strong').textContent=(practice?'Treino · ':'Caveaust · ')+L.cur().nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
  setup();
  $('playWin').textContent=runtime.farol?'Você alcançou a lanterna do farol!':runtime.bay?'Você chegou à Ponta do Farol!':'Parabéns! A vila está conectada.';
@@ -453,7 +489,7 @@ function install(){
  $('zoomHome').onclick=()=>updateZoom(null);
  for(const id of ['nilo','nilo2','ore','pick','rest','pearl'])image('cv_'+id);
  for(const n of [...Object.values(root.CaveaustHero).flat().filter(v=>typeof v==='string'),'hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
- $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol,travessia:!!root.__lvl.K.cfg.travessia},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
+ $('lPlay').onclick=()=>open();$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=newRuntime();setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
  for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();keys.set(k,true);b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys.set(k,false)}}
  addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?null:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
  addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys.set(codes[e.code],false)}},true);
