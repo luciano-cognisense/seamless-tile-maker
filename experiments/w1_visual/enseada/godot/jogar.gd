@@ -195,6 +195,7 @@ func _ready():
  for id in ["nilo","nilo2","rest","pick","pearl"]:
   frames[id]=load("res://hero/cv_"+id+".webp")
  for node in [follower,tool,pickup]:
+  node.material=sprite.material
   node.z_index=6
   node.hide()
   add_child(node)

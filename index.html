@@ -531,6 +531,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <script src="enseada/mare.js"></script>
 <script src="enseada/farol.js"></script>
 <script src="enseada/objetivos.js?v=3"></script>
+<script src="enseada/contraste.js"></script>
 <script src="enseada/tide.js"></script>
 <script>
 (()=>{
@@ -2255,7 +2256,8 @@ function getParallax(lv=cur()){
   canvas.width=31*K0.T;canvas.height=Math.round(10.5*K0.T);
   const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
   g.drawImage(BGI['w1:poente'],0,0,canvas.width,canvas.height);
-  PAR={key,layers:[{canvas,sp:{t:'img',name:'poente',top:1,sp:.25,sy:.08}}]};return PAR
+  window.CostaContrast.background(canvas);
+   PAR={key,layers:[{canvas,sp:{t:'img',name:'poente',top:1,sp:.25,sy:.08}}]};return PAR
  }
  if(K0.cfg.enseada&&coastScene()&&BGI['w1:enseada']){
   const tile=K0.T,canvas=document.createElement('canvas'),span=Math.round(tile*13.95);
@@ -2266,6 +2268,7 @@ function getParallax(lv=cur()){
    const a=g.createLinearGradient(start,0,span,0);a.addColorStop(0,'#fff');a.addColorStop(1,'transparent');
    g.globalCompositeOperation='destination-in';g.fillStyle=a;g.fillRect(0,0,span,canvas.height);
    g.globalCompositeOperation='destination-over';g.drawImage(BGI['w1:baia'],start,-tile*.12,canvas.width-start,canvas.height+tile*.12);
+   window.CostaContrast.background(canvas);
    PAR={key,layers:[{canvas,sp:{t:'img',name:'baia',top:1,sp:.264}}]};return PAR
   }
   canvas.width=span*2;canvas.height=Math.round(span*9/16);
@@ -2306,11 +2309,12 @@ const savePacks=()=>{try{localStorage.setItem('stm-packs-v1',JSON.stringify(USER
 function buildProc(d,s,p){
  const fw=Math.round(d.fw*s),fh=Math.round(d.fh*s),n=d.frames||1,sh=document.createElement('canvas');sh.width=fw*n;sh.height=fh;const g=sh.getContext('2d');
  for(let i=0;i<n;i++){g.save();g.translate(i*fw,0);g.scale(fw/d.fw,fh/d.fh);g.beginPath();g.rect(0,0,d.fw,d.fh);g.clip();d.draw(g,i,{fw:d.fw,fh:d.fh,n,cfg:K.cfg});g.restore()}
- return{id:d.id,nome:d.nome,cat:d.cat,z:d.z||'meio',grupo:d.grupo||'',fps:d.fps||6,frames:n,fw,fh,anc:[d.anc[0]*fw/d.fw,d.anc[1]*fh/d.fh],sheet:sh,pack:p.nome}}
+ const it={id:d.id,nome:d.nome,cat:d.cat,z:d.z||'meio',grupo:d.grupo||'',fps:d.fps||6,frames:n,fw,fh,anc:[d.anc[0]*fw/d.fw,d.anc[1]*fh/d.fh],sheet:sh,pack:p.nome};if(K.cfg.travessia)window.CostaContrast.grade(it,s);return it}
 function buildImg(d,s,p){
+ const grade=K.cfg.travessia&&!USERPACKS.includes(p);
  const k=s*96/(p.T||96),fw=Math.max(1,Math.round(d.fw*k)),fh=Math.max(1,Math.round(d.fh*k)),n=d.frames||1,sh=document.createElement('canvas');sh.width=fw*n;sh.height=fh;
  const it={id:d.id,nome:d.nome||d.id,cat:d.cat||'prop',z:d.z||'meio',grupo:d.grupo||'',fps:d.fps||6,frames:n,fw,fh,anc:[(d.anc?d.anc[0]:d.fw/2)*k,(d.anc?d.anc[1]:d.fh)*k],sheet:sh,pack:p.nome};
- const im=new Image();let done;it.ready=new Promise(resolve=>done=resolve);im.onerror=()=>done(false);im.onload=()=>{it.loaded=true;done(true);const g=sh.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,d.fw*n,d.fh,0,0,fw*n,fh);dirty=true;if(window.__objPal)window.__objPal()};im.src=d.img;return it}
+ const im=new Image();let done;it.ready=new Promise(resolve=>done=resolve);im.onerror=()=>done(false);im.onload=()=>{it.loaded=true;done(true);const g=sh.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,d.fw*n,d.fh,0,0,fw*n,fh);if(grade)window.CostaContrast.grade(it,s);dirty=true;if(window.__objPal)window.__objPal()};im.src=d.img;return it}
 function objItems(){
  const key=[K.cfg.world,K.cfg.travessia,K.cfg.farol,K.T,K.cfg.seed,USERPACKS.length,JSON.stringify(K.cfg.A.pal)+JSON.stringify(K.cfg.bg)].join('|');
  if(OBJC.has(key))return OBJC.get(key);
@@ -2336,7 +2340,8 @@ function objItems(){
 const objMap=()=>{objItems();for(const [k,v] of OBJC)if(k.startsWith('map|'))return v;return new Map()};
 function setObjs(lv,arr){if(stroke)stroke.push({t:2,o:JSON.stringify(lv.obj),n:JSON.stringify(arr)});lv.obj=arr;dirty=true}
 const objZ=(o,it)=>['atras','meio','frente'].includes(o.z)?o.z:it.z;
-const objOrder=lv=>['w1','w2','w3'].includes(K.cfg.world)&&K.cfg.wideDeck?(lv.obj||[]).slice().sort((a,b)=>a.y-b.y):(lv.obj||[]);
+const objDepth=o=>o.y+(K.cfg.travessia?window.CostaContrast.priority(o.id)*10000:0);
+const objOrder=lv=>['w1','w2','w3'].includes(K.cfg.world)&&K.cfg.wideDeck?(lv.obj||[]).slice().sort((a,b)=>objDepth(a)-objDepth(b)):(lv.obj||[]);
 let playHidden=null,playSwaps=null,playTime=null,sceneTime=null;
 function drawObjs(g,lv,zz,x0,y0,ts,vw,vh){
  if(!lv.obj||!lv.obj.length)return;const M=objMap(),k=ts/K.T,now=performance.now();
@@ -2404,7 +2409,7 @@ function objAt(lv,wx,wy){ // wx, wy em unidades de tile; devolve o índice do ob
  const M=objMap(),T=K.T,ord={atras:0,meio:1,frente:2};let best=-1,bz=-1;
  lv.obj.forEach((o,i)=>{const it=M.get(o.id);if(!it)return;const ax=(o.f?it.fw-it.anc[0]:it.anc[0])/T,ay=it.anc[1]/T,w=it.fw/T,h=it.fh/T;
   if(wx>=o.x-ax&&wx<=o.x-ax+w&&wy>=o.y-ay&&wy<=o.y-ay+h){if(it.loaded){const ix=Math.min(it.fw-1,Math.floor((wx-o.x+ax)*T)),iy=Math.min(it.fh-1,Math.floor((wy-o.y+ay)*T));if(it.sheet.getContext('2d').getImageData(o.f?it.fw-1-ix:ix,iy,1,1).data[3]<18)return}
-   const z=ord[objZ(o,it)]*1e8+(['w1','w2','w3'].includes(K.cfg.world)&&K.cfg.wideDeck?o.y*1000+i/1000:i);if(z>=bz){bz=z;best=i}}});return best}
+   const z=ord[objZ(o,it)]*1e8+(['w1','w2','w3'].includes(K.cfg.world)&&K.cfg.wideDeck?objDepth(o)*1000+i/1000:i);if(z>=bz){bz=z;best=i}}});return best}
 const worldAt=e=>{const cv=$('#lCanvas'),b=cv.getBoundingClientRect(),k=cv.width/b.width,x=(e.clientX-b.left)*k/view.z+view.x,y=(e.clientY-b.top)*k/view.z+view.y;return{x:x/K.T,y:y/K.T}};
 const snapObj=v=>Math.round(v/objSnap)*objSnap;
 const cleanNum=v=>Math.round(v*1e6)/1e6;
@@ -3398,7 +3403,7 @@ status();
 <style>
 #playOverlay[hidden]{display:none!important}#playOverlay{position:fixed;inset:0;z-index:10000;background:#101c20;color:#e9f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}#playOverlay header,#playOverlay footer{width:min(100%,1100px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#playOverlay header strong{font-size:18px}#playCanvas{width:min(100%,1100px);height:auto;max-height:65vh;object-fit:contain;background:#183c46;box-shadow:0 8px 25px #0008;border-radius:8px}#playOverlay button{touch-action:none;font-size:15px;min-height:40px}#playOverlay footer{justify-content:space-between}#playOverlay .play-controls{display:flex;gap:7px;flex-wrap:wrap}#playMessage{margin:0;color:#f4d38b}#playWin{font-weight:bold;color:#64e2ac}.play-hud{width:min(100%,1100px);display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px}.play-hud progress{grid-column:1/-1;width:100%;height:6px;accent-color:#65cdb1}.play-controls button:active{background:#70c5ad;color:#132827}
 </style><section id="playOverlay" hidden role="dialog" aria-modal="true" aria-label="Teste jogável"><header><strong>Caveaust · Caminho das Comportas</strong><span class="grow"></span><div id="sizeControl" role="group" aria-label="Zoom da câmera">
-<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Restaurar câmera (0)" aria-label="Restaurar zoom">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=4"></script><script>window.CaveaustPlay.install();
+<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Restaurar câmera (0)" aria-label="Restaurar zoom">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=3"></script><script src="playtest.js?v=5"></script><script>window.CaveaustPlay.install();
 if(window.bayRun)(async()=>{
  document.title=window.farolRun?'O Caminho do Farol · Caveaust':'Travessia da Enseada · Caveaust';
  const note=document.createElement('div');note.id='bayWait';document.body.append(note);note.textContent=window.farolRun?'Carregando o Caminho do Farol…':'Carregando a Travessia da Enseada…';

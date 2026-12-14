@@ -5,14 +5,17 @@
 code = "shader_type canvas_item;
 void fragment(){
  vec4 hero = texture(TEXTURE, UV);
- vec2 px = TEXTURE_PIXEL_SIZE * 2.4;
- float edge = 0.0;
- for (int i=0; i<8; i++) {
-  float a = float(i) * 0.785398;
-  edge = max(edge, texture(TEXTURE, UV + px * vec2(cos(a), sin(a))).a);
+ vec2 px = TEXTURE_PIXEL_SIZE;
+ float inner = 0.0;
+ float outer = 0.0;
+ for (int i=0; i<12; i++) {
+  float a = float(i) * 0.5235988;
+  vec2 step_uv = px * vec2(cos(a), sin(a));
+  inner = max(inner, texture(TEXTURE, UV + 3.8 * step_uv).a);
+  outer = max(outer, texture(TEXTURE, UV + 7.5 * step_uv).a);
  }
- hero.rgb *= 1.04;
- COLOR = vec4(mix(vec3(1.0,0.91,0.67), hero.rgb, hero.a), max(hero.a,edge));
+ vec3 rim = mix(vec3(0.051,0.118,0.208), vec3(1.0,0.969,0.761), inner);
+ COLOR = vec4(mix(rim, hero.rgb * 1.04, hero.a), max(hero.a,max(inner,outer)));
 }"
 [sub_resource type="ShaderMaterial" id="rim"]
 shader = SubResource("outline")

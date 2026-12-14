@@ -244,17 +244,6 @@ const art={};
 function image(name){if(!art[name]){const im=new Image();im.src='playassets/'+name+'.webp';art[name]=im}return art[name]}
 function ready(im){return im.complete&&im.naturalWidth>0}
 function shadow(g,x,y,t,w=.35,opacity=.44){g.save();g.translate(x,y);g.scale(t*w,t*.065);const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(26,23,15,'+opacity+')');gr.addColorStop(1,'rgba(26,23,15,0)');g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore()}
-// Cache a narrow warm rim so the player stays visible over patterned scenery.
-const rimFrames=new WeakMap();
-function outlined(im){
- if(rimFrames.has(im))return rimFrames.get(im);
- const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
- const g=c.getContext('2d');
- for(let n=0;n<8;n++)g.drawImage(im,Math.cos(n*Math.PI/4)*2.4,Math.sin(n*Math.PI/4)*2.4);
- g.globalCompositeOperation='source-in';g.fillStyle='#ffe8aa';g.fillRect(0,0,c.width,c.height);
- g.globalCompositeOperation='source-over';g.filter='brightness(1.04)';g.drawImage(im,0,0);
- rimFrames.set(im,c);return c;
-}
 function drawHero(g,x,y,t,s,bay=runtime.bay,get=image){
  if(s.ground)shadow(g,x,y,t,.32,.53);
  const skin=root.CaveaustHero;
@@ -269,7 +258,7 @@ function drawHero(g,x,y,t,s,bay=runtime.bay,get=image){
   if(!legacy){
    const h=t*skin.height*(pose===idle?1+.009*Math.sin(s.time*3.1):1),w=t*skin.width;
    g.shadowColor='#152438d0';g.shadowBlur=t*.055;
-   g.drawImage(outlined(im),-w*skin.feet[0],-h*skin.feet[1],w,h);
+   root.CostaContrast.actor(g,im,-w*skin.feet[0],-h*skin.feet[1],w,h);
   }else g.drawImage(im,-t*.46,-t*.92,t*.92,t*.92);
   g.restore();return
  }
@@ -339,7 +328,7 @@ function loop(now){
   const im=image('cv_'+id);if(!ready(im))return;
   const h=w*im.naturalHeight/im.naturalWidth;
   g.save();g.translate((x-cam)*ts,(y-camY)*ts);g.scale(dir,1);g.rotate(angle);
-  g.shadowColor='#08243fab';g.shadowBlur=.045*ts;g.drawImage(outlined(im),-w*ts/2,-h*ts/2,w*ts,h*ts);g.restore();
+  g.shadowColor='#08243fab';g.shadowBlur=.045*ts;root.CostaContrast.actor(g,im,-w*ts/2,-h*ts/2,w*ts,h*ts);g.restore();
  }
  if(s.buddy)token(s.shield?(Math.sin(s.time*15)>0?'nilo':'nilo2'):'rest',s.buddy.x,s.buddy.y+.074*Math.sin(s.time*5),s.shield?.71:.52,s.face);
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s);
