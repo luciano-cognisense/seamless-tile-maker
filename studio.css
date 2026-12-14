@@ -161,3 +161,32 @@ body[data-screen=fase] .side{padding-top:12px}
 @media(max-width:640px){.bayStrip{gap:3px;padding:5px}.bayStrip button{min-height:36px}:is(#coverBay,#coverFarol) .bayStrip img{height:100%}}
 
 #coverFarol{background:linear-gradient(115deg,#33213b,#201e32);margin-bottom:18px}#coverFarol .bayInfo span{color:#ffbe87}#coverFarol .bayStrip button[aria-pressed=true]{border-color:#ffba81}
+
+/* The runs share art, not player progress, with the editor. */
+#playScore,#playScore span,#sizeControl,#playWin:not([hidden]),#playWin span{display:flex;align-items:center;gap:8px}
+#playScore{gap:22px;font-size:17px;font-variant-numeric:tabular-nums}
+#playScore img,#playWin img{width:29px;height:28px;object-fit:contain}
+#sizeControl{font-size:14px;color:#b5cbd1}
+#heroSize{width:auto;color:white;background:#1b323b;border:1px solid #44646a;border-radius:8px;padding:7px}
+#playOverlay .play-hud{align-items:center}
+#playMessage{min-height:1.35em;font-size:15px}
+#playWin:not([hidden]){position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);flex-wrap:wrap;justify-content:center;gap:18px;padding:22px;background:#0b1c25f7;border:1px solid #7cd3bd77;border-radius:14px;box-shadow:0 10px 38px #0006;text-align:center}
+#playWin .btn{white-space:nowrap}
+:is(#coverFarol,#coverBay) .stageRecord{color:#63d6bb;font-weight:600;font-size:.9rem}
+@media(max-width:720px),(max-height:550px){
+ #playOverlay header strong{font-size:14px}
+ #playScore{gap:10px;font-size:14px}
+ #playScore span{gap:3px}
+ #playScore img{width:20px;height:22px}
+ #playTime,#playOverlay footer>span{display:none}
+ #playOverlay .play-controls{width:100%;flex-wrap:nowrap;justify-content:space-between;gap:4px}
+ #playOverlay .play-controls button{padding:5px 9px;min-width:36px}
+ #playWin:not([hidden]){width:min(92%,460px);padding:14px}
+ #playOverlay:has(#playWin:not([hidden])) #playMessage{display:none}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #playOverlay header{gap:5px}
+ #playOverlay header button{min-height:32px;font-size:13px;padding:6px}
+ #sizeControl{font-size:0;gap:0}
+ #heroSize{font-size:13px}
+}

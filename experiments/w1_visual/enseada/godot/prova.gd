@@ -9,6 +9,7 @@ func run():
  var ok=true
  for route in [high,low]:
   var stage=scene.instantiate()
+  stage.persist=false
   root.add_child(stage)
   stage.set_physics_process(false)
   var path=route.duplicate()
@@ -22,14 +23,18 @@ func run():
     if p.position.x/96>=target:
      path.pop_front()
      ticks=item[1] if item is Array else 30
-   stage.advance(1.0/60,1.0,ticks>0,false)
+   stage.advance(1.0/60,1.0,ticks>0,false,i%13==0)
    ticks-=1
    if stage.won or stage.deaths:break
-  print("won=",stage.won," diamonds=",stage.gems," deaths=",stage.deaths," checkpoint=",stage.saved," at ",stage.player.position/96," remaining ",path)
+  print("won=",stage.won," crystals=",stage.gems," deaths=",stage.deaths," checkpoint=",stage.saved," at ",stage.player.position/96," remaining ",path)
+  print("crates=",stage.broken," diamond=",stage.diamond," complete=",stage.complete)
+  var all_goals=route==high
+  ok=ok and stage.crates.size()==8 and stage.diamond==all_goals and stage.complete==all_goals
   ok=ok and stage.won and stage.gems==(3 if route==high else 1) and stage.deaths==0 and stage.saved
   stage.queue_free()
   await process_frame
  var stage=scene.instantiate()
+ stage.persist=false
  root.add_child(stage)
  stage.set_physics_process(false)
  var total=0

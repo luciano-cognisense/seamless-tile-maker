@@ -10,7 +10,7 @@ const place=(id,x,y,z='meio',f=0,extra={})=>objetos.push({id,x,y,z,f,...extra});
 const art=(id,x,y,f=0,z='atras')=>place('luz_'+id,x,y,z,f);
 const mark=(tipo,c,y)=>marcadores.push({tipo,c,r:y-1});
 function coins(...pts){for(const [x,y] of pts)place('moeda',x,y,'frente')}
-function gem(x,y){place('diamante',x,y,'frente');mark('segredo',Math.floor(x),Math.ceil(y))}
+function gem(x,y){place('cv_cristal',x,y,'frente');mark('segredo',Math.floor(x),Math.ceil(y))}
 function deck(x,y,n){camadas.frente[y].fill('=',x,x+n)}
 function path(id,x,y,w,f=0,z='meio'){
  place('luz_'+id,x+w/2,y,z,f,{hit:{kind:'oneway',w,h:.15,x:0,y:.075}});
@@ -54,5 +54,15 @@ for(const y of [12,8])art('sala',67,y,+(y===8));
 art('lanterna',67,4);deck(64,10,3);deck(67,8,3);deck(64,6,3);deck(64,4,6);
 place('fim',68.86,4.14,'frente');mark('fim',69,4);
 coins([62.64,11.48],[63.53,10.62],[64.46,9.54],[66.01,9.46],[67.29,7.54],[68.53,7.45],[65.96,5.42],[65.02,5.42],[66.48,3.48],[67.78,3.48]);
+// Marked crates are distinct from background cargo. Coordinates are at deck height.
+const crates=[[3.35, 21], [9.95, 20], [17.7, 19], [24.6, 15], [31.12, 18], [42.7, 14], [56.5, 11], [68.9, 8]];
+for(const [x,y] of crates)place('cv_caixa',x,y,'frente');
+// Leave breathing room around objectives. Retain coin cues at the edge of jumps.
+for(let i=objetos.length-1;i>=0;i--){
+ const o=objetos[i];
+ if(o.id==='moeda'&&(crates.some(([x,y])=>Math.abs(x-o.x)<.76&&Math.abs(y-.4-o.y)<.68)||
+   objetos.some(a=>a.id==='cv_cristal'&&Math.hypot(a.x-o.x,a.y-o.y)<1.15)||
+   objetos.slice(0,i).some(a=>a.id==='moeda'&&Math.hypot(a.x-o.x,a.y-o.y)<1.11)))objetos.splice(i,1);
+}
 for(const k in camadas)camadas[k]=camadas[k].map(r=>r.join(''));
 fs.writeFileSync(dir+'farol.json',JSON.stringify(p,null,1)+'\n');

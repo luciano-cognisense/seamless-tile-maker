@@ -1,9 +1,9 @@
-// Nome sem .webp. A âncora marca a sola dos pés no quadro, não a caixa física.
+// Normalized anchors keep the soles on the same plane in Web and Godot.
 (function(root){
- const skin = {
-  idle:"hero0",run:["hero0","hero1","hero2","hero3","hero4","hero5"],
-  jump:"hero_jump",fall:"hero_jump",framesPerTile:2.6,
-  width:1.06,height:1.06,feet:[0.5,0.967]
+ const skin={
+  idle:"cv_idle",blink:"cv_blink",land:"cv_land",hurt:"cv_hurt",action:"cv_act",
+  run:["cv_run0","cv_run1","cv_run2","cv_run3"],jump:"cv_jump",fall:"cv_fall",
+  framesPerTile:1.8,width:1.91,height:1.78,feet:[.5,.97]
  };
  if(typeof module!=="undefined")module.exports=skin;
  root.CaveaustHero=skin;

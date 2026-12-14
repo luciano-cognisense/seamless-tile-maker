@@ -5,13 +5,13 @@
 code = "shader_type canvas_item;
 void fragment(){
  vec4 hero = texture(TEXTURE, UV);
- vec2 px = TEXTURE_PIXEL_SIZE * 4.0;
+ vec2 px = TEXTURE_PIXEL_SIZE * 2.4;
  float edge = 0.0;
  for (int i=0; i<8; i++) {
   float a = float(i) * 0.785398;
   edge = max(edge, texture(TEXTURE, UV + px * vec2(cos(a), sin(a))).a);
  }
- hero.rgb *= 1.13;
+ hero.rgb *= 1.04;
  COLOR = vec4(mix(vec3(1.0,0.91,0.67), hero.rgb, hero.a), max(hero.a,edge));
 }"
 [sub_resource type="ShaderMaterial" id="rim"]

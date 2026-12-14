@@ -8,6 +8,7 @@ func run():
  var ok=true
  for route in routes:
   var stage=scene.instantiate()
+  stage.persist=false
   root.add_child(stage)
   stage.set_physics_process(false)
   var i=0
@@ -31,7 +32,7 @@ func run():
      trigger=true
      jump=24 if kind else 0
    var dx=x-(p.position.x+p.velocity.x*.053)/96
-   stage.advance(1.0/60,signf(dx) if trigger and absf(dx)>.07 else 0.0,jump>0,kind==4 and jump>0)
+   stage.advance(1.0/60,signf(dx) if trigger and absf(dx)>.07 else 0.0,jump>0,kind==4 and jump>0,tick%13==0)
    jump-=1
    if trigger and p.is_on_floor() and absf(x-p.position.x/96)<.15 and (kind==2 or absf(p.position.y/96-y)<.08):
     i+=1
@@ -39,7 +40,10 @@ func run():
     jump=0
    ticks=tick
    if stage.won or stage.deaths or i==route.size():break
-  print("tick=",ticks," step=",i," won=",stage.won," diamonds=",stage.gems," deaths=",stage.deaths," checkpoint=",stage.saved," at ",stage.player.position/96)
+  print("tick=",ticks," step=",i," won=",stage.won," crystals=",stage.gems," deaths=",stage.deaths," checkpoint=",stage.saved," at ",stage.player.position/96)
+  print("crates=",stage.broken," diamond=",stage.diamond," complete=",stage.complete)
+  var all_goals=route==routes[1]
+  ok=ok and stage.crates.size()==8 and stage.diamond==all_goals and stage.complete==all_goals
   ok=ok and stage.won and stage.gems==(2 if route==routes[0] else 3) and not stage.deaths and stage.saved
   stage.back()
   ok=ok and stage.player.position==Vector2(37.5,14)*96

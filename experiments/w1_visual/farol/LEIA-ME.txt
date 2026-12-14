@@ -8,12 +8,15 @@ Espere o monta-cargas chegar perto da base e salte sobre ele. Perto do topo,
 salte para a encosta. A partir da segunda casa, há um caminho por baixo da gruta.
 A bandeira na ponte marca o ponto de retorno. Dentro do farol, alterne entre as galerias.
 
-PROTAGONISTA PROVISÓRIO
-A arte não determina a colisão. Jogador/Corpo configura a física; Jogador/Arte mostra os quadros.
-Para testar um desenho, troque os arquivos hero/hero0.webp a hero/hero5.webp e hero/hero_jump.webp.
-Use fundo transparente e mantenha o mesmo tamanho de quadro e posição dos pés em toda a sequência.
-O padrão atual é 192 × 192, voltado à direita. A orientação é invertida pelo jogo ao andar à esquerda.
-Para usar outro número de quadros ou separar salto e queda, edite hero/protagonista.json:
-idle, jump, fall e run indicam os nomes sem .webp. width/height são medidos em blocos;
-feet é a posição normalizada dos pés dentro do quadro. framesPerTile controla a passada.
-Para exportar o executável no Godot, inclua hero/*.json entre os arquivos não reconhecidos como recursos.
+OBJETIVOS
+Alcance a saída. Para o diamante, destrua as oito caixas marcadas na mesma visita.
+Use E de perto ou caia sobre elas. Cargas comuns são decorativas.
+Para 100%, obtenha também os três cristais violetas. As moedas são opcionais.
+Ao concluir, o jogo grava o melhor resultado de caixas e mantém os cristais
+encontrados entre visitas em user://costa.cfg. O progresso não sincroniza com o navegador.
+
+PROTAGONISTA
+Arte baseada nos vídeos de referência. Cada quadro mede 234 × 218 px e olha à direita.
+O arquivo hero/protagonista.json define poses, escala em blocos, passada e âncora dos pés.
+O corpo físico é independente da arte. Para testar outra escala, ajuste width e height
+proporcionalmente. Inclua o JSON ao exportar o executável do projeto.

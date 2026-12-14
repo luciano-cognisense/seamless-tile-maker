@@ -1,0 +1,19 @@
+CAVEAUST · 1-1 · Travessia da Enseada
+Importe project.godot no Godot 4.3+ e use F5. Testado no Godot 4.7.2.
+A cena de jogo é jogar.tscn. A fase editável é m1_travessia/fases/travessia_da_enseada.tscn.
+Para voltar ao editor web, carregue m1_travessia/projeto.json.
+Setas ou A/D: andar. Espaço: saltar. ↓ + espaço: descer. R: reiniciar.
+Salte entre os conveses, explore as passarelas altas e ative o ponto de retorno no mercado.
+
+OBJETIVOS
+Alcance a saída. Para o diamante, destrua as oito caixas marcadas na mesma visita.
+Use E de perto ou caia sobre elas. Cargas comuns são decorativas.
+Para 100%, obtenha também os três cristais violetas. As moedas são opcionais.
+Ao concluir, o jogo grava o melhor resultado de caixas e mantém os cristais
+encontrados entre visitas em user://costa.cfg. O progresso não sincroniza com o navegador.
+
+PROTAGONISTA
+Arte baseada nos vídeos de referência. Cada quadro mede 234 × 218 px e olha à direita.
+O arquivo hero/protagonista.json define poses, escala em blocos, passada e âncora dos pés.
+O corpo físico é independente da arte. Para testar outra escala, ajuste width e height
+proporcionalmente. Inclua o JSON ao exportar o executável do projeto.

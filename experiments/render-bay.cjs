@@ -23,8 +23,25 @@ const data=key=>ctx.window['__'+key];
 
  if(bay){
   const m=t.objMap();await Promise.all([...m.values()].map(it=>it.ready));
+  // Use the same pose logic and outline as the in-browser playtest.
+  const poses=farol?[[1.5,21],[18.3,19],[31.94,18],[40.65,14],[55.24,11],[66.25,4]]:
+    [[1.5,6],[20.65,4],[35.8,5.08],[47.84,6],[69.24,3],[87.12,5]];
+  const frames={};
+  if(stage){
+   ctx.window.document=ctx.document;
+   for(const f of ['playassets/protagonista.js','playtest.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx);
+   const hero=ctx.window.CaveaustHero;
+   for(const id of [hero.idle,hero.jump,...hero.run])frames[id]=await loadImage(path.join(root,'playassets',id+'.webp'));
+  }
+  let n=0;
   for(const [x,part,y=0] of stage?project.fases[0].setores.map((s,i)=>[s.x-8,farol?'farol-'+i:'setor'+i,s.y-4.5]):[[0,'enseada'],[8,'guincho']]){
    const cv=createCanvas(1536,864);l.playRender(cv.getContext('2d'),1536,864,x*K.T,y*K.T,96/K.T,[],[],1.25);
+   if(stage){
+    const [px,py]=poses[n],jump=!farol&&n===2;
+    ctx.window.CaveaustPlay.drawHero(cv.getContext('2d'),(px-x)*96,(py-y)*96,96,
+     {ground:!jump,time:1.25,face:1,walk:1.5,vx:n===1||n===4?4:0,vy:jump?-5:0},true,id=>frames[id]);
+    n++;
+   }
    fs.writeFileSync(path.join(out,(farol?'':'w1-')+part+'.webp'),cv.toBuffer('image/webp',94))
   }
  }

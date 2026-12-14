@@ -16,7 +16,7 @@ func _ready():
   var art=o.get_node_or_null("Visual")
   if not art: art=o
   var tag=art.get_meta("arte","")
-  if tag in ["enseada_barco","enseada_coral","enseada_espuma","enseada_palma","enseada_folhas","enseada_festao","enseada_flutuador","enseada_rede","moeda","diamante","peixe","enseada_casa","enseada_farol","luz_lanterna"]:
+  if tag in ["enseada_barco","enseada_coral","enseada_espuma","enseada_palma","enseada_folhas","enseada_festao","enseada_flutuador","enseada_rede","moeda","diamante","cv_cristal","peixe","enseada_casa","enseada_farol","luz_lanterna"]:
    actors.append([o,tag,o.position,o.scale,art])
  for cell in $agua.get_used_cells():
   if $agua.get_cell_source_id(cell+Vector2i.UP)==-1:water.append(cell)
@@ -57,7 +57,7 @@ func _physics_process(dt):
    "peixe":
     o.modulate.a=.66
     o.position=pos+t*Vector2(.26*sin(p*.32),.077*sin(p))
-   "moeda","diamante":
+   "moeda","diamante","cv_cristal":
     o.position.y=pos.y+t*.058*sin(p*1.55)
     o.scale.x=a[3].x*(.91+.09*cos(p*1.35))
  highlights.queue_redraw()
