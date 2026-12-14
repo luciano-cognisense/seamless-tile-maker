@@ -3,6 +3,24 @@
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
+// Quick taps can begin and end between two paints. Replay both edges at
+// physics cadence; a held key (including OS repeats) never generates a tap.
+function controls(){
+ const channels=new Map(), state={};
+ function set(k,value){
+  if(!channels.has(k))channels.set(k,{held:false,events:[]});
+  const c=channels.get(k);
+  if(c.held===value)return;
+  c.held=value;
+  if(c.events.length<6)c.events.push(value);
+  else c.events[c.events.length-1]=value;
+ }
+ function read(){
+  for(const [k,c] of channels)state[k]=c.events.length?c.events.shift():c.held;
+  return state;
+ }
+ return {set,read};
+}
 // A stage clear, its diamond and the secret crystals are separate goals.
 // Best box count is per run, crystals are unioned across completed visits.
 function record(r,prior={}){
@@ -200,8 +218,8 @@ function create(phase,inventory=0){
  }
  return {farol,bay,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
-if(typeof module!=='undefined')module.exports={create,record,camera};
-root.CaveaustPlay={create,record,camera};
+if(typeof module!=='undefined')module.exports={create,record,camera,controls};
+root.CaveaustPlay={create,record,camera,controls};
 if(!root.document)return;
 const $=id=>document.getElementById(id);
 let camZoom=1,view=null,summary=null,sessionInventory=0,storageFail=false;
@@ -220,7 +238,7 @@ function updateZoom(v){
  try{localStorage.setItem('cv:zoom',String(camZoom))}catch{}
 }
 
-let runtime=null,raf=0,keys={},last=0,cam=0,camY=0,opened=false,oldFocus,hudAt=0;
+let runtime=null,raf=0,keys=controls(),last=0,cam=0,camY=0,opened=false,oldFocus,hudAt=0;
 const codes={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyE:'action'};
 const art={};
 function image(name){if(!art[name]){const im=new Image();im.src='playassets/'+name+'.webp';art[name]=im}return art[name]}
@@ -278,7 +296,7 @@ function loop(now){
  if(!opened)return;
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
- const steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)runtime.step(dt/steps,keys);
+ const steps=Math.max(1,Math.ceil(dt*60));if(dt>0)for(let i=0;i<steps;i++)runtime.step(dt/steps,keys.read());
  if(runtime.bay&&s.inventory>sessionInventory){
   sessionInventory=s.inventory;
   if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
@@ -404,7 +422,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys={};$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 function open(){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
  const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;runtime=create(phase,progress());
@@ -416,7 +434,7 @@ function open(){
  if(root.bayRun&&!runtime.farol&&!runtime.boxes.length){
   const next=document.createElement('a');next.href='?jogar=farol';next.className='btn pri';next.textContent='Seguir para 1-2 →';next.style.marginLeft='12px';$('playWin').append(next)
  }
- $('playWin').hidden=true;hudAt=0;cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);last=performance.now();keys={};oldFocus=document.activeElement;opened=true;$('playOverlay').hidden=false;$('playExit').focus();raf=requestAnimationFrame(loop);
+ $('playWin').hidden=true;hudAt=0;cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);last=performance.now();keys=controls();oldFocus=document.activeElement;opened=true;$('playOverlay').hidden=false;$('playExit').focus();raf=requestAnimationFrame(loop);
 }
 function install(){
  showRecord(false);showRecord(true);
@@ -428,12 +446,12 @@ function install(){
  $('zoomHome').onclick=()=>updateZoom(1);
  for(const id of ['nilo','nilo2','ore','pick','rest','pearl'])image('cv_'+id);
  for(const n of [...Object.values(root.CaveaustHero).flat().filter(v=>typeof v==='string'),'hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
- $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys={}};
- for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys[k]=false}}
- addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?1:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=true}},true);
- addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=false}},true);
- addEventListener('blur',()=>{keys={};last=performance.now()});
- document.addEventListener('visibilitychange',()=>{keys={};last=performance.now()});
+ $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys=controls()};
+ for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();keys.set(k,true);b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys.set(k,false)}}
+ addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?1:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)keys.set(codes[e.code],true)}},true);
+ addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys.set(codes[e.code],false)}},true);
+ addEventListener('blur',()=>{keys=controls();last=performance.now()});
+ document.addEventListener('visibilitychange',()=>{keys=controls();last=performance.now()});
 }
 root.CaveaustPlay.drawHero=drawHero;root.CaveaustPlay.open=open;root.CaveaustPlay.install=install;
 })(typeof window==='undefined'?globalThis:window);

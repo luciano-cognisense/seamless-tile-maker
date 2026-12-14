@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const {create,camera} = require('../../playtest.js');
+const {create,camera,controls} = require('../../playtest.js');
 const coast = require('../../enseada/travessia.json').fases[0];
 const tower = require('../../enseada/farol.json').fases[0];
 function fixture(level,x,y,inventory=0){
@@ -51,3 +51,16 @@ assert.equal(shield.s.deaths,1);
 let water=fixture(coast,2.45,6);
 Object.assign(water.s,{x:5.5,y:7.9});water.step(1/60,{});assert.equal(water.s.deaths,1);
 console.log('PASS: camera, extra jump, ore, crafting, pearl, shield, water');
+
+// Press and release between paints. The second jump must survive a fast re-press.
+const pad=controls(),tap=fixture(coast,2.34,6);
+pad.set('action',true);pad.set('action',false);
+tap.step(1/60,pad.read());
+assert.equal(tap.s.broken.size,1);
+pad.set('jump',true);
+for(let i=0;i<25;i++){pad.set('jump',true);tap.step(1/60,pad.read())}
+assert.equal(tap.s.air,true);
+pad.set('jump',false);pad.set('jump',true);pad.set('jump',false);
+for(let i=0;i<2;i++)tap.step(1/60,pad.read());
+assert(tap.s.boost>0&&!tap.s.air);
+console.log('PASS: quick taps and held keys');
