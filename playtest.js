@@ -33,7 +33,7 @@ function create(phase){
  const lift=new Map(gates.map(o=>[o,0]));s.hits=0;s.invulnerable=0;
  function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.deaths++;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  function step(dt,keys){
-  if(s.won)return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
+  if(s.won||!(dt>0))return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
   for(const gate of gates)if(s.opened.has(gate))lift.set(gate,Math.min(1,lift.get(gate)+dt*1.4));
   for(const e of enemies)if(!e.dead){e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
   for(const e of elevators){
@@ -132,7 +132,7 @@ function drawHero(g,x,y,t,s){
 function loop(now){
  if(!opened)return;
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
- const dt=Math.min(.25,(now-last)/1000||0);last=now;
+ const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
  const steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)runtime.step(dt/steps,keys);
  const ts=cv.width/16,zoom=ts/L.K.T;if(runtime.bay)camY=0;else camY+=(clamp(s.y-5.5,0,Math.max(0,runtime.H-9))-camY)*Math.min(1,dt*6);const vy=camY*L.K.T,target=clamp(s.x-7,0,Math.max(0,runtime.W-16));cam+=(target-cam)*Math.min(1,dt*8);
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));

@@ -18,3 +18,10 @@ run([3.6,8.03,11.82,16.5,22.1,26.18,32.6,37.08,42.1,50.48,57.71,62.12,65.54,68.8
 const r=create(p);
 for(let i=0;i<150&&!r.s.deaths;i++)r.step(1/60,{right:true});
 assert.equal(r.s.deaths,1);assert.equal(r.s.x,1.5);
+// The first animation timestamp can predate setup after heavy image decoding.
+const initial=create(p);
+initial.step(-.12,{});
+for(let i=0;i<100;i++)initial.step(1/60,{});
+assert.equal(initial.s.deaths,0);
+assert.equal(initial.s.x,1.5);
+assert.equal(initial.s.y,6);
