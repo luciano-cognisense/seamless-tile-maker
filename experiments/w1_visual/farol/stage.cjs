@@ -55,6 +55,8 @@ art('lanterna',67,4);deck(64,10,3);deck(67,8,3);deck(64,6,3);deck(64,4,6);
 place('fim',68.86,4.14,'frente');mark('fim',69,4);
 coins([62.64,11.48],[63.53,10.62],[64.46,9.54],[66.01,9.46],[67.29,7.54],[68.53,7.45],[65.96,5.42],[65.02,5.42],[66.48,3.48],[67.78,3.48]);
 // Marked crates are distinct from background cargo. Coordinates are at deck height.
+place('cv_ore',41.38,9.64,'frente');place('cv_nilo',2.55,19.6,'frente');
+place('enseada_siri',66.45,12.09,'frente');mark('inimigo',66,12);
 const crates=[[3.35, 21], [9.95, 20], [17.7, 19], [24.6, 15], [31.12, 18], [42.7, 14], [56.5, 11], [68.9, 8]];
 for(const [x,y] of crates)place('cv_caixa',x,y,'frente');
 // Leave breathing room around objectives. Retain coin cues at the edge of jumps.

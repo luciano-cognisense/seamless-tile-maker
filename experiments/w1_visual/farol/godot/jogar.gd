@@ -19,8 +19,135 @@ var remembered := []
 var found := []
 var persist := true
 
-func camera_target()->Vector2:
- return (player.position+Vector2(T,-T)).clamp(Vector2(768,432),limits-Vector2(768,432))
+var air := false
+var invulnerable := 0.0
+var shield := 0
+var inventory := 0
+var story := []
+var follower := Sprite2D.new()
+var pickup := Sprite2D.new()
+var tool := Sprite2D.new()
+var effect := 0.0
+var notice := 0.0
+var zoom_level := 10
+var zoom_now := 1.0
+var view_origin := Vector2.ZERO
+
+func _unhandled_key_input(event):
+ if not (event is InputEventKey) or not event.pressed or event.echo: return
+ match event.keycode:
+  KEY_EQUAL, KEY_PLUS, KEY_KP_ADD: zoom_level=mini(13,zoom_level+1)
+  KEY_MINUS, KEY_KP_SUBTRACT: zoom_level=maxi(9,zoom_level-1)
+  KEY_0, KEY_KP_0: zoom_level=10
+  KEY_R: get_tree().reload_current_scene();return
+  KEY_ENTER, KEY_KP_ENTER:
+   if won and ResourceLoader.exists("res://outra.tscn"):
+    get_tree().change_scene_to_file("res://jogar.tscn" if scene_file_path=="res://outra.tscn" else "res://outra.tscn")
+   return
+  _: return
+ save_quest()
+
+func follow_camera(dt:float,snap:=false):
+ var old_size:=Vector2(16,9)/zoom_now
+ zoom_now=lerpf(zoom_now,zoom_level*.1,1.0 if snap else minf(1,dt*13))
+ $Camera.zoom=Vector2.ONE*zoom_now
+ var size:=Vector2(16,9)/zoom_now
+ var pos:=player.position/T
+ var edge:=limits/T-size
+ var target:=Vector2(pos.x-size.x*.44,pos.y-size.y*.61 if lighthouse else maxf(0,6-size.y*2/3))
+ if lighthouse and not player.is_on_floor() and not snap: target.y=view_origin.y
+ var lead:=clampf(-player.velocity.y/T*.16,0,1.18)
+ for o in story:
+  if o.visible and o.get_meta("arte")=="cv_ore":
+   target.y=minf(target.y,o.position.y/T-.8+maxf(0,absf(pos.x-o.position.x/T)-3)*.6)
+ target.y=minf(target.y,pos.y-lead-2.26)
+ target.y=maxf(target.y,pos.y-size.y+1.6)
+ var lo:=Vector2(0,-4.25)
+ target=target.clamp(lo,edge)
+ if snap: view_origin=target
+ else:
+  view_origin+=(old_size-size)*.5
+  view_origin.x=lerpf(view_origin.x,target.x,minf(1,8*dt))
+  view_origin.y=lerpf(view_origin.y,target.y,minf(1,(13 if target.y<view_origin.y else 7)*dt))
+  view_origin.y=maxf(view_origin.y,pos.y-size.y+.55)
+  view_origin=view_origin.clamp(lo,edge)
+ $Camera.position=(view_origin+size*.5)*T
+
+func say(line:String):
+ $HUD/Aviso.text=line
+ notice=2.65
+
+func save_quest():
+ if not persist:return
+ var cfg:=ConfigFile.new()
+ cfg.load("user://costa.cfg")
+ cfg.set_value("aventura","etapa",maxi(inventory,cfg.get_value("aventura","etapa",0)))
+ cfg.set_value("aventura","zoom",zoom_level)
+ if cfg.save("user://costa.cfg")!=OK:say("Não foi possível salvar a aventura.")
+
+func icon(node:Sprite2D,id:String,width:float):
+ node.texture=frames[id]
+ node.scale=Vector2.ONE*width*T/node.texture.get_width()
+
+func interact(action:bool,dt:float)->String:
+ var tip:=""
+ for o in story:
+  if not o.visible:continue
+  var tag=o.get_meta("arte")
+  var diff:Vector2=(o.position-player.position)/T
+  var dx:=absf(diff.x)
+  if tag=="cv_nilo" and dx<.69 and absf(diff.y+.86)<.95 and shield<2:
+   o.hide()
+   shield+=1
+   follower.position=player.position
+   follower.show()
+   say("Nilo protege você de um golpe. Evite o mar." if shield==1 else "Nilo pode absorver dois golpes.")
+  if tag=="cv_ore":
+   if dx<3.2 and absf(diff.y)<5.3:tip="Use o pulo duplo para alcançar o minério sobre a ponte."
+   if dx<.64 and absf(diff.y+.72)<.66:
+    o.hide()
+    inventory=1
+    say("Leve o minério ao inventor no mercado da fase 1-1.")
+    save_quest()
+  if dx>1.39 or absf(diff.y)>.6 or not player.is_on_floor():continue
+  if tag=="cv_inventor":
+   tip="E: fabricar a picareta" if inventory==1 else "E: conversar com o inventor"
+   if action:
+    strike=0
+    if inventory==1:
+     inventory=2
+     say("Picareta pronta! Procure a rocha rachada sob a Ponte dos Ventos.")
+     save_quest()
+    elif inventory==0:say("Traga o minério que flutua sobre a ponte suspensa da fase 1-2.")
+    elif inventory==2:say("Vá até o cais inferior da Ponte dos Ventos.")
+    else:say("Você recuperou a pérola da Enseada!")
+  if tag=="cv_geode":
+   tip="E: usar a picareta" if inventory>=2 else "Rocha rachada · O inventor pode ajudar."
+   if action and inventory<2:say("É preciso uma picareta. Fale com o inventor no mercado.")
+   elif action:
+    inventory=3
+    sprite.flip_h=diff.x<0
+    o.hide()
+    pickup.position=o.position-Vector2(0,.66*T)
+    effect=2.0
+    strike=.24
+    say("Pérola da Enseada recuperada! Relíquia opcional.")
+    save_quest()
+ var side:float=-1 if sprite.flip_h else 1
+ if follower.visible:
+  icon(follower,"rest" if not shield else ("nilo" if sin(elapsed*15)>0 else "nilo2"),.71 if shield else .52)
+  follower.flip_h=sprite.flip_h
+  var anchor:=player.position+Vector2(-side*.83,(-1.26 if shield else -.81)+.074*sin(elapsed*5))*T
+  follower.position=follower.position.lerp(anchor,minf(1,10*dt))
+ pickup.visible=effect>0
+ tool.visible=effect>1.62
+ if effect>1:pickup.position.y-=T*dt
+ if tool.visible:
+  tool.flip_h=sprite.flip_h
+  tool.position=player.position+Vector2(.68*side,-.86)*T
+  tool.rotation=side*(.6-(effect-1.62)*3.4)
+ return tip
+
 var loot := []
 var crabs := []
 var safe: Vector2
@@ -50,18 +177,29 @@ func _ready():
  player.position = safe
  limits=Vector2($Fase.get_meta("tamanho"))*T
  lighthouse = $Fase.has_node("Objetos") and name=="Farol"
- if not lighthouse:
-  # Continue the upper edge of the sky for jumps above the high piers.
-  var art:Sprite2D=$Fase/Paisagem/Plano_0/Arte
-  var sky:=Sprite2D.new()
-  sky.centered=false
-  sky.texture=art.texture
-  sky.region_enabled=true
-  sky.region_rect=Rect2(0,0,art.texture.get_width(),1)
-  sky.position=Vector2(0,-220)
-  sky.scale=Vector2(1,220)
-  art.add_sibling(sky)
- $Camera.position=camera_target() if lighthouse else Vector2(768,432)
+ if persist:
+  var cfg:=ConfigFile.new()
+  cfg.load("user://costa.cfg")
+  inventory=clampi(cfg.get_value("aventura","etapa",0),0,3)
+  zoom_level=clampi(cfg.get_value("aventura","zoom",10),9,13)
+ var art:Sprite2D=$Fase/Paisagem/Plano_0/Arte
+ var sky:=Sprite2D.new()
+ sky.centered=false
+ sky.texture=art.texture
+ sky.region_enabled=true
+ sky.region_rect=Rect2(0,0,art.texture.get_width(),1)
+ sky.position=Vector2(0,-425)
+ sky.scale=Vector2(1,425)
+ art.add_sibling(sky)
+ follow_camera(0,true)
+ for id in ["nilo","nilo2","rest","pick","pearl"]:
+  frames[id]=load("res://hero/cv_"+id+".webp")
+ for node in [follower,tool,pickup]:
+  node.z_index=6
+  node.hide()
+  add_child(node)
+ icon(tool,"pick",.96)
+ icon(pickup,"pearl",.93)
  skin=JSON.parse_string(FileAccess.get_file_as_string("res://hero/protagonista.json"))
  for n in skin.run+[skin.idle,skin.jump,skin.fall,skin.land,skin.action,skin.hurt,skin.blink]:
   frames[n]=load("res://hero/"+n+".webp")
@@ -74,6 +212,9 @@ func _ready():
    "moeda":
     loot.append(obj)
     total += 1
+   "cv_inventor","cv_ore","cv_geode","cv_nilo":
+    story.append(obj)
+    if (obj.get_meta("arte")=="cv_ore" and inventory>0) or (obj.get_meta("arte")=="cv_geode" and inventory==3):obj.hide()
    "cv_caixa":
     crates.append(obj)
    "cv_cristal":
@@ -81,7 +222,7 @@ func _ready():
     jewels += 1
    "enseada_siri":
     crabs.append({"node":obj,"home":obj.position.x,"dir":1})
- $HUD/Aviso.text="Setas / A e D: mover   •   Espaço: pular   •   ↓ + espaço: descer   •   E: quebrar caixa   •   R: reiniciar"
+ $HUD/Aviso.text="Setas: mover   •   Espaço 2×: pulo duplo   •   ↓ + espaço: descer   •   E: agir   •   + / −: zoom   •   R: reiniciar"
 
 func back():
  player.position = safe
@@ -91,21 +232,21 @@ func back():
  buffer = 0
  drop = 0
  deaths += 1
- $Camera.position=camera_target() if lighthouse else Vector2(camera_target().x,432)
+ air=false
+ invulnerable=1.4
+ follower.position=safe
+ follow_camera(0,true)
  land=0
  strike=0
  hurt=.22
  $HUD/Aviso.text="De volta ao ponto seguro."
 
 func _physics_process(dt):
- if Input.is_key_pressed(KEY_R):
-  get_tree().reload_current_scene()
-  return
  if won: return
  var axis := Input.get_axis("ui_left","ui_right")
  if Input.is_key_pressed(KEY_A): axis=-1
  if Input.is_key_pressed(KEY_D): axis=1
- advance(dt,axis,Input.is_action_pressed("ui_accept"),Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S),Input.is_key_pressed(KEY_E))
+ advance(dt,axis,Input.is_key_pressed(KEY_SPACE),Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S),Input.is_key_pressed(KEY_E))
 
 func finish():
  won=true
@@ -124,7 +265,9 @@ func finish():
  progress.set_value(key,"boxes",maxi(broken,progress.get_value(key,"boxes",0)))
  var status:="Diamante conquistado!" if diamond else ("Diamante já obtido" if has_diamond else "Quebre todas as caixas para ganhar o diamante.")
  if complete: status="100% · "+status
- $HUD/Aviso.text="Fase concluída · "+status+"     •     R: reiniciar"
+ var exit_hint:="Enter: seguir para 1-2" if not lighthouse else "Enter: voltar à Enseada"
+ if not ResourceLoader.exists("res://outra.tscn"):exit_hint="R: reiniciar"
+ $HUD/Aviso.text="Fase concluída · "+status+"     •     "+exit_hint
  if persist and progress.save("user://costa.cfg")!=OK: $HUD/Aviso.text+=" (sem salvar)"
 
 func advance(dt,axis,jump,down,action=false):
@@ -132,13 +275,23 @@ func advance(dt,axis,jump,down,action=false):
  strike=maxf(0,strike-dt)
  land=maxf(0,land-dt)
  hurt=maxf(0,hurt-dt)
- if action and not pressing: strike=.19
+ var use_now:bool=action and not pressing
+ if use_now: strike=.19
+ invulnerable=maxf(0,invulnerable-dt)
+ effect=maxf(0,effect-dt)
+ notice=maxf(0,notice-dt)
  pressing=action
  elapsed += dt
  var prev := player.position
  var grounded := player.is_on_floor() and drop<=0
  grace = 0.105 if grounded else maxf(0,grace-dt)
  buffer = 0.12 if jump and not held else maxf(0,buffer-dt)
+ if grounded:air=true
+ if buffer>0 and air and not grounded and grace==0 and not down and not held:
+  air=false
+  player.velocity.y=-8.75*T
+  buffer=0
+  drop=0
  held = jump
  drop = maxf(0,drop-dt)
  if grounded and down and buffer>0:
@@ -162,23 +315,16 @@ func advance(dt,axis,jump,down,action=false):
   return
  if axis!=0: sprite.flip_h=axis<0
  if player.is_on_floor(): distance+=absf(pos.x-prev.x)/T
+ if player.is_on_floor():air=true
  if not grounded and player.is_on_floor() and elapsed>.15: land=.082
+ var tip:=interact(use_now,dt)
  var frame:String=skin.run[int(distance*skin.framesPerTile)%skin.run.size()] if axis!=0 else (skin.blink if fmod(elapsed,3.17)>3.04 else skin.idle)
  if land>0: frame=skin.land
  if not player.is_on_floor():frame=skin.fall if player.velocity.y>0 else skin.jump
  if strike>0:frame=skin.action
  if hurt>0:frame=skin.hurt
  sprite.texture=frames[frame]
- var follow:=camera_target()
- if not player.is_on_floor() and pos.y-$Camera.position.y>-1.85*T and pos.y-$Camera.position.y<2*T:
-  follow.y=$Camera.position.y
- if lighthouse:
-  $Camera.position=$Camera.position.lerp(follow,minf(1,7*dt))
- else:
-  var lead:=clampf(-player.velocity.y*.19,0,1.35*T)
-  var target:=432+clampf(pos.y-lead-2.6*T,-2.15*T,0)
-  $Camera.position.x=lerpf($Camera.position.x,follow.x,minf(1,8*dt))
-  $Camera.position.y=lerpf($Camera.position.y,target,minf(1,(14 if target<$Camera.position.y else 4)*dt))
+ follow_camera(dt)
  for box in crates:
   if not box.visible: continue
   var delta_pos:Vector2=(box.position-pos)/T
@@ -201,9 +347,15 @@ func advance(dt,axis,jump,down,action=false):
    if player.velocity.y>=0 and prev.y<=floor_y-.42*T:
     body.hide()
     player.velocity.y=-5.5*T
-   else:
-    back()
-    return
+   elif invulnerable<=0:
+    if shield:
+     shield-=1
+     invulnerable=1.5
+     hurt=.23
+     say("Nilo absorveu o golpe. Resta uma proteção." if shield else "Nilo absorveu o golpe e precisa descansar.")
+    else:
+     back()
+     return
  for o in loot:
   if o.visible and absf(o.position.x-pos.x)<.58*T and absf(o.position.y-pos.y+.35*T)<.8*T:
    o.hide()
@@ -214,9 +366,11 @@ func advance(dt,axis,jump,down,action=false):
  if not saved and pos.x>=flag.x-.5*T and pos.x<flag.x+4.5*T and player.is_on_floor() and absf(pos.y-flag.y)<T:
   saved=true
   safe=flag
-  $HUD/Aviso.text="Ponto de retorno ativado!"
+  say("Ponto de retorno ativado!")
  if absf(pos.x-goal.x)<.85*T and absf(pos.y-goal.y)<T and player.is_on_floor():
   finish()
+ elif notice>0:pass
+ elif not tip.is_empty():$HUD/Aviso.text=tip
  elif not crates.is_empty() and broken==crates.size():
   $HUD/Aviso.text="Todas as caixas! Chegue à saída para ganhar o diamante."
  elif not lighthouse:
@@ -229,4 +383,4 @@ func advance(dt,axis,jump,down,action=false):
   $HUD/Aviso.text="Espere a plataforma subir antes de saltar."
  elif absf(pos.x-safe.x)>6*T:
   $HUD/Aviso.text=""
- $HUD/Placar.text="Caixas %d/%d     •     Cristais %d/%d     •     Moedas %d/%d" % [broken,crates.size(),gems,jewels,coins,total]
+ $HUD/Placar.text="Caixas %d/%d   •   Cristais %d/%d   •   Moedas %d/%d   •   Proteção %d   •   Zoom %d%%   %s" % [broken,crates.size(),gems,jewels,coins,total,shield,zoom_level*10,["","Minério","Picareta","Pérola"][inventory]]

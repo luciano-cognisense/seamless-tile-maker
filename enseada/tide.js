@@ -15,6 +15,8 @@
    case 'enseada_festao':g.transform(1,0,.045*sin(phase),1+.035*cos(phase),0,0);break;
    case 'enseada_flutuador':case 'enseada_rede':g.rotate(.042*sin(phase));break;
    case 'peixe':g.globalAlpha=.66;g.translate(T*.26*sin(phase*.32),T*.077*sin(phase));break;
+   case 'cv_inventor':g.scale(1,1+.01*sin(phase));break;
+   case 'cv_nilo':case 'cv_ore':g.translate(0,T*.075*sin(phase*1.65));break;
    case 'cv_cristal':case 'moeda':case 'diamante':g.translate(0,T*.058*sin(phase*1.55));g.scale(.91+.09*cos(phase*1.35),1);break;
   }
  }

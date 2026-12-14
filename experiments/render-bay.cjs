@@ -13,7 +13,7 @@ let download;
 const w=ctx.window.__wld;ctx.window.__util={makeZip,saveBlob:b=>download=b,rngf:w.rngf,canvasBytes:async c=>c.toBuffer('image/png')};
 vm.runInContext(script('MODO LEVEL — editor').replace('initUI();','window.test={set(K0,p){K=K0;restoreArt(p);PROJ.levels=p.fases.map(dec);PROJ.cur=p.atual;cache.clear();PAR=null;OBJC.clear()},select(i){PROJ.cur=i;cache.clear();PAR=null},nativeFiles,render,BGI,setCell,getParallax,parallaxFiles,levelGd,objectFiles,objMap,harborLightFiles};'),ctx);
 const l=ctx.window.__lvl,t=ctx.window.test;
-for(const [,f] of html.matchAll(/<script src="((?:caveaust-hd|enseada)\/[^"]+)"/g))vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx);
+for(const [,f] of html.matchAll(/<script src="((?:caveaust-hd|enseada)\/[^"]+)"/g))vm.runInContext(fs.readFileSync(path.join(root,f.split('?')[0]),'utf8'),ctx);
 const data=key=>ctx.window['__'+key];
 (async()=>{
  Object.assign(w.CFG,project.config);
@@ -25,11 +25,11 @@ const data=key=>ctx.window['__'+key];
   const m=t.objMap();await Promise.all([...m.values()].map(it=>it.ready));
   // Use the same pose logic and outline as the in-browser playtest.
   const poses=farol?[[1.5,21],[18.3,19],[31.94,18],[40.65,14],[55.24,11],[66.25,4]]:
-    [[1.5,6],[20.65,4],[35.8,5.08],[47.84,6],[69.24,3],[87.12,5]];
+    [[1.5,6],[20.65,4],[35.8,5.08],[46.55,6],[69.24,3],[87.12,5]];
   const frames={};
   if(stage){
    ctx.window.document=ctx.document;
-   for(const f of ['playassets/protagonista.js','playtest.js'])vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),ctx);
+   for(const f of ['playassets/protagonista.js','playtest.js'])vm.runInContext(fs.readFileSync(path.join(root,f.split('?')[0]),'utf8'),ctx);
    const hero=ctx.window.CaveaustHero;
    for(const id of [hero.idle,hero.jump,...hero.run])frames[id]=await loadImage(path.join(root,'playassets',id+'.webp'));
   }

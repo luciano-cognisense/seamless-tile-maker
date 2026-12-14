@@ -43,7 +43,7 @@ prop('costa',58.18,8.63,1,'meio');prop('folhas',58,6.17);crab(60,6);prop('cunho'
 trail([49.6,5.32],[50.4,4.18],[51.3,3.41],[52.2,3.22],[53.12,3.61],[55.42,4.42],[56.51,4.01],[57.45,4.15],[59.18,4.36],[60.26,3.72],[61.22,4.19]);
 // The highest route drops back onto the same pier as the boat route.
 pier(63,3,5);pier(67,3,3,[0,2]);pier(71,3,3);ship(67.94);pier(71,5,6,[0,2,4]);
-prop('amarra',64.81,5.06);prop('carga',67.75,3.11);prop('rede',72.44,3.22);prop('peixes',71.68,6.1,1);prop('guincho',74.53,6.12);
+prop('amarra',64.81,5.06);prop('carga',67.75,3.11);prop('rede',72.44,3.22);prop('peixes',71.68,6.1,1);
 trail([63.9,4.43],[65.43,3.45],[66.24,2.68],[67.42,2.07],[69.2,2.26],[70.44,1.44],[71.33,1.16],[66.1,6.19],[67.18,6.38],[68.54,6.38],[70.1,5.57],[74.68,5.51]);gem(72.83,1.58);
 // Final run: boat, two ascending gaps, finish pennant.
 ship(78.17,1);pier(81,5,6,[0,2,4]);pier(86,4,5);pier(91,5,4,[0,1,3,4]);
@@ -66,6 +66,8 @@ const old=objetos.findIndex(o=>o.id==='enseada_carga'&&o.x===9.95);if(old>=0)obj
 for(const [i,x] of [0.51,5,12.66,16.6,21.43,25.4,31,35,43,46,51.6,57.4,60,65,71,75,80.9,86.26,91.12,93.6,95.7].entries())prop('recife',x,9.1+i%4*.23,i%2);
 for(const [i,x] of [2,5.75,8.8,14.34,19.2,26.42,27.19,33.7,38.3,39.01,39.86,44.1,50.43,54.8,62.4,69.23,73,78,83.1,87.3,88.5,93.4].entries())obj('peixe',x,8.07+i%4*.14,'meio',i%3?0:1);
 // Marked crates are distinct from background cargo. Coordinates are at deck height.
+obj('cv_nilo',2.54,4.66,'frente');obj('cv_nilo',46.0,4.40,'frente');
+obj('cv_inventor',47.39,6,'frente');obj('cv_geode',74.65,6,'frente');
 const crates=[[3.35, 6], [15.55, 5], [22.26, 4], [32.78, 6], [49, 6], [64, 5], [72.92, 3], [88, 5]];
 for(const [x,y] of crates)obj('cv_caixa',x,y,'frente');
 // Leave breathing room around objectives. Retain coin cues at the edge of jumps.

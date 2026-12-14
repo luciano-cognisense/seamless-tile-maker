@@ -167,7 +167,6 @@ body[data-screen=fase] .side{padding-top:12px}
 #playScore{gap:22px;font-size:17px;font-variant-numeric:tabular-nums}
 #playScore img,#playWin img{width:29px;height:28px;object-fit:contain}
 #sizeControl{font-size:14px;color:#b5cbd1}
-#heroSize{width:auto;color:white;background:#1b323b;border:1px solid #44646a;border-radius:8px;padding:7px}
 #playOverlay .play-hud{align-items:center}
 #playMessage{min-height:1.35em;font-size:15px}
 #playWin:not([hidden]){position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);flex-wrap:wrap;justify-content:center;gap:18px;padding:22px;background:#0b1c25f7;border:1px solid #7cd3bd77;border-radius:14px;box-shadow:0 10px 38px #0006;text-align:center}
@@ -188,5 +187,33 @@ body[data-screen=fase] .side{padding-top:12px}
  #playOverlay header{gap:5px}
  #playOverlay header button{min-height:32px;font-size:13px;padding:6px}
  #sizeControl{font-size:0;gap:0}
- #heroSize{font-size:13px}
+}
+#playOverlay #sizeControl{display:flex;gap:0;background:#182d35;border:1px solid #42606a;border-radius:10px;overflow:hidden}
+#playOverlay #sizeControl[hidden]{display:none}
+#playOverlay #sizeControl button{font:600 19px system-ui;background:none;color:#ecf7f5;padding:0 10px;min-width:36px;min-height:38px;border:0;border-radius:0;cursor:pointer}
+#playOverlay #sizeControl #zoomHome{font-size:14px;min-width:60px;padding:0 4px;color:#86e7d6;font-variant-numeric:tabular-nums}
+#playOverlay #sizeControl button:hover:not(:disabled){background:#315462}
+#playOverlay #sizeControl button:disabled{opacity:.36;cursor:default}
+.cvStatus,#cvGear{display:flex;align-items:center;gap:9px;font-weight:600}
+#cvGear img{object-fit:contain;width:32px;height:29px}
+#playTime:empty,#cvGear:empty{display:none}
+#playOverlay.coast [data-play-key="up"]{display:none}
+#playOverlay.coast [data-play-key="action"]{min-width:99px;color:#ffe9a8;border-color:#896e3f}
+@media(max-width:680px){
+ #playOverlay header strong{width:100%;text-align:center}
+ #playOverlay header .grow{display:none}
+ #playOverlay header{justify-content:center;gap:5px}
+ #playOverlay header .btn{font-size:13px;padding:6px 8px}
+ #playOverlay #sizeControl button{min-width:30px;padding:0 5px}
+ #playOverlay .play-hud{gap:4px}
+ #playOverlay.coast [data-play-key="action"]{min-width:80px}
+ #playMessage{text-align:center}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #playOverlay .play-hud{display:flex;gap:12px}
+ #playOverlay .play-hud progress{display:none}
+ #playOverlay #sizeControl button{min-height:30px;min-width:28px;padding:0 4px}
+ #playOverlay #sizeControl #zoomHome{min-width:45px;font-size:12px}
+ #playOverlay #cvGear img{width:23px;height:22px}
+ #playOverlay.coast #playMessage:not(:empty){display:block;bottom:51px;max-width:95vw;font-size:12px;pointer-events:none}
 }

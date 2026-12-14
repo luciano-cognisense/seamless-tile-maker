@@ -1,5 +1,7 @@
 config_version=5
 [application]
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Caveaust/Costa"
 config/name="Caveaust · Travessia da Enseada"
 run/main_scene="res://jogar.tscn"
 [display]

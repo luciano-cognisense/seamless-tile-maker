@@ -13,7 +13,30 @@ function record(r,prior={}){
  const diamond=!!r.boxes.length&&best===r.boxes.length;
  return {best,boxes:r.boxes.length,crystals,total:ids.length,diamond,complete:diamond&&crystals.length===ids.length};
 }
-function create(phase){
+// Camera coordinates are in tiles. Zoom never enters the physics or the hitbox.
+function camera(r,zoom,old,dt){
+ const {s,W,H,bay,farol}=r;
+ const z=bay?clamp(zoom,.9,1.3):1, w=16/z,h=9/z;
+ const maxX=Math.max(0,W-w),maxY=Math.max(0,H-h);
+ const x=clamp(s.x-w*.44,0,maxX);
+ const lead=clamp(-s.vy*.16,0,1.18);
+ const base=farol?s.y-h*.61:bay?Math.max(0,6-h*2/3):s.y-h*.61;
+ let y=clamp(base,0,maxY);
+ if(bay){
+  if(!s.ground&&old&&farol)y=old.y;
+  // Keep the high nugget visible at the tightest zoom, without a camera jump.
+  for(const o of r.story)if(o.id==='cv_ore'&&!s.used.has(o))
+   y=Math.min(y,o.y-.8+Math.max(0,Math.abs(s.x-o.x)-3)*.6);
+  y=Math.min(y,s.y-lead-2.26);
+  y=clamp(Math.max(y,s.y-h+1.6),-4.25,maxY);
+ }
+ if(!old||Math.abs(s.x-old.x-w/2)>w*.8||!dt)return {x,y,z};
+ // Interpolate the view centre, not its top-left, across zoom steps.
+ const ox=old.x+8/old.z-w/2,oy=old.y+4.5/old.z-h/2;
+ return {z,x:clamp(ox+(x-ox)*Math.min(1,dt*8),0,maxX),
+  y:clamp(Math.max(s.y-h+.55,oy+(y-oy)*Math.min(1,dt*(y<oy?13:7))),bay?-4.25:0,maxY)};
+}
+function create(phase,inventory=0){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
@@ -27,6 +50,54 @@ function create(phase){
   s.broken.add(o);s.bursts.push({x:o.x,y:o.y-.4,t:s.time});
   s.message=s.broken.size===boxes.length?'Todas as caixas! Chegue à saída para ganhar o diamante.':'Caixas: '+s.broken.size+' de '+boxes.length;
   s.notice=s.time+1.65;
+ }
+ // 0: exploring, 1: ore, 2: crafted pick, 3: pearl recovered.
+ const story=objects.filter(o=>['cv_nilo','cv_ore','cv_inventor','cv_geode'].includes(o.id));
+ Object.assign(s,{inventory,air:false,boost:0,shield:0,met:false,used:new Set(),mining:0,tip:'',prompt:'',buddy:null});
+ if(inventory>=1)for(const o of story)if(o.id==='cv_ore'||(o.id==='cv_geode'&&inventory>=3))s.used.add(o);
+ function tell(line){s.message=line;s.notice=s.time+2.65}
+ function encounter(action){
+  s.tip='';s.prompt='';
+  for(const o of story){
+   if(s.used.has(o))continue;
+   const dx=Math.abs(o.x-s.x),dy=Math.abs(o.y-s.y);
+   if(o.id==='cv_nilo'&&dx<.69&&Math.abs(o.y-s.y+.86)<.95&&s.shield<2){
+    s.used.add(o);s.shield++;s.met=true;
+    tell(s.shield===1?'Nilo protege você de um golpe. Evite cair no mar.':'Nilo pode absorver dois golpes.');
+   }
+   if(o.id==='cv_ore'){
+    if(dx<3.2&&dy<5.3)s.tip='Use o pulo duplo para alcançar o minério sobre a ponte.';
+    if(dx<.64&&Math.abs(o.y-s.y+.72)<.66){
+     s.used.add(o);s.inventory=1;tell('Minério encontrado! Leve-o ao inventor no mercado da fase 1-1.');
+    }
+   }
+   if(!s.ground||dy>.6||dx>1.39)continue;
+   if(o.id==='cv_inventor'){
+    s.tip='Inventor · '+(s.inventory===1?'E para fabricar uma picareta.':'E para conversar.');
+    s.prompt=s.inventory===1?'Fabricar':'Falar';
+    if(action){
+     s.strike=0;
+     if(s.inventory===1){s.inventory=2;tell('Picareta pronta! Procure a rocha rachada sob a Ponte dos Ventos.')}
+     else tell(['Traga o minério que flutua sobre a ponte suspensa da fase 1-2.', '', 'Use a picareta no cais inferior da Ponte dos Ventos.','A pérola voltou à Enseada. Obrigado!'][s.inventory]);
+    }
+   }
+   if(o.id==='cv_geode'){
+    s.tip=s.inventory>=2?'E para usar a picareta.':'Rocha rachada · O inventor do mercado pode ajudar.';
+    s.prompt=s.inventory>=2?'Escavar':'Examinar';
+    if(action){
+     if(s.inventory<2){s.strike=0;tell('É preciso uma picareta. Fale com o inventor no mercado.')}
+     else {
+      s.face=o.x<s.x?-1:1;s.mining=.38;s.strike=.24;s.used.add(o);
+      s.bursts.push({x:o.x,y:o.y-.48,t:s.time});
+      s.inventory=3;s.reward={x:o.x,y:o.y,t:s.time};tell('Pérola da Enseada recuperada! Relíquia opcional.');
+     }
+    }
+   }
+  }
+  if(s.met){
+   const x=clamp(s.x-s.face*.83,.36,W-.36),y=s.y-(s.shield?1.26:.81);
+   s.buddy??={x,y};s.buddy.x+=(x-s.buddy.x)*.16;s.buddy.y+=(y-s.buddy.y)*.18;
+  }
  }
  const half=.23,height=.78;
  const standard=phase.cols===64&&gates.length===2&&phase.nome?.includes('Caminho das Comportas');
@@ -51,12 +122,15 @@ function create(phase){
   enemies.push({source:o,x:o.x,y:row,lo:Math.max(a+.4,o.x-.87),hi:Math.min(b+.6,o.x+.87),dir:o.f?-1:1,dead:false})
  }
  const lift=new Map(gates.map(o=>[o,0]));s.hits=0;s.invulnerable=0;
- function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.deaths++;s.land=s.strike=0;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
+ function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.land=s.strike=0;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  function step(dt,keys){
   if(s.won||!(dt>0))return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
   const wasStanding=s.ground;
   s.land=Math.max(0,s.land-dt);s.strike=Math.max(0,s.strike-dt);s.hurt=Math.max(0,s.hurt-dt);
-  if(keys.action&&!s.actionHeld&&boxes.length)s.strike=.19;
+  const action=keys.action&&!s.actionHeld;
+  if(action&&boxes.length)s.strike=.19;
+  s.mining=Math.max(0,s.mining-dt);s.boost=Math.max(0,s.boost-dt);
+  if(s.ground)s.air=bay;
   s.actionHeld=!!keys.action;
   if(s.bursts.length)s.bursts=s.bursts.filter(b=>s.time-b.t<.45);
   for(const b of bounds)if(b.boat){
@@ -75,6 +149,9 @@ function create(phase){
   s.coyote=s.ground?.105:Math.max(0,s.coyote-dt);s.buffer=Math.max(0,s.buffer-dt);s.drop=Math.max(0,s.drop-dt);
   const pressed=keys.jump&&!s.jumpHeld;s.jumpHeld=!!keys.jump;
   if(pressed)s.buffer=.12;
+  if(pressed&&s.air&&!s.ground&&!s.coyote&&!keys.down&&!s.climbing){
+   s.air=false;s.vy=-8.75;s.buffer=s.drop=0;s.boost=.28;s.boostAt=[s.x,s.y];
+  }
   if(pressed&&keys.down&&s.ground){const row=Math.round(s.y);if(s.onLift||bounds.some(b=>!b.solid&&overlaps(b)&&Math.abs(s.y-b.t)<.02)||platform(Math.floor(s.x),row)){s.drop=.24;s.ground=false;s.coyote=s.buffer=0;s.onLift=null;s.y+=.06;s.vy=1.5;}}
   s.onLift=null;
   const ladder=[Math.floor(s.y-.3),Math.floor(s.y-.8),Math.floor(s.y+.05)].some(y=>at('fundo',Math.floor(s.x),y)==='H');
@@ -103,9 +180,12 @@ function create(phase){
    else if(s.vy<0&&b.solid&&s.y-height>=b.b-.001&&ny-height<=b.b){ny=b.b+height;s.vy=0}
   }
   if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
-  const previousY=s.y;s.y=ny;if(s.ground)s.walk+=Math.abs(s.vx)*dt;
+  const previousY=s.y;s.y=ny;if(s.ground){s.walk+=Math.abs(s.vx)*dt;s.air=bay}
   if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){respawn();return}
-  for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.vy=-5.5;s.ground=false;s.message='Caranguejo superado!'}else if(!s.invulnerable){s.hits++;respawn();s.message='Cuidado com os caranguejos!';return}}
+  for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.vy=-5.5;s.ground=false;s.message='Caranguejo superado!'}else if(!s.invulnerable){s.hits++;
+   if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue}
+   respawn();s.message='Cuidado com os caranguejos!';return}}
+  if(story.length)encounter(action);
   if(!wasStanding&&s.ground&&s.time>.15)s.land=.082;
   for(const o of boxes)if(!s.broken.has(o)){
    const dx=(o.x-s.x)*s.face,dy=o.y-s.y;
@@ -118,13 +198,28 @@ function create(phase){
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
   if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
- return {farol,bay,boxes,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {farol,bay,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
-if(typeof module!=='undefined')module.exports={create,record};
-root.CaveaustPlay={create,record};
+if(typeof module!=='undefined')module.exports={create,record,camera};
+root.CaveaustPlay={create,record,camera};
 if(!root.document)return;
 const $=id=>document.getElementById(id);
-let heroScale=1,summary=null;
+let camZoom=1,view=null,summary=null,sessionInventory=0,storageFail=false;
+const adventureKey='cv:costa:aventura:v1';
+function progress(){
+ if(root.bayRun)try{
+  const value=Number(localStorage.getItem(adventureKey));
+  if([0,1,2,3].includes(value))sessionInventory=Math.max(value,sessionInventory)
+ }catch{storageFail=true}
+ return sessionInventory;
+}
+function updateZoom(v){
+ camZoom=clamp(Math.round(v*10),9,13)/10;
+ $('zoomHome').textContent=Math.round(camZoom*100)+'%';
+ $('zoomOut').disabled=camZoom<=.9;$('zoomIn').disabled=camZoom>=1.3;
+ try{localStorage.setItem('cv:zoom',String(camZoom))}catch{}
+}
+
 let runtime=null,raf=0,keys={},last=0,cam=0,camY=0,opened=false,oldFocus,hudAt=0;
 const codes={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyE:'action'};
 const art={};
@@ -154,7 +249,7 @@ function drawHero(g,x,y,t,s,bay=runtime.bay,get=image){
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y);g.scale(s.face,1);
   if(s.invulnerable&&!s.hurt&&Math.floor(s.time*12)%2)g.globalAlpha=.5;
   if(!legacy){
-   const h=t*skin.height*heroScale*(pose===idle?1+.009*Math.sin(s.time*3.1):1),w=t*skin.width*heroScale;
+   const h=t*skin.height*(pose===idle?1+.009*Math.sin(s.time*3.1):1),w=t*skin.width;
    g.shadowColor='#152438d0';g.shadowBlur=t*.055;
    g.drawImage(outlined(im),-w*skin.feet[0],-h*skin.feet[1],w,h);
   }else g.drawImage(im,-t*.46,-t*.92,t*.92,t*.92);
@@ -184,14 +279,17 @@ function loop(now){
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
  const steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)runtime.step(dt/steps,keys);
- const ts=cv.width/16,zoom=ts/L.K.T;if(runtime.bay&&!runtime.farol){
-  // Anticipate the apex so the hero's head clears high jumps on the upper route.
-  const lead=clamp(-s.vy*.19,0,1.35);
-  const sky=clamp(s.y-lead-2.6,-2.15,0);
-  camY+=(sky-camY)*Math.min(1,dt*(sky<camY?14:4));
- }else if(!runtime.farol||s.ground||s.y-camY<2.65||s.y-camY>6.5)camY+=(clamp(s.y-5.5,0,Math.max(0,runtime.H-9))-camY)*Math.min(1,dt*6);const vy=camY*L.K.T,target=clamp(s.x-7,0,Math.max(0,runtime.W-16));cam+=(target-cam)*Math.min(1,dt*8);
+ if(runtime.bay&&s.inventory>sessionInventory){
+  sessionInventory=s.inventory;
+  if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
+ }
+ const targetZoom=runtime.bay?camZoom:1;
+ const next=view?view.z+(targetZoom-view.z)*Math.min(1,dt*13):targetZoom;
+ view=camera(runtime,Math.abs(next-targetZoom)<.001?targetZoom:next,view,dt);
+ cam=view.x;camY=view.y;
+ const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
- L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
+ L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
  if(!runtime.farol)for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
   g.save();g.lineWidth=ts*.075;g.strokeStyle='#59452e';g.beginPath();g.moveTo(x-ts*.53,top-ts*.22);g.lineTo(x-ts*.53,bottom+ts*.35);g.moveTo(x+ts*.53,top-ts*.22);g.lineTo(x+ts*.53,bottom+ts*.35);g.stroke();
   g.lineWidth=ts*.026;g.strokeStyle='#cab385';g.beginPath();g.moveTo(x-ts*.48,top-ts*.22);g.lineTo(x-ts*.48,y+ts*.25);g.moveTo(x+ts*.58,top-ts*.22);g.lineTo(x+ts*.58,y+ts*.25);g.stroke();
@@ -214,19 +312,45 @@ function loop(now){
    g.fillRect(-ts*.06,-ts*.035,ts*.12,ts*.07);g.restore();
   }
  }
+ if(s.boost){
+  const t=1-s.boost/.28;
+  g.save();g.globalAlpha=1-t;g.strokeStyle='#bdfdff';g.lineWidth=ts*.049;
+  g.beginPath();g.ellipse((s.boostAt[0]-cam)*ts,(s.boostAt[1]-camY+t*.23)*ts,(.32+.58*t)*ts,(.065+t*.09)*ts,0,0,Math.PI*2);g.stroke();g.restore();
+ }
+ function token(id,x,y,w,dir=1,angle=0){
+  const im=image('cv_'+id);if(!ready(im))return;
+  const h=w*im.naturalHeight/im.naturalWidth;
+  g.save();g.translate((x-cam)*ts,(y-camY)*ts);g.scale(dir,1);g.rotate(angle);
+  g.shadowColor='#08243fab';g.shadowBlur=.045*ts;g.drawImage(outlined(im),-w*ts/2,-h*ts/2,w*ts,h*ts);g.restore();
+ }
+ if(s.buddy)token(s.shield?(Math.sin(s.time*15)>0?'nilo':'nilo2'):'rest',s.buddy.x,s.buddy.y+.074*Math.sin(s.time*5),s.shield?.71:.52,s.face);
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s);
+ if(s.mining)token('pick',s.x+.68*s.face,s.y-.86,.96,s.face,.6-s.mining*3.4);
+ if(s.reward&&s.time-s.reward.t<2)token('pearl',s.reward.x,s.reward.y-.66-Math.min(1,s.time-s.reward.t),.93);
+
  if(now>=hudAt||s.won){hudAt=now+100;const count=id=>[...s.coins].filter(o=>o.id===id).length+'/'+runtime.coin.filter(o=>o.id===id).length;
  if(runtime.bay&&runtime.boxes.length){
   const values=[s.broken.size+'/'+runtime.boxes.length,count('cv_cristal'),count('moeda')];
   for(const [i,el] of [...$('playScore').querySelectorAll('b')].entries())if(el.textContent!==values[i])el.textContent=values[i];
   if(s.won&&!summary)finish();
+  const hud=$('cvGear'),gear=['','ore','pick','pearl'][s.inventory];
+  const state=s.shield+':'+s.inventory+':'+s.met;
+  if(hud.dataset.state!==state){
+   hud.dataset.state=state;hud.replaceChildren();
+   for(const [id,name] of [[s.met?(s.shield?'nilo':'rest'):'','Proteção de Nilo'],[gear,['','Minério','Picareta','Pérola da Enseada'][s.inventory]]])if(id){
+    const icon=new Image();icon.src='playassets/cv_'+id+'.webp';icon.title=icon.alt=name;hud.append(icon);
+    if(id!==gear)hud.append(String(s.shield))
+   }
+  }
+  const act=document.querySelector('[data-play-key="action"]'),caption=s.prompt||'Quebrar';
+  if(act.textContent!==caption)act.textContent=caption;
  }else{
   const score='Moedas: '+count('moeda')+(runtime.bay?' · Joias: '+count('diamante'):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;
   if($('playScore').textContent!==score)$('playScore').textContent=score;
  }
  const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
- const hint=s.won?'':s.notice>s.time?s.message:byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':s.notice>s.time?s.message:s.tip?s.tip:byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':
@@ -257,16 +381,20 @@ function finish(){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
  if(root.bayRun){
+  if(storageFail)label.append(' Não foi possível salvar o inventário.');
   try{localStorage.setItem('cv:goals:v1:'+farol,JSON.stringify(summary))}catch{label.append(' Registro não salvo.')}
-  const link=document.createElement('a');link.href=farol?'?jogar=travessia':'?jogar=farol';link.className='btn pri';link.textContent=farol?'Revisitar 1-1':'Seguir para 1-2 →';
+  const link=document.createElement('a');link.href=farol?'?jogar=travessia':'?jogar=farol';link.className='btn pri';link.textContent=farol?(runtime.s.inventory===1?'Visitar o inventor em 1-1':'Revisitar 1-1'):'Seguir para 1-2 →';
   $('playWin').replaceChildren(label,link);
  }else $('playWin').replaceChildren(label);
 }
 function setup(){
  summary=null;$('playWin').hidden=true;$('playScore').replaceChildren();
+ view=null;
  $('sizeControl').hidden=!runtime.bay;
+ $('cvGear').replaceChildren();$('cvGear').dataset.state='';
+ $('playOverlay').classList.toggle('coast',runtime.bay);
  const action=document.querySelector('[data-play-key="action"]');
- action.hidden=runtime.bay&&!runtime.boxes.length;
+ action.hidden=runtime.bay&&!runtime.boxes.length&&!runtime.story.length;
  action.textContent=runtime.bay?'Quebrar':'Acionar';
  if(runtime.boxes.length){
   for(const [id,name] of [['box','Caixas'],['crystal','Cristais'],['gold','Moedas']]){
@@ -279,10 +407,10 @@ function setup(){
 function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys={};$('playOverlay').hidden=true;oldFocus?.focus();}
 function open(){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
- const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;runtime=create(phase);
+ const phase=L.enc(L.cur());phase.farol=!!L.K.cfg.farol;runtime=create(phase,progress());
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent='Caveaust · '+phase.nome;
- document.querySelector('#playOverlay footer span').textContent='Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
+ document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
  setup();
  $('playWin').textContent=runtime.farol?'Você alcançou a lanterna do farol!':runtime.bay?'Você chegou à Ponta do Farol!':'Parabéns! A vila está conectada.';
  if(root.bayRun&&!runtime.farol&&!runtime.boxes.length){
@@ -292,15 +420,17 @@ function open(){
 }
 function install(){
  showRecord(false);showRecord(true);
- const picker=$('heroSize');
- try{const v=localStorage.getItem('cv:scale');if(['16','18','20'].includes(v))picker.value=v}catch{}
- heroScale=Number(picker.value)/18;
- picker.onchange=()=>{heroScale=Number(picker.value)/18;try{localStorage.setItem('cv:scale',picker.value)}catch{}picker.blur()};
-
+ let z=1;
+ try{z=Number(localStorage.getItem('cv:zoom'))||1}catch{}
+ updateZoom(z);
+ $('zoomOut').onclick=()=>updateZoom(camZoom-.1);
+ $('zoomIn').onclick=()=>updateZoom(camZoom+.1);
+ $('zoomHome').onclick=()=>updateZoom(1);
+ for(const id of ['nilo','nilo2','ore','pick','rest','pearl'])image('cv_'+id);
  for(const n of [...Object.values(root.CaveaustHero).flat().filter(v=>typeof v==='string'),'hero0','hero1','hero2','hero3','hero4','hero5','hero_jump','crab0','crab1','crab2','gate0','gate1','gate2','gate3','gate4','lift'])image(n);
- $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol});setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys={}};
+ $('lPlay').onclick=open;$('playExit').onclick=close;$('playReset').onclick=()=>{runtime=create({...root.__lvl.enc(root.__lvl.cur()),farol:!!root.__lvl.K.cfg.farol},progress());setup();cam=0;camY=clamp(runtime.s.y-5.5,0,runtime.H-9);hudAt=0;keys={}};
  for(const b of document.querySelectorAll('[data-play-key]')){const k=b.dataset.playKey;b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{keys[k]=false}}
- addEventListener('keydown',e=>{if(!opened)return;if(e.target===$('heroSize')&&e.code!=='Escape')return;if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=true}},true);
+ addEventListener('keydown',e=>{if(!opened)return;if(runtime.bay&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['+','=','-','0'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();updateZoom(e.key==='0'?1:camZoom+(e.key==='-'?-.1:.1));return}if(e.code==='Escape'){close();e.stopImmediatePropagation();return}if(codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=true}},true);
  addEventListener('keyup',e=>{if(opened&&codes[e.code]){e.preventDefault();e.stopImmediatePropagation();keys[codes[e.code]]=false}},true);
  addEventListener('blur',()=>{keys={};last=performance.now()});
  document.addEventListener('visibilitychange',()=>{keys={};last=performance.now()});

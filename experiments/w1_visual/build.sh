@@ -15,6 +15,7 @@ for stage in enseada farol; do
  mkdir -p "$game/hero"
  unzip -q "$work/$slug.zip" -d "$game"
  cp "$src/godot/"{jogar.gd,jogar.tscn,project.godot} "$src/LEIA-ME.txt" "$game/"
+ cp playassets/cv_{nilo,nilo2,pick,rest,pearl}.webp "$game/hero/"
  node - "$game/hero" <<'JS'
 const fs=require("fs"),skin=require("./playassets/protagonista.js"),dir=process.argv[2];
 fs.writeFileSync(dir+"/protagonista.json", JSON.stringify(skin,null,2));
@@ -40,3 +41,24 @@ JS
   magick "$work/$prefix$i.webp" -resize 240x135 -quality 87 "exemplos/$prefix$i-thumb.webp"
  done
 done
+
+# Combined project: both entry scenes use the same hero and the same progress.
+mkdir "$work/costa"
+unzip -q "$work/Travessia_Godot.zip" -d "$work/costa"
+unzip -q "$work/Farol_Godot.zip" 'm1_farol/*' -d "$work/costa"
+cp experiments/w1_visual/farol/godot/jogar.tscn "$work/costa/outra.tscn"
+cp experiments/w1_visual/farol/LEIA-ME.txt "$work/costa/FAROL.txt"
+(
+ cd "$work/costa"
+ sed -i 's/Travessia da Enseada/Costa dos Pescadores/' project.godot
+ zip -qr "$work/Costa_Godot.zip" .
+)
+cp experiments/w1_visual/prova_aventura.gd "$work/costa/"
+node experiments/w1_visual/adventure.cjs
+(
+ cd "$work/costa"
+ export XDG_DATA_HOME="$work/profile"
+ godot --headless --editor --import --quit
+ timeout 55 godot --headless --fixed-fps 60 -s prova_aventura.gd
+)
+cp "$work/Costa_Godot.zip" enseada/

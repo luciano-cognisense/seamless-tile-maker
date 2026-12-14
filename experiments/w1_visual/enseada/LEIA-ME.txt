@@ -15,5 +15,16 @@ encontrados entre visitas em user://costa.cfg. O progresso não sincroniza com o
 PROTAGONISTA
 Arte baseada nos vídeos de referência. Cada quadro mede 234 × 218 px e olha à direita.
 O arquivo hero/protagonista.json define poses, escala em blocos, passada e âncora dos pés.
-O corpo físico é independente da arte. Para testar outra escala, ajuste width e height
-proporcionalmente. Inclua o JSON ao exportar o executável do projeto.
+O corpo físico é independente da arte. A altura de referência é 16% na câmera a 100%. Inclua o JSON ao exportar o executável do projeto.
+
+AVENTURA DA COSTA
+No projeto combinado, jogar.tscn inicia a Enseada e outra.tscn inicia o Farol.
+Use Enter ao concluir para mudar de fase. As versões isoladas compartilham os
+dados em user://costa.cfg (pasta Caveaust/Costa) no mesmo computador e usuário.
+Mais e menos: zoom de 90% a 130%. Zero: câmera padrão. O zoom não muda a física.
+Solte e pressione espaço uma segunda vez no ar. Nilo protege de até dois golpes;
+cair no mar continua levando ao ponto de retorno.
+Busque o minério acima da ponte suspensa de 1-2 com o pulo duplo. Volte ao
+mercado da Enseada (1-1). Use E junto ao inventor e depois na rocha rachada
+da rota inferior na Ponte dos Ventos. O inventário é salvo em cada descoberta;
+a pérola é opcional e independente do diamante e dos três cristais.
