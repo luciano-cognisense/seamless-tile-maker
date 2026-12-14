@@ -269,7 +269,7 @@ body[data-screen=fase] .side{padding-top:12px}
 #editModes button:hover{background:#254158}
 #editModes #lPlay::before{content:'▶';font-size:11px;color:var(--acc);margin-right:6px}
 #sideLvl.jumping>:not(#jumpPanel),#mainLvl.jumping :is(#lTools,#physBox,#physLegend,#areaInspector,#objInspector,#lUndo,#lRedo,#lClean,#lvlFooter .chk){display:none!important}
-#jumpBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;padding:8px 12px;background:#162434;border-bottom:1px solid var(--line)}
+#jumpBar,#jumpReplay{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;padding:8px 12px;background:#162434;border-bottom:1px solid var(--line)}
 #jumpNote{flex:1 1 195px;color:#d3e4f3}
 #jumpAim[aria-pressed=true]{border-color:var(--warn);color:var(--warn)}
 #jumpPanel{font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
@@ -296,3 +296,10 @@ body[data-screen=fase] .side{padding-top:12px}
 #jumpLegend span::before{display:inline-block;vertical-align:middle;width:22px;content:'';border-top:3px solid currentColor;margin-right:6px}
 #jumpLegend #jumpKey2::before{border-top-style:dashed}
 @media(max-width:800px){#mainLvl.jumping .lwrap{height:43dvh;min-height:220px}#mainLvl.jumping :is(#lSaveQuick,#lExportQuick){display:none}#jumpBar{padding:6px 8px}#jumpNote{flex-basis:100%}.jumpCard dl{grid-template-columns:repeat(4,1fr)}#jumpLegend{top:6px;left:6px;font-size:11px}}
+
+.jumpCard button{margin-top:9px;width:100%;color:var(--jump)}
+#jumpReplay{font-variant-numeric:tabular-nums}
+#jumpTimeline{accent-color:#64ffe1;flex:1 1 100px;min-width:72px;cursor:pointer}
+#jumpClock{min-width:5ch}
+#jumpToggle{min-width:86px}
+@media(max-width:800px){#jumpTimeline{order:1;flex-basis:100%}#jumpReplay{padding:5px 8px}}

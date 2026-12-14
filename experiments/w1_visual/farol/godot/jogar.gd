@@ -196,7 +196,106 @@ var held := false
 func marker(kind: String) -> Vector2:
  return get_tree().get_first_node_in_group("marcador_"+kind).global_position + Vector2(0,T/2)
 
+# Animation keys are exported from the same timeline as the web inspector.
+# Only the sprite's local transform changes, never the CharacterBody or camera.
+var launch := 0.0
+var spin := 0.0
+var heavy := false
+var dust := 0.0
+var spin_dir := 1.0
+var kick_at := Vector2.ZERO
+var touch_at := Vector2.ZERO
+var trail := Node2D.new()
+
+func show_pose():
+ var side:float=-1 if sprite.flip_h else 1
+ var idle:String=skin.blink if fmod(elapsed,3.17)>3.04 else skin.idle
+ var moving:=absf(player.velocity.x)>.001
+ var base:String=skin.run[int(distance*skin.framesPerTile)%skin.run.size()] if moving else idle
+ var frame:String=base
+ var pivot:=Vector2(skin.feet[0],skin.feet[1])
+ var lift:=0.0
+ var track:=""
+ var at:=0.0
+ var factors:=Vector2.ONE
+ var angle:=0.0
+ var shift:=0.0
+ if hurt>0:frame=skin.hurt
+ elif strike>0:
+  track="hit"
+  at=.19-strike
+ elif not player.is_on_floor():
+  frame=skin.fall if player.velocity.y>0 else skin.jump
+  if spin>0:
+   track="roll"
+   at=.34-spin
+   pivot=Vector2(.56,.615)
+   lift=.69
+   side=spin_dir
+  elif launch>0:
+   track="launch"
+   at=.16-launch
+ elif land>0:
+  track="impact" if heavy else "soft"
+  at=(.205 if heavy else .14)-land
+ elif not moving:factors.y+=.009*sin(elapsed*3.1)
+ if track!="":
+  var keys:Array=skin.motion[track]
+  var i:=0
+  while i<keys.size()-2 and keys[i+1][0]<=at:i+=1
+  var a:Array=keys[i]
+  var b:Array=keys[i+1]
+  var u:=clampf((at-a[0])/(b[0]-a[0]),0,1)
+  frame=base if a[1]=="base" else skin[a[1]]
+  factors=Vector2(a[2],a[3]).lerp(Vector2(b[2],b[3]),u)
+  angle=deg_to_rad(lerpf(a[4],b[4],u))*side
+  shift=lerpf(a[5],b[5],u)*side
+ sprite.texture=frames[frame]
+ var size:=Vector2(skin.width,skin.height)*T*factors
+ var center:=((Vector2(.5,.5)-pivot)*size*Vector2(side,1)).rotated(angle)
+ var ratio:=size/sprite.texture.get_size()
+ if (side<0)!=sprite.flip_h:ratio.x*=-1
+ sprite.transform=Transform2D(angle,ratio,0,center+Vector2(shift,-lift)*T)
+ trail.queue_redraw()
+
+func render_fx():
+ if spin>0:
+  var u:=1-spin/.34
+  var origin:=kick_at+Vector2.DOWN*T*.18*u
+  for i in 2:
+   var glow:=Color("4af1e6") if i else Color("f1fffd")
+   glow.a=1-u
+   var radius:=.28+.63*u-i*.15
+   var pts:=PackedVector2Array()
+   for j in 33:
+    var k:=TAU*j/32.0
+    pts.append(origin+Vector2(radius*cos(k),(.06+.115*u)*sin(k)+i*.085)*T)
+   trail.draw_polyline(pts,glow,T*(.035 if i else .061)*(1-.7*u),true)
+  for i in 8:
+   var k:=i*PI/4+.26*u
+   var glow:=Color("74fff5") if i%2 else Color("fff9be")
+   glow.a=1-u
+   trail.draw_circle(origin+Vector2(cos(k)*(.26+.8*u),sin(k)*.35*u-.43*u)*T,T*.041*(1-.65*u),glow)
+  if hurt<=0 and strike<=0:
+   for i in 2:
+    var glow:=Color("fff8c1") if i else Color("85fff2")
+    glow.a=.88*sin(PI*u)
+    var k:float=TAU*u+i*PI
+    if spin_dir<0:k=PI-k+1.36
+    trail.draw_arc(player.position+Vector2.UP*.69*T,(.70+i*.045)*T,k-1.36,k,24,glow,T*(.032 if i else .051),true)
+ if dust>0:
+  var u:=1-dust/.24
+  for side in [-1,1]:
+   for i in 4:
+    var r:float=(.045+.018*i)*(1-.6*u)
+    var col:=Color("f6ce8c") if i%2 else Color("fff5cd")
+    col.a=(1-u)*.88
+    trail.draw_circle(touch_at+Vector2(side*(.2+u*(.32+.168*i)),.02-(.12+.065*i)*sin(PI*u)-r)*T,r*T,col)
+
 func _ready():
+ trail.z_index=4
+ trail.draw.connect(render_fx)
+ add_child(trail)
  safe = marker("inicio")
  flag = marker("checkpoint")
  goal = marker("fim")
@@ -271,6 +370,10 @@ func back():
  land=0
  strike=0
  hurt=.22
+ launch=0
+ spin=0
+ dust=0
+ show_pose()
  $HUD/Aviso.text="De volta ao ponto seguro."
 
 func _physics_process(dt):
@@ -306,6 +409,9 @@ func advance(dt,axis,jump,down,action=false):
  if won: return
  strike=maxf(0,strike-dt)
  land=maxf(0,land-dt)
+ launch=maxf(0,launch-dt)
+ spin=maxf(0,spin-dt)
+ dust=maxf(0,dust-dt)
  hurt=maxf(0,hurt-dt)
  var use_now:bool=action and not pressing
  if use_now: strike=.19
@@ -321,6 +427,10 @@ func advance(dt,axis,jump,down,action=false):
  if grounded:air=true
  if buffer>0 and air and not grounded and grace==0 and not down and not held:
   air=false
+  spin=.34
+  launch=0
+  kick_at=player.position
+  spin_dir=signf(axis) if axis!=0 else (-1.0 if sprite.flip_h else 1.0)
   player.velocity.y=-8.75*T
   buffer=0
   drop=0
@@ -333,12 +443,15 @@ func advance(dt,axis,jump,down,action=false):
   grace=0
  player.collision_mask=0 if drop>0 else 1
  if grace>0 and buffer>0:
+  launch=.16
+  land=0
   player.velocity.y=-10.5*T
   grace=0
   buffer=0
  if not jump: player.velocity.y=maxf(player.velocity.y,-4*T)
  player.velocity.y=minf(15*T,player.velocity.y+22*T*dt)
  player.velocity.x=move_toward(player.velocity.x,axis*4.5*T,(30 if axis!=0 else 42)*T*dt)
+ var arrival_speed:=player.velocity.y/T
  player.move_and_slide()
  player.position.x=clampf(player.position.x,22,limits.x-22)
  var pos:=player.position
@@ -348,14 +461,17 @@ func advance(dt,axis,jump,down,action=false):
  if axis!=0: sprite.flip_h=axis<0
  if player.is_on_floor(): distance+=absf(pos.x-prev.x)/T
  if player.is_on_floor():air=true
- if not grounded and player.is_on_floor() and elapsed>.15: land=.082
+ if not grounded and player.is_on_floor():
+  spin=0
+  launch=0
+  if elapsed>.15 and arrival_speed>1.5:
+   heavy=arrival_speed>=7
+   land=.205 if heavy else .14
+   if heavy:
+    dust=.24
+    touch_at=pos
  var tip:=interact(use_now,dt)
- var frame:String=skin.run[int(distance*skin.framesPerTile)%skin.run.size()] if axis!=0 else (skin.blink if fmod(elapsed,3.17)>3.04 else skin.idle)
- if land>0: frame=skin.land
- if not player.is_on_floor():frame=skin.fall if player.velocity.y>0 else skin.jump
- if strike>0:frame=skin.action
- if hurt>0:frame=skin.hurt
- sprite.texture=frames[frame]
+ show_pose()
  follow_camera(dt)
  for box in crates:
   if not box.visible: continue

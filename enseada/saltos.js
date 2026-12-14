@@ -30,17 +30,23 @@
   for(const a of feet.reverse())if(a.l<=end+.0001&&a.r>=l-.0001)l=Math.min(l,a.l);
   return {id:b.id,l,r:end,y:b.y,moving:!!b.moving,margin:Math.min(s.x-l,end-s.x)-half};
  }
- function trace(phase,from,{dir=1,run=false,delay=0,hold=120}={}){
+ function inputAt(i,{dir,hold,delay}){
+  const steer=hold>=120||i<hold;
+  return {left:dir<0&&steer,right:dir>0&&steer,jump:!delay||i!==delay-1};
+ }
+ function depart(phase,from,{dir,run}){
   const r=Play.create(phase);
   if(!r.place({...from,dir}))throw Error('Piso de saída indisponível');
-  const s=r.s;
-  if(run)s.vx=dir*r.runSpeed;
+  if(run)r.s.vx=dir*r.runSpeed;
+  return r;
+ }
+ function trace(phase,from,{dir=1,run=false,delay=0,hold=120}={}){
+  const opts={dir,run,hold,delay},r=depart(phase,from,opts),s=r.s;
   const path=[{x:s.x,y:s.y}];
   let apex=path[0],second=null,landing=null,reason='Sem pouso';
   // Release for one tick before pressing again. Holding one key never counts twice.
   for(let i=0;i<240;i++){
-   const jump=!delay||i!==delay-1,steer=hold>=120||i<hold;
-   r.step(dt,{left:dir<0&&steer,right:dir>0&&steer,jump});
+   r.step(dt,inputAt(i,opts));
    if(s.deaths){reason=s.hits?'Inimigo':'Queda';break}
    if(s.boostAt&&!second)second=path[i];
    const p={x:s.x,y:s.y};path.push(p);
@@ -51,6 +57,27 @@
   const end=path[path.length-1];
   return {path,apex,second,landing,reason,end,delay,hold,dir,run,
    height:path[0].y-apex.y,distance:Math.abs(end.x-path[0].x),time:(path.length-1)*dt};
+ }
+ // Always step the same engine. Backward scrubbing restarts an isolated run,
+ // which also rewinds moving platforms, enemies and picked-up items.
+ function playback(phase,from,a){
+  const end=a.path.length-1;
+  let runtime,frame=-1,max=end+(a.landing?13:0);
+  function seek(to){
+   to=clamp(Math.round(to),0,max);
+   if(!runtime||to<frame){runtime=depart(phase,from,a);frame=0}
+   while(frame<to){
+    runtime.step(dt,frame<end?inputAt(frame,a):{});
+    frame++;
+    if(runtime.s.deaths){
+     max=frame-1;
+     return seek(max);
+    }
+   }
+   return runtime;
+  }
+  seek(0);
+  return {seek,end,get max(){return max},get frame(){return frame},get runtime(){return runtime}};
  }
  // Sample steering durations and second-button timings. An empty set isn't
  // evidence of impossibility: no reversals, short hops or alternative starts.
@@ -164,7 +191,64 @@
    tell(v?'Clique no piso de destino. A direção e o tempo de impulso serão ajustados.':'Clique em uma plataforma para mudar a saída.');
    redraw();
   };
+  let clip=null,raf=null,stamp=null,elapsed=0;
+  const timeline=$('jumpTimeline'),toggle=$('jumpToggle');
+  function pause(){
+   if(raf!==null)cancelAnimationFrame(raf);
+   raf=stamp=null;
+   toggle.textContent=clip&&clip.frame===clip.max?'Repetir':'Continuar';
+  }
+  function curves(){
+   if(!clip)return;
+   pause();clip=null;
+   $('jumpReplay').hidden=true;$('jumpBar').hidden=!active();
+   $('jumpLegend').hidden=false;
+   redraw();
+  }
+  function seek(n){
+   clip.seek(n);
+   timeline.max=clip.max;timeline.value=clip.frame;
+   $('jumpClock').textContent=num(clip.frame/Hz)+' s';
+   if(clip.frame===clip.max||raf===null)pause();
+   redraw();
+  }
+  function tick(now){
+   if(!clip)return;
+   if(stamp!==null)elapsed+=Math.min(100,now-stamp)*Hz*Number($('jumpRate').value)/1000;
+   stamp=now;
+   if(Math.floor(elapsed)!==clip.frame)seek(Math.floor(elapsed));
+   if(clip.frame<clip.max)raf=requestAnimationFrame(tick);
+  }
+  function play(){
+   pause();
+   if(clip.frame===clip.max)seek(0);
+   if(!clip.max)return;
+   elapsed=clip.frame;toggle.textContent='Pausar';raf=requestAnimationFrame(tick);
+  }
+  function begin(i){
+   const a=m.traces[i];
+   if(!a||!m.from)return;
+   updateAim(false);
+   clip=playback(phase,m.from,a);
+   $('jumpKind').textContent=i?'Duplo':'Simples';
+   $('jumpTouch').hidden=!a.landing;
+   $('jumpReplay').hidden=false;$('jumpBar').hidden=$('jumpLegend').hidden=true;
+   seek(0);play();
+  }
+  function replay(g){
+   if(!clip)return false;
+   const {x,y,z}=L.view,T=L.K.T;
+   Play.drawScene(g,L,clip.runtime,{x:x/T,y:y/T,z:z*T*16/g.canvas.width});
+   return true;
+  }
+  for(const i of [0,1])$('jumpWatch'+i).onclick=()=>begin(i);
+  toggle.onclick=()=>raf!==null?pause():play();
+  timeline.oninput=()=>{pause();seek(+timeline.value)};
+  $('jumpTouch').onclick=()=>{pause();seek(clip.end)};
+  $('jumpCurves').onclick=curves;
+  $('lPlay').addEventListener('click',curves);
   function result(){
+   curves();
    $('jumpBoostTime').textContent=num(+$('jumpBoost').value/Hz)+' s';
    $('jumpHoldTime').textContent=+$('jumpHold').value===120?'Até pousar':num(+$('jumpHold').value/Hz)+' s';
    const opts=settings();
@@ -174,6 +258,7 @@
     card.hidden=!a;
     if(!a)continue;
     const b=a.landing,late=i&&!a.second;
+    $('jumpWatch'+i).disabled=!!late||a.path.length<2;
     const status=late?'Sem 2º impulso':!b?a.reason:b.margin<0?'Apoio parcial':b.margin<.2?'Na borda':b.id===m.from.id?'Mesmo piso':b.moving?'Piso móvel':'Pouso';
     const detail=card.querySelector('output');
     detail.textContent=status;
@@ -258,7 +343,7 @@
    if(on){
     start();$('sideLvl').parentElement.scrollTop=0;
    }else{
-    level=null;phase=null;serial++;m.from=null;m.hero=null;
+    level=null;curves();phase=null;serial++;m.from=null;m.hero=null;
     if(wasTool)L.setTool(wasTool);
    }
    redraw();
@@ -271,10 +356,10 @@
   $('jumpDir').onchange=()=>{$('jumpRun').onchange();focus()};
   $('jumpHold').oninput=$('jumpBoost').oninput=()=>{updateAim(false);result()};
   const pos=p=>pick(m.floors,p,clamp(18/(L.K.T*L.view.z),.45,.95));
-  root.JumpLab={active,mode,reset(){if(level)mode(false)},click(p){select(pos(p))},hover(p){m.hover=p?pos(p):null},
+  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else mode(false)},reset(){if(level)mode(false)},click(p){if(!clip)select(pos(p))},hover(p){m.hover=p?pos(p):null},
    paint(g,x,y,t){draw(g,m,x,y,t)}};
  }
- const api={install,pick,trace,scan,target,draw};
+ const api={install,pick,trace,playback,scan,target,draw};
  if(typeof module!=='undefined')module.exports=api;
  root.CaveJumps=api;
 })(typeof window==='undefined'?globalThis:window);

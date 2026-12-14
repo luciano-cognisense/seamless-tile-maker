@@ -25,6 +25,7 @@ func run():
  ok=ok and fixed.is_equal_approx(stage.view_origin) and abs(stage.zoom_now-1.08)<.001
  print("Fixed room: ",ok)
  await reset_at(stage,41.38,14)
+ var saw_roll:=false
  for cycle in 3:
   var top=14.0
   stage.manual_zoom=true
@@ -33,11 +34,14 @@ func run():
    await physics_frame
    var jump=i<28 or (cycle>=1 and i>28 and (i<51 or (cycle==2 and i>51)))
    stage.advance(1.0/60,0,jump,false)
+   if stage.spin>0 and absf(stage.sprite.rotation)>1.5:saw_roll=true
    top=minf(top,stage.player.position.y/96)
    var feet=stage.player.position.y/96-stage.view_origin.y
    ok=ok and feet>1.46 and feet<9/stage.zoom_now
   print("test ",cycle," height=",14-top," inventory=",stage.inventory)
   ok=ok and stage.inventory==mini(cycle,1) and absf((14-top)-(2.42 if cycle==0 else 4.08))<.06
+ print("Double jump rotation: ",saw_roll)
+ ok=ok and saw_roll
  stage.queue_free()
  await process_frame
  stage=load("res://jogar.tscn").instantiate()

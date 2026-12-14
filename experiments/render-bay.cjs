@@ -31,7 +31,28 @@ const data=key=>ctx.window['__'+key];
    ctx.window.document=ctx.document;
    for(const f of ['playassets/protagonista.js','playtest.js'])vm.runInContext(fs.readFileSync(path.join(root,f.split('?')[0]),'utf8'),ctx);
    const hero=ctx.window.CaveaustHero;
-   for(const id of [hero.idle,hero.jump,...hero.run])frames[id]=await loadImage(path.join(root,'playassets',id+'.webp'));
+   for(const id of [...Object.values(hero).flat().filter(x=>typeof x==="string"),"cv_nilo","cv_nilo2","cv_rest"])frames[id]=await loadImage(path.join(root,'playassets',id+'.webp'));
+   if(process.argv.includes('--motion')){
+    // Exercise the live drawing path at 60 Hz, without UI or a second physics model.
+    const P=ctx.window.CaveaustPlay,r=P.create(l.enc(l.cur())),s=r.s;
+    const cv=createCanvas(1152,648),g=cv.getContext('2d');
+    const ff=require('child_process').spawn('ffmpeg',['-loglevel','error','-y','-f','rawvideo',
+     '-pixel_format','rgba','-video_size','1152x648','-framerate','60','-i','-','-an','-c:v','libx264',
+     '-threads','4','-preset','fast','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',path.join(out,'movimento.mp4')],{stdio:['pipe','ignore','inherit']});
+    const done=require('events').once(ff,'close');
+    const exits=[3.6,11.55,16.4];let v=null,n=0,k=-1;
+    for(let tick=0;tick<360;tick++){
+     if(s.ground&&s.x>exits[0]){exits.shift();n++;k=0}
+     r.step(1/60,{right:tick>=30&&s.x<20.8,action:tick===47,jump:k>=0&&(k<27||(n!==2&&k>=28&&k<=52))});
+     if(k>=0)k++;
+     v=P.stepCamera(r,v,1/60);
+     P.drawScene(g,l,r,v,id=>frames[id]);
+     if(!ff.stdin.write(cv.data()))await require('events').once(ff.stdin,'drain');
+    }
+    ff.stdin.end();assert.equal((await done)[0],0);
+    assert(!s.deaths&&n===3&&s.ground&&s.x>20);
+    return;
+   }
    if(process.argv.includes('--saltos')){
     vm.runInContext(fs.readFileSync(path.join(root,'enseada/saltos.js'),'utf8'),ctx);
     const P=ctx.window.CaveaustPlay,J=ctx.window.CaveJumps,phase=l.enc(l.cur());
