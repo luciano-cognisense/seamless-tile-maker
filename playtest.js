@@ -142,7 +142,7 @@ function create(phase,inventory=0){
  const bounds=objects.filter(o=>o.hit).map(o=>{
   const b=o.hit,x=o.x+(o.f?-b.x:b.x),y=o.y+b.y;
   const base=y-b.h/2,boat=!!(bay&&tide?.ship(o.id)),delta=boat?tide.bob(o.x,0):0;
-  return {boat,base,at:o.x,prev:base+delta,l:x-b.w/2,r:x+b.w/2,t:base+delta,b:y+b.h/2+delta,solid:b.kind==='solid'}
+  return {source:o,boat,base,at:o.x,prev:base+delta,l:x-b.w/2,r:x+b.w/2,t:base+delta,b:y+b.h/2+delta,solid:b.kind==='solid'}
  });
  const overlaps=b=>s.x+half>b.l+.001&&s.x-half<b.r-.001;
  s.coyote=0;s.buffer=0;s.jumpHeld=false;s.drop=0;s.onLift=null;s.climbing=false;
@@ -199,7 +199,7 @@ function create(phase,inventory=0){
    if(dir<0&&solid(Math.floor(nx-half),r))nx=Math.max(nx,Math.floor(nx-half)+1+half+.001);
   }
   for(const gate of gates){const bx=gate.x+1.55;if(lift.get(gate)<.95&&Math.abs(s.y-9)<4&&dir>0&&s.x<=bx&&nx+half>bx)nx=Math.max(s.x,bx-half);}
-  for(const b of bounds)if(b.solid&&s.y>b.t+.001&&s.y-height<b.b-.001){
+  for(const b of bounds)if(!s.used.has(b.source)&&b.solid&&s.y>b.t+.001&&s.y-height<b.b-.001){
    if(s.x+half<=b.l+.001&&nx+half>b.l){nx=b.l-half;s.vx=0}
    if(s.x-half>=b.r-.001&&nx-half<b.r){nx=b.r+half;s.vx=0}
   }
@@ -207,7 +207,7 @@ function create(phase,inventory=0){
   const l=Math.floor(s.x-half+.03),rr=Math.floor(s.x+half-.03);
   if(s.vy>=0){for(let r=Math.floor(s.y+.001);r<=Math.floor(ny+.001);r++)for(let c=l;c<=rr;c++)if((solid(c,r)||(!climb&&!s.drop&&platform(c,r)))&&s.y<=r+.04&&ny>=r){ny=r;s.vy=0;s.ground=true}}
   else{for(let r=Math.floor(ny-height);r<=Math.floor(s.y-height);r++)for(let c=l;c<=rr;c++)if(solid(c,r)&&s.y-height>=r+1-.03&&ny-height<r+1){ny=r+1+height;s.vy=0}}
-  for(const b of bounds)if(overlaps(b)){
+  for(const b of bounds)if(!s.used.has(b.source)&&overlaps(b)){
    if(s.vy>=0&&(b.solid||(!climb&&!s.drop))&&s.y<=(b.boat?Math.max(b.t,b.prev):b.t)+.001&&ny>=b.t){ny=b.t;s.vy=0;s.ground=true}
    else if(s.vy<0&&b.solid&&s.y-height>=b.b-.001&&ny-height<=b.b){ny=b.b+height;s.vy=0}
   }
@@ -218,6 +218,18 @@ function create(phase,inventory=0){
    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue}
    respawn();tell('Salte sobre o siri para passar.');return}}
   if(story.length)encounter(action);
+  for(const b of bounds){
+   const o=b.source;
+   if(!o.breakable||s.used.has(o)||!s.ground||Math.abs(o.x-s.x)>1.4||Math.abs(o.y-s.y)>1.2)continue;
+   s.tip=s.inventory>=2?'E para abrir a passagem.':'Uma picareta pode abrir esta passagem.';
+   s.prompt=s.inventory>=2?'Escavar':'Examinar';
+   if(action&&s.inventory>=2){
+    s.used.add(o);s.mining=.38;s.strike=.24;
+    s.discoveries.add(o.uid||'passage:'+o.x+':'+o.y);
+    s.bursts.push({x:o.x,y:o.y-.48,t:s.time});
+    tell('Passagem secreta aberta!');
+   }
+  }
   if(!wasStanding&&s.ground){
    s.launch=s.boost=0;
    if(s.time>.15&&arrivalSpeed>1.5){
@@ -253,7 +265,7 @@ function create(phase,inventory=0){
     }
    }
   }
-  return [...gridFloors,...bounds.map((b,i)=>({id:'b'+i,l:b.l,r:b.r,y:b.t,edge:half-.001,moving:b.boat})),
+  return [...gridFloors,...bounds.filter(b=>!s.used.has(b.source)).map((b,i)=>({id:'b'+i,l:b.l,r:b.r,y:b.t,edge:half-.001,moving:b.boat})),
    ...elevators.map((e,i)=>({id:'e'+i,l:e.x-e.width/2,r:e.x+e.width/2,y:e.y,edge:half,moving:true,lift:e}))];
  }
  function place(point){
@@ -529,7 +541,7 @@ function setup(){
  $('cvGear').replaceChildren();$('cvGear').dataset.state='';
  $('playOverlay').classList.toggle('coast',runtime.bay);
  const action=document.querySelector('[data-play-key="action"]');
- action.hidden=runtime.bay&&!runtime.boxes.length&&!runtime.story.length;
+ action.hidden=false;
  action.textContent=runtime.bay?'Quebrar':'Acionar';
  if(runtime.boxes.length){
   for(const [id,name] of [['box','Caixas'],['crystal','Cristais'],['gold','Moedas']]){
