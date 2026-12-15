@@ -318,3 +318,15 @@ body[data-screen=fase] .side{padding-top:12px}
 #foeDelete{color:#ffafa0}
 #patrolPanel button:disabled,#foeBar button:disabled{opacity:.45;cursor:default}
 @media(max-width:800px){#foeNote{flex-basis:100%}#foeBar{padding:6px 8px}}
+#labTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#labTabs button{padding-inline:3px;min-width:0}
+#cavePanel p{color:#b2c4d7;font-size:12px;line-height:1.5}
+#cavePanel small{display:block;font-size:11px;color:var(--acc);letter-spacing:.06em;margin-top:16px}
+#cavePanel small+div+div+small{color:#ffd07e}
+#cavePanel button[id^=cavePt]{flex:1;text-align:left;font-variant-numeric:tabular-nums}
+#cavePanel :is(#caveBare,#cavePick,#caveUndo,#caveRedo){flex:1;padding-inline:5px}
+#cavePanel #caveStatus{border-left:3px solid var(--acc);background:#102d32;padding:8px;color:#bff6e5}
+#cavePanel #caveStatus.bad{background:#352125;border-color:#ec9689;color:#ffcabb}
+#caveBar:not([hidden]){display:flex;align-items:center;gap:8px;padding:8px 12px;background:#162434;border-bottom:1px solid var(--line);font-size:13px}
+#caveNote{flex:1}
+#cavePanel button:disabled{opacity:.45;cursor:default}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script>window.farolRun=new URLSearchParams(location.search).get('jogar')==='farol';window.bayRun=window.farolRun||new URLSearchParams(location.search).get('jogar')==='travessia';if(window.bayRun)document.documentElement.classList.add('bay-run')</script>
+<script>window.farolRun=new URLSearchParams(location.search).get('jogar')==='farol';window.caveRun=new URLSearchParams(location.search).get('jogar')==='gruta';window.bayRun=window.caveRun||window.farolRun||new URLSearchParams(location.search).get('jogar')==='travessia';if(window.bayRun)document.documentElement.classList.add('bay-run')</script>
 <style>.bay-run body>:not(#playOverlay):not(#bayWait){display:none!important}.bay-run body{background:#101c20}#bayWait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:white;font:18px system-ui;background:#101c20;z-index:9999}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -166,8 +166,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 .welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
-<link rel="stylesheet" href="studio.css?v=8">
-<script src="enseada/patrulhas.js?v=1"></script><script src="godot-design.js?v=4"></script></head>
+<link rel="stylesheet" href="studio.css?v=9">
+<script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="godot-design.js?v=4"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
 <div class="app">
@@ -347,7 +347,25 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 </div>
 <div id="sideLvl" hidden><section id="jumpPanel" hidden aria-labelledby="jumpTitle">
  <h2 id="jumpTitle">Level Design</h2>
- <div id="labTabs" hidden><button class="btn sm" id="showJumps" aria-pressed="true">Saltos</button><button class="btn sm" id="showPatrol" aria-pressed="false">Inimigos</button></div>
+ <div id="labTabs" hidden><button class="btn sm" id="showJumps" aria-pressed="true">Saltos</button><button class="btn sm" id="showPatrol" aria-pressed="false">Inimigos</button><button class="btn sm" id="showCave" aria-pressed="false">Gruta</button></div>
+ <div id="cavePanel" hidden>
+  <strong>Gruta das Marés</strong>
+  <div id="caveNew"><p id="caveNewText"></p><button class="btn pri" id="caveAdd">+ Criar gruta</button></div>
+  <div id="caveFields">
+   <div class="jumpRow"><label for="caveKey">Acesso</label><select id="caveKey"><option value="pickaxe">Picareta</option><option value="free">Livre</option></select></div>
+   <small>IDA · FASE → GRUTA</small>
+   <div class="jumpRow"><button class="btn sm" id="cavePt0">Entrada</button><button class="btn sm" id="caveMove0" aria-label="Mover entrada">Mover</button></div>
+<div class="jumpRow"><button class="btn sm" id="cavePt1">Chegada</button><button class="btn sm" id="caveMove1" aria-label="Mover chegada">Mover</button></div>
+<small>VOLTA · GRUTA → FASE</small><div class="jumpRow"><button class="btn sm" id="cavePt2">Saída</button><button class="btn sm" id="caveMove2" aria-label="Mover saída">Mover</button></div>
+<div class="jumpRow"><button class="btn sm" id="cavePt3">Retorno</button><button class="btn sm" id="caveMove3" aria-label="Mover retorno">Mover</button></div>
+
+   <p id="caveStatus"></p>
+   <div class="jumpRow"><button class="btn sm" id="caveBare">Sem picareta</button><button class="btn sm pri" id="cavePick">Com picareta</button></div>
+   <p>Use E ou o botão de ação para entrar e voltar. Se a rocha cobrir a passagem, escave primeiro.</p>
+  </div>
+  <div class="jumpRow"><button class="btn sm" id="caveUndo">Desfazer</button><button class="btn sm" id="caveRedo">Refazer</button></div>
+  <p>Salve em JSON. A passagem funciona no teste do navegador e ainda não é exportada para Godot.</p>
+ </div>
  <div id="patrolPanel" hidden>
   <label for="foeList">Siris na fase</label>
   <select id="foeList"></select>
@@ -448,7 +466,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <div class="bayInfo"><div><span>Mundo 1 · Costa dos Pescadores · 1-1</span><h2>Travessia da Enseada</h2><p aria-live="polite" id="bayCaption">Casa dos pescadores</p><p class="stageRecord" id="recordBay" hidden></p></div>
 <div class="bayActions"><a class="btn pri" href="?jogar=travessia" target="_blank" rel="noopener">Jogar fase 1-1</a><button class="btn" id="stageEdit">Editar fase</button>
 <a class="btn" href="enseada/Costa_Godot.zip?v=7" download>Baixar as duas fases para Godot</a></div>
-<div class="bayLinks"><a href="enseada/travessia.json?v=6" download>Projeto JSON</a><a href="exemplos/movimento.mp4" target="_blank" rel="noopener">Ver movimentos · 6 s</a><button id="bayEdit">Cena original</button><a href="enseada/m1_enseada.zip" download>Godot da cena original</a></div>
+<div class="bayLinks"><button id="caveEdit">Editar com gruta</button><a href="?jogar=gruta" target="_blank" rel="noopener">Treinar na gruta</a><a href="enseada/travessia.json?v=6" download>Projeto JSON</a><a href="exemplos/movimento.mp4" target="_blank" rel="noopener">Ver movimentos · 6 s</a><button id="bayEdit">Cena original</button><a href="enseada/m1_enseada.zip" download>Godot da cena original</a></div>
 </div></section><section class="card" id="exampleGalleryW3"><header><h2>Caveaust · Mundo 3 — Vila das Águas</h2><span class="grow"></span><button class="btn pri" id="w3Play">Jogar fase 1</button><span class="pill">Fase 1</span></header><p class="gallery-intro">Caminho das Comportas · 64 × 15 tiles · quatro setores. <a href="exemplos/w3-full.webp" target="_blank">Ver panorama</a> · <a href="fase_demo_mundo3.json" download>Baixar projeto</a></p><div class="demo-gallery"><figure><a href="exemplos/w3-entrada.webp" target="_blank" rel="noopener"><img src="exemplos/w3-entrada-thumb.webp" alt="Entrada da vila" width="480" height="270" loading="lazy"><figcaption><b>Entrada da vila</b>Margem rochosa e passarela contínua.</figcaption></a></figure><figure><a href="exemplos/w3-moinho.webp" target="_blank" rel="noopener"><img src="exemplos/w3-moinho-thumb.webp" alt="Comporta e moinho" width="480" height="270" loading="lazy"><figcaption><b>Comporta e moinho</b>Construções 3D e canais de água.</figcaption></a></figure><figure><a href="exemplos/w3-cachoeiras.webp" target="_blank" rel="noopener"><img src="exemplos/w3-cachoeiras-thumb.webp" alt="Cachoeiras e passarelas" width="480" height="270" loading="lazy"><figcaption><b>Cachoeiras e passarelas</b>Percursos elevados e área de exploração.</figcaption></a></figure><figure><a href="exemplos/w3-vila.webp" target="_blank" rel="noopener"><img src="exemplos/w3-vila-thumb.webp" alt="Vila alta" width="480" height="270" loading="lazy"><figcaption><b>Vila alta</b>Margem elevada e chegada.</figcaption></a></figure></div></section><section class="card" id="exampleGalleryW2"><header><h2>Caveaust · Mundo 2 — Porto Noturno</h2><span class="grow"></span><span class="pill">Revisão artística</span></header><p class="gallery-intro">Capturas reais do editor. Clique para ampliar.</p><div class="demo-gallery"><figure><a href="exemplos/w2-armazem.webp" target="_blank" rel="noopener"><img src="exemplos/w2-armazem-thumb.webp" alt="Armazém e guindaste" width="480" height="270" loading="lazy"><figcaption><b>Armazém e guindaste</b>Luzes localizadas, reflexos na água, cais contínuo e pilares duplos.</figcaption></a></figure><figure><a href="exemplos/w2-mercado.webp" target="_blank" rel="noopener"><img src="exemplos/w2-mercado-thumb.webp" alt="Mercado noturno" width="480" height="270" loading="lazy"><figcaption><b>Mercado noturno</b>Plataformas em diferentes alturas e cargas suspensas.</figcaption></a></figure><figure><a href="exemplos/w2-navio.webp" target="_blank" rel="noopener"><img src="exemplos/w2-navio-thumb.webp" alt="Travessia do porto" width="480" height="270" loading="lazy"><figcaption><b>Navio mercante modular</b>Casco e mastros independentes, cabine elevada e convés naval próprio.</figcaption></a></figure><figure><a href="exemplos/w2-mar.webp" target="_blank" rel="noopener"><img src="exemplos/w2-mar-thumb.webp" alt="Navio em mar aberto" width="480" height="270" loading="lazy"><figcaption><b>Mar aberto</b>Casco parcialmente submerso, vela latina, cabine e convés duplo.</figcaption></a></figure><figure><a href="exemplos/w2-pesqueiro.webp" target="_blank" rel="noopener"><img src="exemplos/w2-pesqueiro-thumb.webp" alt="Barco pesqueiro" loading="lazy" width="480" height="270"><figcaption><b>Barco pesqueiro</b>Embarcação pequena, sem canhões e com vela latina.</figcaption></a></figure><figure><a href="exemplos/w2-pirata.webp" target="_blank" rel="noopener"><img src="exemplos/w2-pirata-thumb.webp" alt="Embarcação pirata" loading="lazy" width="480" height="270"><figcaption><b>Embarcação pirata</b>Casco longo, velas rubras e dois tombadilhos elevados.</figcaption></a></figure></div><div class="row grand-intro"><div><h3>A grande travessia do porto</h3><p>Uma única fase de 96 × 15 tiles, dividida em seis pontos de interesse. Abra qualquer trecho no editor para explorar a fase completa.</p></div><a class="btn" href="exemplos/w2-grande-full.webp" target="_blank" rel="noopener">Ver panorama completo</a></div><div class="demo-gallery"><figure><a href="exemplos/w2-grande-inicio.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-inicio-thumb.webp" alt="Armazém dos pescadores" width="480" height="270" loading="lazy"><figcaption><b>Armazém dos pescadores</b>Cais contínuo e zona de desembarque, com rede, barris e iluminação.</figcaption></a></figure><figure><a href="exemplos/w2-grande-pesca.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-pesca-thumb.webp" alt="Travessia do pesqueiro" width="480" height="270" loading="lazy"><figcaption><b>Travessia do pesqueiro</b>Ligação entre dois cais usando a embarcação menor.</figcaption></a></figure><figure><a href="exemplos/w2-grande-mercante.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-mercante-thumb.webp" alt="A travessia do mercante" width="480" height="270" loading="lazy"><figcaption><b>A travessia do mercante</b>Convés duplo com equipamentos modulares entre dois trechos do porto.</figcaption></a></figure><figure><a href="exemplos/w2-grande-estaleiro.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-estaleiro-thumb.webp" alt="Estaleiro e contrabando" width="480" height="270" loading="lazy"><figcaption><b>Estaleiro e contrabando</b>Guindaste, armazém e percursos opcionais em dois níveis.</figcaption></a></figure><figure><a href="exemplos/w2-grande-piratas.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-piratas-thumb.webp" alt="Embarcação pirata integrada" width="480" height="270" loading="lazy"><figcaption><b>Embarcação pirata integrada</b>Velas rubras, cabine dupla e canhoneiras no percurso principal.</figcaption></a></figure><figure><a href="exemplos/w2-grande-farol.webp" target="_blank" rel="noopener"><img src="exemplos/w2-grande-farol-thumb.webp" alt="Mercado e farol" width="480" height="270" loading="lazy"><figcaption><b>Mercado e farol</b>Mercado elevado, guindaste e final da travessia.</figcaption></a></figure></div><div class="row" style="padding:0 16px 16px"><a class="btn" href="pacote_mundo2_3d.json" download>Baixar sprites (.json)</a><a class="btn" href="fase_demo_mundo2.json" download>Baixar fase (.json)</a></div></section>
   <section class="card" id="exampleGallery"><header><h2>Caveaust · Mundo 1 — Costa dos Pescadores</h2><span class="grow"></span><span class="pill">Experimentações artísticas</span></header><p class="gallery-intro">Capturas reais do editor com os novos sprites modulares. Clique para ampliar cada cena.</p><div class="demo-gallery"><figure><a href="exemplos/vila.webp" target="_blank" rel="noopener"><img src="exemplos/vila-thumb.webp" alt="Vila de pescadores — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Vila de pescadores</b>Casas e armazém renderizados em 3D, com madeira envelhecida.</figcaption></a></figure><figure><a href="exemplos/mercado.webp" target="_blank" rel="noopener"><img src="exemplos/mercado-thumb.webp" alt="Mercado sobre o píer — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Mercado sobre o píer</b>Tábuas contínuas, guindaste, objetos e pilares em duplas.</figcaption></a></figure><figure><a href="exemplos/pier-falesia.webp" target="_blank" rel="noopener"><img src="exemplos/pier-falesia-thumb.webp" alt="Transição píer–falésia — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Transição píer–falésia</b>Encaixe entre as plataformas e o terreno sólido.</figcaption></a></figure><figure><a href="exemplos/costa-rochosa.webp" target="_blank" rel="noopener"><img src="exemplos/costa-rochosa-thumb.webp" alt="Costa rochosa — captura do editor" width="480" height="270" loading="lazy"><figcaption><b>Costa rochosa</b>Habitações e vegetação; textura natural ainda experimental.</figcaption></a></figure></div><div class="row" style="padding:0 16px 16px"><a class="btn" style="color:inherit;text-decoration:none" href="experiments/w1_visual/village/pacote_vila.json" download>Baixar sprites da vila (.json)</a><a class="btn" style="color:inherit;text-decoration:none" href="experiments/w1_visual/village/fase_vila.json" download>Baixar projeto de exemplo (.json)</a><p class="hint" style="flex-basis:100%">Para editar a vila, importe o pacote de objetos no editor e abra o projeto na etapa Fase.</p></div></section>
 <div id="moreWorlds"></div></main>
@@ -526,6 +544,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <header><select id="lSel" aria-label="Selecionar fase"></select><h2 id="lTitle">Fase</h2><div id="editModes" role="group" aria-label="Modo do editor">
 <button id="artMode" aria-pressed="true">Arte</button><button id="jumpMode" aria-pressed="false" title="Simular saltos e medir pousos">Level Design</button><button id="lPlay" title="Jogar desde o início">Teste</button></div><button class="btn sm" id="lSaveQuick">Salvar JSON</button><button class="btn pri sm" id="lExportQuick">Exportar Godot</button><span class="grow"></span>
       <button class="btn sm" id="lUndo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button><button class="btn sm" id="lRedo" title="Refazer (Ctrl+Y)">↷ Refazer</button><button class="btn sm" id="lFit" title="Enquadrar fase">Enquadrar</button><button class="btn sm" id="lZoomOut" title="Diminuir zoom">−</button><button class="btn sm" id="lZoomIn" title="Aumentar zoom">+</button></header>
+    <div id="caveBar" hidden><span id="caveNote" role="status"></span><button class="btn sm" id="caveCancel" hidden>Cancelar</button></div>
     <div id="foeBar" hidden><span id="foeNote" role="status"></span>
      <button id="foeCancel" class="btn sm" hidden>Cancelar</button><button id="foeFocus" class="btn sm">Centralizar</button><button id="foeTest" class="btn pri sm">Testar trecho</button></div>
     <div id="jumpBar" hidden><span id="jumpNote" role="status"></span>
@@ -2464,7 +2483,15 @@ function drawObjs(g,lv,zz,x0,y0,ts,vw,vh){
       const sh=g.createRadialGradient(0,0,0,0,0,1);sh.addColorStop(0,'rgba(28,19,12,.48)');sh.addColorStop(1,'rgba(28,19,12,0)');g.fillStyle=sh;g.fillRect(-1,-1,2,2);g.restore();
     }
   }
-  g.save();g.translate(px,py);if(sceneTime!=null)window.Mare.pose(g,o,ts,sceneTime);if(o.f)g.scale(-1,1);const swap=playSwaps?.find(q=>q.obj.id===o.id&&q.obj.x===o.x&&q.obj.y===o.y);if(swap)g.drawImage(swap.img,-it.anc[0]*k,-it.anc[1]*k,w,h);else g.drawImage(it.sheet,fr*it.fw,0,it.fw,it.fh,-it.anc[0]*k,-it.anc[1]*k,w,h);g.restore()})}
+  g.save();
+  if(lv.gruta){
+   const edge=x0+lv.gruta.seam*ts;
+   g.beginPath();
+   if(o.x<lv.gruta.seam)g.rect(0,0,Math.max(0,edge),vh);
+   else g.rect(edge,0,Math.max(0,vw-edge),vh);
+   g.clip();
+  }
+  g.translate(px,py);if(sceneTime!=null)window.Mare.pose(g,o,ts,sceneTime);if(o.f)g.scale(-1,1);const swap=playSwaps?.find(q=>q.obj.id===o.id&&q.obj.x===o.x&&q.obj.y===o.y);if(swap)g.drawImage(swap.img,-it.anc[0]*k,-it.anc[1]*k,w,h);else g.drawImage(it.sheet,fr*it.fw,0,it.fw,it.fh,-it.anc[0]*k,-it.anc[1]*k,w,h);g.restore()})}
 // Light positions are normalized within each sprite, including mirrored placement.
 const HARBOR_LAMPS={cabine_popa:[[.12,.52,.75],[.88,.52,.75]],poste_luz:[[.76,.25,1.5]],guindaste:[[.18,.26,1.35]],barraca_n:[[.22,.57,1.15],[.79,.57,1.15]],armazem:[[.15,.76,1.25],[.58,.76,1.25]],lampiao:[[.5,.63,.85]],lampiao_g:[[.5,.55,.9]],casco_livre:[[.27,.36,1.2],[.80,.36,1.2]],casco_carga:[[.27,.36,1.2],[.80,.36,1.2]],galeao:[[.77,.69,1.25]]};
 function harborLights(g,lv,x0,y0,ts,vw,vh){
@@ -2514,6 +2541,13 @@ function selectObjs(ids,add=false){const a=cur().obj,next=add?new Set(objSel):ne
 function toggleObj(i){const a=cur().obj,o=a[i];if(!o)return;if(objSel.has(i)){for(const j of [...objSel])if(j===i||o.g&&a[j]?.g===o.g)objSel.delete(j);dirty=true;syncInspector()}else selectObjs([i],true)}
 function clearObjSel(){objSel.clear();objDrag=null;objMarquee=null;dirty=true;syncInspector()}
 function translateObjs(a,ids,dx,dy,cols,rows){const chosen=ids.map(i=>a[i]).filter(Boolean);if(!chosen.length)return a;dx=clamp(dx,-Math.min(...chosen.map(o=>o.x)),cols-Math.max(...chosen.map(o=>o.x)));dy=clamp(dy,-Math.min(...chosen.map(o=>o.y)),rows-Math.max(...chosen.map(o=>o.y)));const set=new Set(ids);return a.map((o,i)=>set.has(i)?{...o,x:cleanNum(o.x+dx),y:cleanNum(o.y+dy)}:o)}
+function editCave(next){
+ const lv=cur(),before=enc(lv);
+ if(JSON.stringify(before)===JSON.stringify(next))return;
+ // Width changes reindex every tile. Restore all three layers as one history entry.
+ const op=lv.cols===next.cols?{t:3,o:before.gruta,n:next.gruta}:{t:4,o:before,n:next};
+ begin();stroke.push(op);applyOps(stroke,false);commit();
+}
 function editSiris(arr,marks){
  const lv=cur();
  begin();
@@ -2593,7 +2627,8 @@ const newUid=()=> 'gate_'+Date.now().toString(36)+'_'+(++groupSeq);
 function details(o){
  const extra={};
  if(o.id==='enseada_siri'&&o.patrol)extra.patrol=window.CavePatrol.config(o.patrol);
- if(o.id==='comporta'&&o.uid)extra.uid=String(o.uid);
+ if((o.id==='comporta'||o.breakable||o.id==='cv_geode')&&o.uid)extra.uid=String(o.uid);
+ if(o.breakable===true)extra.breakable=true;
  if(o.id==='cv_elevador'){
   extra.travel=clamp(Number(o.travel)||3,.25,128);extra.period=clamp(Number(o.period)||8,1,60);
   if(o.link)extra.link=String(o.link);
@@ -2702,6 +2737,7 @@ function render(g,vw,vh,vx,vy,z,o){
  sceneTime=cfg.travessia?(playTime??(animOn?performance.now()/1000:null)):null;
  if(!o.map&&getPar().on)drawParallax(g,x0,y0,w,h,z,vx,vy,vw,vh);
  if(!o.map&&sceneTime!=null&&getPar().on){g.save();g.beginPath();g.rect(x0,y0,w,h);g.clip();window.Mare.far(g,x0,cfg.farol?y0*.08: y0,ts,vw,sceneTime,cfg.farol);g.restore()}
+ if(lv.gruta)window.CaveGrotto.backdrop(g,lv.gruta,x0,y0,ts,w,h,objMap());
  g.imageSmoothingEnabled=z<1;
  drawObjs(g,lv,'atras',x0,y0,ts,vw,vh);
  const c0=Math.max(0,Math.floor(vx/T)),c1=Math.min(lv.cols-1,Math.floor((vx+vw/z)/T)),r0=Math.max(0,Math.floor(vy/T)),r1=Math.min(lv.rows-1,Math.floor((vy+vh/z)/T));
@@ -2776,7 +2812,9 @@ function rectFill(a,b,erasing){const lv=cur();const c0=Math.max(0,Math.min(a.c,b
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(erasing)erase({c,r},true);else paint({c,r})}}
 function begin(){stroke=[];visited=new Set()}
 function commit(){if(stroke&&stroke.length){undo.push(stroke);if(undo.length>300)undo.shift();redo=[];scheduleSave()}stroke=null;visited=null}
-function applyOps(ops,inv){const lv=cur();for(const o of(inv?[...ops].reverse():ops)){if(o.t===0){lv.L[o.l][o.i]=inv?o.o:o.n;invalidate(o.i%lv.cols,Math.floor(o.i/lv.cols))}else if(o.t===2){lv.obj=JSON.parse(inv?o.o:o.n)}else{lv.mk=JSON.parse(inv?o.o:o.n)}}dirty=true}
+function applyOps(ops,inv){const lv=cur();for(const o of(inv?[...ops].reverse():ops)){if(o.t===3){lv.gruta=window.CaveGrotto.read(inv?o.o:o.n)}
+ else if(o.t===4){delete lv.gruta;Object.assign(lv,dec(inv?o.o:o.n));cache.clear();PAR=null;refreshLevels(true)}
+ else if(o.t===0){lv.L[o.l][o.i]=inv?o.o:o.n;invalidate(o.i%lv.cols,Math.floor(o.i/lv.cols))}else if(o.t===2){lv.obj=JSON.parse(inv?o.o:o.n)}else{lv.mk=JSON.parse(inv?o.o:o.n)}}dirty=true}
 function doUndo(){const s=undo.pop();if(!s)return;applyOps(s,true);redo.push(s);clearObjSel();scheduleSave()}
 function doRedo(){const s=redo.pop();if(!s)return;applyOps(s,false);undo.push(s);clearObjSel();scheduleSave()}
 
@@ -2878,24 +2916,38 @@ function buildPalette(){syncRef();
  const sep=document.createElement('div');sep.className='sub';sep.style.gridColumn='1/-1';sep.textContent='Marcadores';box.appendChild(sep);
  for(const m of MARKS)mkBtn('mk',m.id,m.nome,null,m);
  pickItem(sel.kind,sel.id);const q=$('#lTileSearch');if(q&&q.value)q.dispatchEvent(new Event('input'))}
-function refreshLevels(){window.JumpLab?.reset();syncRef();
+function refreshLevels(keepLab=false){if(!keepLab)window.JumpLab?.reset();syncRef();
  const s=$('#lSel');s.innerHTML='';PROJ.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=i;o.textContent=l.nome;s.appendChild(o)});s.value=PROJ.cur;
  const lv=cur();$('#lCamera').textContent='Câmera · '+Math.round((lv.camera?.zoom||1)*100)+'%';const sector=$('#lSector');sector.replaceChildren(new Option('Ir para trecho…',''));for(const [i,s] of (lv.setores||[]).entries())sector.add(new Option(s.nome,String(i)));sector.hidden=!lv.setores?.length;$('#lName').value=lv.nome;$('#lCols').value=lv.cols;$('#lRows').value=lv.rows;$('#lTitle').textContent=lv.nome}
 function switchLevel(i){endPaste();clearObjSel();selR=null;PROJ.cur=clamp(i,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
 function resizeLevel(nc,nr){endPaste();clearObjSel();selR=null;const lv=cur();nc=clamp(nc|0,8,256);nr=clamp(nr|0,8,128);if(nc===lv.cols&&nr===lv.rows)return;
  const L={agua:new Uint8Array(nc*nr),fundo:new Uint8Array(nc*nr),frente:new Uint8Array(nc*nr)},dr=nr-lv.rows;   // âncora: canto inferior esquerdo
  for(const l of LAYERS)for(let r=0;r<lv.rows;r++){const r2=r+dr;if(r2<0||r2>=nr)continue;for(let c=0;c<Math.min(lv.cols,nc);c++)L[l][r2*nc+c]=lv.L[l][r*lv.cols+c]}
+ if(lv.gruta){
+  const g=window.CaveGrotto.read(lv.gruta);
+  for(const k of ['entrada','destino','saida','retorno'])g[k].y+=dr;
+  if(['entrada','destino','saida','retorno'].some(k=>g[k].x>nc-.24||g[k].y<1)){
+   toast('Esse tamanho cortaria a passagem. Mova os pontos da gruta antes de reduzir a fase.');refreshLevels();return
+  }
+  lv.gruta=g;
+ }
  lv.mk=lv.mk.map(m=>({...m,r:m.r+dr})).filter(m=>m.c<nc&&m.r>=0&&m.r<nr);lv.obj=(lv.obj||[]).map(o=>({...o,y:o.y+dr})).filter(o=>o.x<=nc&&o.y>=0&&o.y<=nr);lv.setores=(lv.setores||[]).map(s=>({...s,y:s.y+dr})).filter(s=>s.x>=0&&s.x<=nc&&s.y>=0&&s.y<=nr);lv.zonasCamera=window.CaveCamera.zones(lv.zonasCamera,nc,nr,dr);lv.L=L;lv.cols=nc;lv.rows=nr;undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
 
 /* ---------- projeto: salvar, abrir, autosave ---------- */
-const enc=lv=>({designVersion:2,...(lv.zonasCamera?.length?{zonasCamera:window.CaveCamera.zones(lv.zonasCamera,lv.cols,lv.rows)}:{}),...(lv.camera?{camera:{...lv.camera}}:{}),...(lv.setores?.length?{setores:lv.setores}:{}),...(lv.marAberto?{marAberto:true}:{}),objetos:(lv.obj||[]).map(o=>({...details(o),id:o.id,x:o.x,y:o.y,f:o.f?1:0,...(o.g?{g:o.g}:{}),...(['atras','meio','frente'].includes(o.z)?{z:o.z}:{})})),nome:lv.nome,cols:lv.cols,rows:lv.rows,camadas:Object.fromEntries(LAYERS.map(l=>[l,Array.from({length:lv.rows},(_,r)=>Array.from({length:lv.cols},(_,c)=>get(lv,l,c,r)||'.').join(''))])),marcadores:lv.mk.map(m=>({c:m.c,r:m.r,tipo:m.t}))});
-function dec(o){const lv={zonasCamera:window.CaveCamera.zones(o.zonasCamera,o.cols,o.rows),...(o.camera?{camera:window.CaveCamera.profile(o.camera,K?.cfg.travessia&&!K?.cfg.farol)}:{}),setores:Array.isArray(o.setores)?o.setores.filter(s=>typeof s.nome==='string'&&Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>({nome:s.nome,x:s.x,y:s.y})):[],marAberto:!!o.marAberto,nome:o.nome||'Fase',cols:o.cols,rows:o.rows,L:{},mk:(o.marcadores||[]).map(m=>({c:m.c,r:m.r,t:m.tipo})),obj:(o.objetos||[]).map(q=>({...details(q),id:q.id,x:q.x,y:q.y,f:q.f?1:0,...(typeof q.g==='string'?{g:q.g}:{}),...(['atras','meio','frente'].includes(q.z)?{z:q.z}:{})}))};
+function caveFields(o){
+ const gruta=window.CaveGrotto.read(o.gruta);
+ return gruta?{gruta}:{};
+}
+const enc=lv=>({designVersion:2,...caveFields(lv),...(lv.zonasCamera?.length?{zonasCamera:window.CaveCamera.zones(lv.zonasCamera,lv.cols,lv.rows)}:{}),...(lv.camera?{camera:{...lv.camera}}:{}),...(lv.setores?.length?{setores:lv.setores}:{}),...(lv.marAberto?{marAberto:true}:{}),objetos:(lv.obj||[]).map(o=>({...details(o),id:o.id,x:o.x,y:o.y,f:o.f?1:0,...(o.g?{g:o.g}:{}),...(['atras','meio','frente'].includes(o.z)?{z:o.z}:{})})),nome:lv.nome,cols:lv.cols,rows:lv.rows,camadas:Object.fromEntries(LAYERS.map(l=>[l,Array.from({length:lv.rows},(_,r)=>Array.from({length:lv.cols},(_,c)=>get(lv,l,c,r)||'.').join(''))])),marcadores:lv.mk.map(m=>({c:m.c,r:m.r,tipo:m.t}))});
+function dec(o){const lv={...caveFields(o),zonasCamera:window.CaveCamera.zones(o.zonasCamera,o.cols,o.rows),...(o.camera?{camera:window.CaveCamera.profile(o.camera,K?.cfg.travessia&&!K?.cfg.farol)}:{}),setores:Array.isArray(o.setores)?o.setores.filter(s=>typeof s.nome==='string'&&Number.isFinite(s.x)&&Number.isFinite(s.y)).map(s=>({nome:s.nome,x:s.x,y:s.y})):[],marAberto:!!o.marAberto,nome:o.nome||'Fase',cols:o.cols,rows:o.rows,L:{},mk:(o.marcadores||[]).map(m=>({c:m.c,r:m.r,t:m.tipo})),obj:(o.objetos||[]).map(q=>({...details(q),id:q.id,x:q.x,y:q.y,f:q.f?1:0,...(typeof q.g==='string'?{g:q.g}:{}),...(['atras','meio','frente'].includes(q.z)?{z:q.z}:{})}))};
  if(!o.designVersion&&lv.nome.includes('Caminho das Comportas')&&lv.cols===64&&!lv.obj.some(x=>x.id==='cv_elevador')){
   const gates=lv.obj.filter(x=>x.id==='comporta');if(gates.length===2)gates.forEach((gate,i)=>{gate.uid||='agua_'+i;lv.obj.push({id:'cv_elevador',x:i?42.05:20.55,y:9,z:'frente',travel:i?4:3,period:8,link:gate.uid,f:0})})}
  for(const l of LAYERS){const a=new Uint8Array(o.cols*o.rows);(o.camadas[l]||[]).forEach((row,r)=>{for(let c=0;c<o.cols;c++){const ch=row[c];if(ch&&ch!=='.')a[r*o.cols+c]=ch.charCodeAt(0)}});lv.L[l]=a}return lv}
 function restoreArt(o){if(!Array.isArray(o.artes))return;for(const p of o.artes){if(!Array.isArray(p.itens)||!p.itens.every(d=>/^data:image\/(png|jpeg|webp);base64,/.test(d.img)&&/^[a-zA-Z0-9_-]+$/.test(d.id)))continue;USERPACKS=USERPACKS.filter(a=>a.nome!==p.nome);USERPACKS.push(p)}OBJC.clear()}
 const projJson=()=>({versao:2,artes:USERPACKS.filter(p=>p.itens.some(d=>PROJ.levels.some(l=>l.obj.some(a=>a.id===d.id)))), programa:'Seamless Tile Maker',config:W().CFG,atual:PROJ.cur,fases:PROJ.levels.map(enc)});
-let saveT=0;function scheduleSave(){if(window.bayRun)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('stm-proj-v1',JSON.stringify(projJson()));window.dispatchEvent(new Event('proj-saved'))}catch(e){toast('Sem espaço para salvar automaticamente. Salve o projeto em JSON.');const msg=$('#flowSave');if(msg)msg.textContent='Não salvo · baixe o JSON'}},900)}
+let saveT=0;function flushSave(){clearTimeout(saveT);saveT=0;try{localStorage.setItem('stm-proj-v1',JSON.stringify(projJson()));window.dispatchEvent(new Event('proj-saved'))}catch(e){toast('Sem espaço para salvar automaticamente. Salve o projeto em JSON.');const msg=$('#flowSave');if(msg)msg.textContent='Não salvo · baixe o JSON'}}
+function scheduleSave(){if(window.bayRun)return;clearTimeout(saveT);saveT=setTimeout(flushSave,900)}
+addEventListener('pagehide',()=>{if(saveT)flushSave()})
 function loadProject(o){
  if(!o||!o.fases||!o.fases.length)throw new Error('Arquivo de projeto inválido');
  restoreArt(o);clearObjSel();selR=null;endPaste();PROJ.levels=o.fases.map(dec);PROJ.cur=clamp(o.atual|0,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();
@@ -3050,7 +3102,7 @@ function start(){
  if(W().TS){go();return}
  window.addEventListener('kit-updated',function f(){window.removeEventListener('kit-updated',f);go()});W().start()}
 initUI();
-window.__lvl={editSiris,historyState:()=>[undo.length,redo.length],get currentTool(){return tool},objMap,mapRender(g,w,h,x,y,z){render(g,w,h,x,y,z,{map:true,grid:false,markers:false,ui:false})},playRender(g,w,h,x,y,z,hidden,swaps=[],clock=null){playTime=clock;playHidden=[...hidden];playSwaps=swaps;try{render(g,w,h,x,y,z,{grid:false,markers:false,ui:false})}finally{playHidden=null;playSwaps=null;playTime=null}},fit,focus(x,y){if(!K)return;const cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(16*T),cv.height/(9*T)),.12,1.5);view.x=x*T-cv.width/(2*view.z);view.y=y*T-cv.height/(2*view.z);dirty=true},exportZip,save:scheduleSave,redraw(){dirty=true},doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
+window.__lvl={editCave,editSiris,historyState:()=>[undo.length,redo.length],get currentTool(){return tool},objMap,mapRender(g,w,h,x,y,z){render(g,w,h,x,y,z,{map:true,grid:false,markers:false,ui:false})},playRender(g,w,h,x,y,z,hidden,swaps=[],clock=null){playTime=clock;playHidden=[...hidden];playSwaps=swaps;try{render(g,w,h,x,y,z,{grid:false,markers:false,ui:false})}finally{playHidden=null;playSwaps=null;playTime=null}},fit,focus(x,y){if(!K)return;const cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(16*T),cv.height/(9*T)),.12,1.5);view.x=x*T-cv.width/(2*view.z);view.y=y*T-cv.height/(2*view.z);dirty=true},exportZip,save:scheduleSave,redraw(){dirty=true},doCopy,doPaste,doDelete,doFlip,grab,get sel(){return selR},set sel(v){selR=v},start,PROJ,get K(){return K},tileAt,projJson,loadProject,levelGd,doUndo,doRedo,view,enc,dec,cur,resizeLevel,setTool,pickItem};
 })();
 
 </script>
@@ -3513,6 +3565,7 @@ function setupStudio(){
    }
   })
  }
+ $('#caveEdit').onclick=()=>openDemo('w1',0,'gruta');
  $('#stageEdit').onclick=()=>openDemo('w1',0,'travessia');
  $('#bayEdit').onclick=()=>openDemo('w1',0,'enseada');
  $('#w3Play').onclick=async()=>{if(await openDemo('w3',1,'w3-entrada')){let tries=0;const wait=()=>{if(L().K?.cfg.world==='w3')window.CaveaustPlay.open();else if(++tries<100)setTimeout(wait,120);else alert('O kit ainda não carregou. Use Jogar fase W3 no editor.')};wait()}};
@@ -3522,10 +3575,15 @@ function setupStudio(){
  $('#studioResume').onclick=()=>go('fase');$('#studioOpen').onclick=()=>{go('fase');$('#lLoad').click()};
  const restore=$('#studioRestore');try{restore.hidden=!localStorage.getItem('stm-demo-backup-v1')}catch(e){}
  restore.onclick=()=>{if(!confirm('Restaurar o projeto anterior ao exemplo?'))return;try{const p=JSON.parse(localStorage.getItem('stm-demo-backup-v1'));if(p){L().loadProject(p);L().save();go('fase');localStorage.removeItem('stm-demo-backup-v1');restore.hidden=true}}catch(e){alert('Não foi possível restaurar o projeto.')}};
- async function openDemo(w,phase,href){if(!confirm(localStorage.getItem('stm-demo-backup-v1')?'Substituir o exemplo aberto? A cópia de recuperação original será mantida. Salve alterações em JSON antes de continuar.':'Abrir a fase de exemplo? O projeto atual será preservado como cópia de recuperação neste navegador.'))return;const b=$('#busy');b.classList.add('on');try{const r=await fetch(href==='farol'?'enseada/farol.json?v=6':href==='travessia'?'enseada/travessia.json?v=6':href==='enseada'?'enseada/fase.json':w==='w1'?'experiments/w1_visual/village/fase_vila.json':'fase_demo_mundo'+w.slice(1)+'.json');if(!r.ok)throw Error('Exemplo indisponível');const p=await r.json();if(w==='w1'&&href!=='enseada'&&href!=='travessia'&&href!=='farol'){
+ async function openDemo(w,phase,href){if(!confirm(localStorage.getItem('stm-demo-backup-v1')?'Substituir o exemplo aberto? A cópia de recuperação original será mantida. Salve alterações em JSON antes de continuar.':'Abrir a fase de exemplo? O projeto atual será preservado como cópia de recuperação neste navegador.'))return;const b=$('#busy');b.classList.add('on');try{const r=await fetch(href==='gruta'?'enseada/travessia-gruta-prototipo.json':href==='farol'?'enseada/farol.json?v=6':href==='travessia'?'enseada/travessia.json?v=6':href==='enseada'?'enseada/fase.json':w==='w1'?'experiments/w1_visual/village/fase_vila.json':'fase_demo_mundo'+w.slice(1)+'.json');if(!r.ok)throw Error('Exemplo indisponível');const p=await r.json();if(w==='w1'&&href!=='gruta'&&href!=='enseada'&&href!=='travessia'&&href!=='farol'){
   const res=await fetch('experiments/w1_visual/village/pacote_vila.json');if(!res.ok)throw Error('Pacote da vila indisponível');
   const pack=await res.json();for(const o of pack.itens)o.id='u_CaveaustMe_'+o.id;p.artes=[pack]
- }if(!p.fases[phase])throw Error('Fase inexistente');p.atual=phase;if(!localStorage.getItem('stm-demo-backup-v1'))localStorage.setItem('stm-demo-backup-v1',JSON.stringify(L().projJson()));restore.hidden=false;L().loadProject(p);go('fase');$('#lGrid').checked=false;$('#lGrid').dispatchEvent(new Event('change'));$('#lMk').checked=false;$('#lMk').dispatchEvent(new Event('change'));L().save();const frame=()=>{if(href==='enseada'||href==='travessia'||href==='farol'){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(L().K?.cfg.enseada&&cur==='fase'){const id=href==='farol'?farolSector:href==='travessia'?baySector:0,pt=p.fases[phase].setores[id];L().focus(pt.x,pt.y);$('#lSector').value=String(id)}}));return}if(/^w[4-8]$/.test(w)){L().focus(34,12.9);return}if(w==='w3'){const id=['entrada','moinho','cachoeiras','vila'].findIndex(n=>href.includes('w3-'+n)),sec=p.fases[1].setores?.[id];if(sec){L().focus(sec.x,sec.y);const sel=$('#lSector');if(sel)sel.value=String(id);return}}if(w==='w2'&&phase===4){const names=['inicio','pesca','mercante','estaleiro','piratas','farol'],id=names.findIndex(n=>href.includes('w2-grande-'+n)),sec=p.fases[4].setores?.[id];if(sec){L().focus(sec.x,sec.y);const sel=$('#lSector');if(sel)sel.value=String(id);return}}const x=href.includes('w2-armazem')?8:href.includes('w2-navio')?20:href.includes('w2-mercado')?57:null;if(x!==null)L().focus(x,5);else if(w==='w1')L().focus(10,Math.max(4.5,p.fases[phase].rows*.5));else L().fit()};setTimeout(frame,180);window.addEventListener('kit-updated',()=>setTimeout(frame,100),{once:true});return true}catch(e){alert('Não foi possível abrir o exemplo: '+e.message)}finally{b.classList.remove('on')}}
+ }if(!p.fases[phase])throw Error('Fase inexistente');p.atual=phase;if(!localStorage.getItem('stm-demo-backup-v1'))localStorage.setItem('stm-demo-backup-v1',JSON.stringify(L().projJson()));restore.hidden=false;L().loadProject(p);go('fase');$('#lGrid').checked=false;$('#lGrid').dispatchEvent(new Event('change'));$('#lMk').checked=false;$('#lMk').dispatchEvent(new Event('change'));L().save();const frame=()=>{if(href==='gruta'){
+  if(cur==='fase'&&L().K?.cfg.travessia&&L().cur()?.gruta&&!window.JumpLab.active()){
+   $('#jumpMode').click();$('#showCave').click()
+  }
+  return
+ }if(href==='enseada'||href==='travessia'||href==='farol'){requestAnimationFrame(()=>requestAnimationFrame(()=>{if(L().K?.cfg.enseada&&cur==='fase'){const id=href==='farol'?farolSector:href==='travessia'?baySector:0,pt=p.fases[phase].setores[id];L().focus(pt.x,pt.y);$('#lSector').value=String(id)}}));return}if(/^w[4-8]$/.test(w)){L().focus(34,12.9);return}if(w==='w3'){const id=['entrada','moinho','cachoeiras','vila'].findIndex(n=>href.includes('w3-'+n)),sec=p.fases[1].setores?.[id];if(sec){L().focus(sec.x,sec.y);const sel=$('#lSector');if(sel)sel.value=String(id);return}}if(w==='w2'&&phase===4){const names=['inicio','pesca','mercante','estaleiro','piratas','farol'],id=names.findIndex(n=>href.includes('w2-grande-'+n)),sec=p.fases[4].setores?.[id];if(sec){L().focus(sec.x,sec.y);const sel=$('#lSector');if(sel)sel.value=String(id);return}}const x=href.includes('w2-armazem')?8:href.includes('w2-navio')?20:href.includes('w2-mercado')?57:null;if(x!==null)L().focus(x,5);else if(w==='w1')L().focus(10,Math.max(4.5,p.fases[phase].rows*.5));else L().fit()};setTimeout(frame,180);window.addEventListener('kit-updated',()=>setTimeout(frame,100),{once:true});return true}catch(e){alert('Não foi possível abrir o exemplo: '+e.message)}finally{b.classList.remove('on')}}
 }
 /* ---------- início ---------- */
 W().start();
@@ -3543,12 +3601,12 @@ status();
 <style>
 #playOverlay[hidden]{display:none!important}#playOverlay{position:fixed;inset:0;z-index:10000;background:#101c20;color:#e9f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}#playOverlay header,#playOverlay footer{width:min(100%,1100px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#playOverlay header strong{font-size:18px}#playCanvas{width:min(100%,1100px);height:auto;max-height:65vh;object-fit:contain;background:#183c46;box-shadow:0 8px 25px #0008;border-radius:8px}#playOverlay button{touch-action:none;font-size:15px;min-height:40px}#playOverlay footer{justify-content:space-between}#playOverlay .play-controls{display:flex;gap:7px;flex-wrap:wrap}#playMessage{margin:0;color:#f4d38b}#playWin{font-weight:bold;color:#64e2ac}.play-hud{width:min(100%,1100px);display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px}.play-hud progress{grid-column:1/-1;width:100%;height:6px;accent-color:#65cdb1}.play-controls button:active{background:#70c5ad;color:#132827}
 </style><section id="playOverlay" hidden role="dialog" aria-modal="true" aria-label="Teste jogável"><header><strong>Caveaust · Caminho das Comportas</strong><span class="grow"></span><div id="sizeControl" role="group" aria-label="Zoom da câmera">
-<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=4"></script><script src="playtest.js?v=10"></script><script src="enseada/inimigos.js?v=1"></script><script src="enseada/saltos.js?v=3"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();window.CaveJumps.install();
+<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=4"></script><script src="playtest.js?v=11"></script><script src="enseada/inimigos.js?v=1"></script><script src="enseada/saltos.js?v=4"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();window.CaveJumps.install();
 if(window.bayRun)(async()=>{
  document.title=window.farolRun?'O Caminho do Farol · Caveaust':'Travessia da Enseada · Caveaust';
  const note=document.createElement('div');note.id='bayWait';document.body.append(note);note.textContent=window.farolRun?'Carregando o Caminho do Farol…':'Carregando a Travessia da Enseada…';
  try{
-  const res=await fetch(window.farolRun?'enseada/farol.json?v=6':'enseada/travessia.json?v=6');if(!res.ok)throw Error(res.status);
+  const res=await fetch(window.caveRun?'enseada/travessia-gruta-prototipo.json':window.farolRun?'enseada/farol.json?v=6':'enseada/travessia.json?v=6');if(!res.ok)throw Error(res.status);
   const p=await res.json(),L=window.__lvl;
   const ready=new Promise((resolve,reject)=>{
    const timer=setTimeout(()=>{window.removeEventListener('kit-updated',done);reject(Error('Kit indisponível'))},25000);
@@ -3557,7 +3615,7 @@ if(window.bayRun)(async()=>{
   });
   L.loadProject(p);await ready;
   await Promise.all([...L.objMap().values()].map(a=>a.ready));
-  window.CaveaustPlay.open();note.remove()
+  window.CaveaustPlay.open(window.caveRun?window.CaveGrotto.practice(p.fases[0],2):null);note.remove()
  }catch(err){console.error(err);note.innerHTML='Não foi possível abrir a travessia. <a href="./">Voltar à biblioteca</a>'}
 })();</script></body>
 </html>

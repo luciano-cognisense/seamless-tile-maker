@@ -3,6 +3,7 @@
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const framingTools=root.CaveCamera||(typeof require==='function'?require('./enseada/camera.js'):null);
+const Grotto=root.CaveGrotto||(typeof require==='function'?require('./enseada/gruta.js'):null);
 const Patrol=root.CavePatrol||(typeof require==='function'?require('./enseada/patrulhas.js'):null);
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 // Quick taps can begin and end between two paints. Replay both edges at
@@ -40,8 +41,9 @@ function camera(r,zoom,old,dt){
  const zone=framingTools.active(r.zones,s);
  const frame=zone?.camera||r.framing||framingTools.profile(null,bay&&!farol);
  const z=clamp(zoom??frame.zoom,.9,1.3),w=16/z,h=9/z;
- const maxX=Math.max(0,W-w),maxY=Math.max(0,H-h);
- let x=clamp(s.x-w*frame.x,0,maxX);
+ const cut=r.gruta?.seam,inside=cut!=null&&s.x>=cut;
+ const minX=inside?cut:0,maxX=Math.max(minX,(inside?W:cut??W)-w),maxY=Math.max(0,H-h);
+ let x=clamp(s.x-w*frame.x,minX,maxX);
  const lead=clamp(-s.vy*.16,0,1.18);
  const horizon=frame.vertical==='horizonte';
  const base=(horizon?r.startY:s.y)-h*frame.y;
@@ -57,17 +59,19 @@ function camera(r,zoom,old,dt){
  if(!bay)y=clamp(Math.max(s.y-h+.8,Math.min(y,s.y-1.6)),0,maxY);
  // A fixed composition yields only when the actor would leave the frame.
  if(zone?.fixa){
-  x=clamp(clamp(zone.cx-w/2,s.x-w+.65,s.x-.65),0,maxX);
+  x=clamp(clamp(zone.cx-w/2,s.x-w+.65,s.x-.65),minX,maxX);
   y=clamp(clamp(zone.cy-h/2,s.y-h+.55,s.y-1.7),bay?-4.25:0,maxY);
  }
- if(!old||Math.abs(s.x-old.x-w/2)>w*.8||!dt)return {x,y,z};
+ if(!old||old.x<minX||old.x>=maxX+w||Math.abs(s.x-old.x-w/2)>w*.8||!dt)return {x,y,z};
  // Interpolate the view centre, not its top-left, across zoom steps.
  const ox=old.x+8/old.z-w/2,oy=old.y+4.5/old.z-h/2;
- return {z,x:clamp(clamp(ox+(x-ox)*(1-Math.exp(-dt*8)),s.x-w+.55,s.x-.55),0,maxX),
+ return {z,x:clamp(clamp(ox+(x-ox)*(1-Math.exp(-dt*8)),s.x-w+.55,s.x-.55),minX,maxX),
   y:clamp(clamp(oy+(y-oy)*(1-Math.exp(-dt*(y<oy?13:7))),s.y-h+.55,s.y-1.6),bay?-4.25:0,maxY)};
 }
 function create(phase,inventory=0){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
+ const grotto=Grotto.read(phase.gruta);
+ const caveError=grotto?Grotto.error(phase,grotto):'';
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
  const coin=objects.filter(o=>o.id==='moeda'||o.id==='diamante'||o.id==='cv_cristal'),gates=objects.filter(o=>o.id==='comporta');
@@ -195,8 +199,8 @@ function create(phase,inventory=0){
    s.vy=Math.min(15,s.vy+22*dt)}
   let nx=clamp(s.x+s.vx*dt,half,W-half);
   // The annex is reached only through its portal, never across the map seam.
-  if(phase.gruta){
-   const seam=phase.gruta.destino.x-2.5;
+  if(grotto){
+   const seam=grotto.seam;
    nx=s.x<seam?Math.min(nx,seam-half):Math.max(nx,seam+half);
   }
   for(let r=Math.floor(s.y-height+.03);r<=Math.floor(s.y-.04);r++){
@@ -222,23 +226,30 @@ function create(phase,inventory=0){
   for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.stomps++;s.vy=-5.5;s.ground=false;tell('Siri superado!')}else if(!s.invulnerable){s.hits++;
    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue}
    respawn();tell('Salte sobre o siri para passar.');return}}
-  if(story.length)encounter(action);
-  // Optional annex: only maps declaring a grotto enable this transition.
-  const grotto=phase.gruta;
-  if(grotto&&s.ground){
-   const near=p=>p&&Math.abs(s.x-p.x)<1.4&&Math.abs(s.y-p.y)<1;
-   if(near(grotto.entrada)){s.tip=s.inventory>=2?'E para entrar na Gruta das Marés.':'Uma passagem oculta. Procure uma picareta.';s.prompt=s.inventory>=2?'Entrar':'Examinar'}
-   if(near(grotto.destino)||near(grotto.saida)){s.tip='E para retornar à Enseada.';s.prompt='Retornar'}
-  }
-  if(grotto&&action&&s.ground){
-   const near=p=>p&&Math.abs(s.x-p.x)<1.4&&Math.abs(s.y-p.y)<1;
-   const inside=s.x>=grotto.destino.x-2;
-   const target=inside?(near(grotto.destino)||near(grotto.saida)?grotto.retorno:null):near(grotto.entrada)&&s.inventory>=2?grotto.destino:null;
-   if(target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&target.x>0&&target.x<W&&target.y>0&&target.y<H){
-    s.x=target.x;s.y=target.y;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=0;s.buddy=null;
-    if(!inside)s.discoveries.add('enseada:gruta');
-    tell(inside?'De volta à Enseada.':'Gruta das Marés descoberta!');
-   }else if(!inside&&near(grotto.entrada)&&s.inventory<2)tell('A picareta é necessária para entrar na gruta.');
+  s.tip=s.prompt='';
+  const freeDoor=s.inventory<2&&grotto&&!caveError&&!Grotto.pickRequired(grotto)&&s.ground&&Math.abs(s.x-grotto.entrada.x)<1.39&&Math.abs(s.y-grotto.entrada.y)<.6;
+  if(story.length)encounter(action&&!freeDoor);
+  if(grotto&&s.ground&&!caveError){
+   const inside=s.x>=grotto.seam;
+   const near=p=>Math.abs(s.x-p.x)<1.39&&Math.abs(s.y-p.y)<.6;
+   const here=inside?(near(grotto.destino)||near(grotto.saida)):near(grotto.entrada);
+   const locked=!inside&&Grotto.pickRequired(grotto)&&s.inventory<2;
+   // The geode occupies the original entrance. Let the mining action finish
+   // first, then require a fresh input edge to cross the threshold.
+   if(here&&(!s.prompt||freeDoor)){
+    s.prompt=inside?'Retornar':locked?'Examinar':'Entrar';
+    s.tip=inside?'E para voltar à fase.':locked?'Uma passagem oculta. Procure uma picareta.':'E para entrar na Gruta das Marés.';
+    if(action){
+     s.strike=0;
+     if(locked){tell('A picareta é necessária para entrar na gruta.');return}
+     const target=inside?grotto.retorno:grotto.destino;
+     Object.assign(s,{x:target.x,y:target.y,vx:0,vy:0,ground:false,onLift:null,coyote:0,buffer:0,
+      buddy:null,drop:0,climbing:false,boost:0,mining:0,land:0,dust:0,tip:'',prompt:''});
+     if(!inside)s.discoveries.add('enseada:gruta');
+     tell(inside?'De volta à fase principal.':'Gruta das Marés descoberta!');
+     return;
+    }
+   }
   }
   for(const b of bounds){
    const o=b.source;
@@ -291,13 +302,13 @@ function create(phase,inventory=0){
    ...elevators.map((e,i)=>({id:'e'+i,l:e.x-e.width/2,r:e.x+e.width/2,y:e.y,edge:half,moving:true,lift:e}))];
  }
  function place(point){
-  const b=surfaces().find(a=>a.id===point.id);
+  const b=surfaces().find(a=>point.grotto?a.id.startsWith('t')&&a.y===point.y&&point.x>=a.l&&point.x<a.r:a.id===point.id);
   if(!b||point.x<b.l||point.x>b.r)return false;
   Object.assign(s,{x:clamp(point.x,half,W-half),y:b.y,ground:true,air:bay,onLift:b.lift||null,
    face:point.dir===-1?-1:1,vx:0,vy:0});
   return true;
  }
- return {gruta:phase.gruta,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {gruta:grotto,caveError,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 function stepCamera(r,old,dt,manual=null){
  const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
@@ -445,17 +456,31 @@ function drawScene(g,L,runtime,view,image){
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
  L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
  if(runtime.gruta){
-  const left=(runtime.gruta.destino.x-2.5-cam)*ts;
-  if(left<cv.width){
+  const left=(runtime.gruta.seam-cam)*ts;
+  if(s.x>=runtime.gruta.seam){
    g.save();g.beginPath();g.rect(Math.max(0,left),0,cv.width-Math.max(0,left),cv.height);g.clip();
    const shade=g.createLinearGradient(0,0,0,cv.height);
-   shade.addColorStop(0,'rgba(7,19,31,.82)');shade.addColorStop(.55,'rgba(12,35,49,.45)');shade.addColorStop(1,'rgba(5,19,30,.72)');
+   shade.addColorStop(0,'rgba(7,19,31,.82)');shade.addColorStop(.55,'rgba(12,35,49,.23)');shade.addColorStop(1,'rgba(5,19,30,.55)');
    g.fillStyle=shade;g.fillRect(0,0,cv.width,cv.height);
-   for(const o of runtime.coin)if(o.id==='cv_cristal'&&o.x>=runtime.gruta.destino.x&&!s.coins.has(o)){
+   for(const o of runtime.coin)if(o.id==='cv_cristal'&&o.x>=runtime.gruta.seam&&!s.coins.has(o)){
     const x=(o.x-cam)*ts,y=(o.y-camY)*ts,r=ts*1.6;
-    const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'rgba(106,237,224,.38)');light.addColorStop(1,'rgba(106,237,224,0)');g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2);
+    const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'rgba(106,237,224,.16)');light.addColorStop(1,'rgba(106,237,224,0)');g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2);
+   }
+   // The interactive layer keeps its original contrast above the cave tint.
+   for(const o of runtime.coin)if(o.x>=runtime.gruta.seam&&!s.coins.has(o)){
+    const it=L.objMap().get(o.id);
+    if(!it?.sheet?.width)continue;
+    const i=it.frames>1?Math.floor(s.time*it.fps)%it.frames:0;
+    g.drawImage(it.sheet,i*it.fw,0,it.fw,it.fh,(o.x-cam)*ts-it.anc[0]*zoom,(o.y-camY)*ts-it.anc[1]*zoom,it.fw*zoom,it.fh*zoom);
    }
    g.restore();
+  }else if(left<cv.width){
+   g.fillStyle='#081827';g.fillRect(left,0,cv.width-left,cv.height);
+  }
+  const portals=s.x>=runtime.gruta.seam?[runtime.gruta.destino,runtime.gruta.saida]:[runtime.gruta.entrada];
+  for(const p of portals){
+   if(runtime.caveError||Grotto.pickRequired(runtime.gruta)&&runtime.story.some(o=>o.id==='cv_geode'&&!s.used.has(o)&&Math.abs(o.x-p.x)<.5&&o.y===p.y))continue;
+   Grotto.portal(g,(p.x-cam)*ts,(p.y-camY)*ts,ts,s.time);
   }
  }
  if(!runtime.farol)for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
@@ -540,7 +565,7 @@ function loop(now){
    s.checkpoint?'Ponto de retorno ativado.':'Suba pelas falésias até a lanterna do farol.'
   ):near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):runtime.boxes.length?(s.checkpoint?'Cais ativado. Siga até o farol.':'Quebre todas as caixas marcadas para ganhar o diamante.'):s.message;
  if($('playMessage').textContent!==hint)$('playMessage').textContent=hint;$('playWin').hidden=!s.won;
- $('playProgress').value=s.won?100:100*clamp(runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:s.x/runtime.W,0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
+ $('playProgress').value=s.won?100:100*clamp(runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:(runtime.gruta?(s.x>=runtime.gruta.seam?runtime.gruta.entrada.x:s.x)/runtime.gruta.seam:s.x/runtime.W),0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
  const time=runtime.boxes.length?(s.checkpoint?'⚑ '+(runtime.farol?'Ponte':'Cais'):'') : Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0');if($('playTime').textContent!==time)$('playTime').textContent=time;}
  raf=requestAnimationFrame(loop);
 }
@@ -562,7 +587,7 @@ function finish(){
  if(earned){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
- if(root.bayRun){
+ if(root.bayRun&&!practice){
   if(storageFail)label.append(' Não foi possível salvar o inventário.');
   try{localStorage.setItem('cv:goals:v1:'+farol,JSON.stringify(summary))}catch{label.append(' Registro não salvo.')}
   const link=document.createElement('a');link.href=farol?'?jogar=travessia':'?jogar=farol';link.className='btn pri';link.textContent=farol?(runtime.s.inventory===1?'Visitar o inventor em 1-1':'Revisitar 1-1'):'Seguir para 1-2 →';
@@ -591,13 +616,14 @@ function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#t
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;
- const r=create({...L.enc(L.cur()),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia},practice?0:progress());
+ const r=create({...L.enc(L.cur()),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia},practice?(practice.inventory===2?2:0):progress());
  if(practice&&!r.place(practice))practice=null;
  return r;
 }
 function open(point=null){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
  practice=point;runtime=newRuntime();
+ if(runtime.caveError){alert(runtime.caveError);return}
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent=(practice?'Treino · ':'Caveaust · ')+L.cur().nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';

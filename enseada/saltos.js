@@ -180,7 +180,7 @@
  }
  function install(){
   const $=id=>document.getElementById(id),L=root.__lvl,cv=$('lCanvas');
-  const foes=root.CaveEnemies.install(L,Play,pick);
+  const foes=root.CaveEnemies.install(L,Play,pick),cave=root.CaveGrotto.install(L,Play,pick);
   const m={floors:[],hits:[],traces:[],from:null,hover:null,aim:false};
   let level=null,phase=null,bay=false,serial=0,wasTool=false;
   const settings=()=>({dir:+$('jumpDir').value,run:$('jumpRun').checked,hold:+$('jumpHold').value});
@@ -332,7 +332,7 @@
     m.floors.slice().sort((a,b)=>Math.hypot((a.l+a.r)/2-cx,a.y-cy)-Math.hypot((b.l+b.r)/2-cx,b.y-cy))[0];
    m.from=floor?{id:floor.id,x:floor.r-Math.min(1.4,(floor.r-floor.l)/2),y:floor.y}:null;
    $('jumpDir').value='1';$('jumpHold').value='120';$('jumpBoost').value='28';
-   updateAim(false);result();sweep();requestAnimationFrame(()=>{if(!foes.active)focus()});
+   updateAim(false);result();sweep();requestAnimationFrame(()=>{if(level&&!foes.active&&!cave.active)focus()});
   }
   function mode(on){
    if(on===active())return;
@@ -340,6 +340,7 @@
     if($('lClean').classList.contains('on'))$('lClean').click();
     wasTool=L.currentTool;L.setTool('pincel');
    }
+   if(!on&&cave.active)cave.toggle(false);
    if(!on&&foes.active)foes.toggle(false);
    $('sideLvl').classList.toggle('jumping',on);$('mainLvl').classList.toggle('jumping',on);
    $('jumpPanel').hidden=$('jumpBar').hidden=!on;
@@ -352,12 +353,16 @@
    }
    redraw();
   }
+  $('showCave').onclick=()=>{
+   if(!level||!bay||cave.active)return;
+   curves();serial++;if(foes.active)foes.toggle(false);cave.toggle(true);
+  };
   $('showPatrol').onclick=()=>{
    if(!level||!bay||foes.active)return;
-   curves();serial++;foes.toggle(true);redraw();
+   curves();serial++;if(cave.active)cave.toggle(false);foes.toggle(true);redraw();
   };
   $('showJumps').onclick=()=>{
-   if(foes.active){foes.toggle(false);start()}
+   if(cave.active){cave.toggle(false);start()}else if(foes.active){foes.toggle(false);start()}
   };
   $('jumpMode').onclick=()=>mode(true);$('artMode').onclick=()=>mode(false);
   $('jumpAim').onclick=()=>updateAim(!m.aim);
@@ -367,8 +372,8 @@
   $('jumpDir').onchange=()=>{$('jumpRun').onchange();focus()};
   $('jumpHold').oninput=$('jumpBoost').oninput=()=>{updateAim(false);result()};
   const pos=p=>pick(m.floors,p,clamp(18/(L.K.T*L.view.z),.45,.95));
-  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else if(!foes.escape())mode(false)},reset(){if(level)mode(false)},click(p){if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(foes.active)return;m.hover=p?pos(p):null},
-   paint(g,x,y,t){if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
+  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(cave.active||foes.active)return;m.hover=p?pos(p):null},
+   paint(g,x,y,t){if(cave.active)cave.paint(g,x,y,t);else if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
  }
  const api={install,pick,trace,playback,scan,target,draw};
  if(typeof module!=='undefined')module.exports=api;
