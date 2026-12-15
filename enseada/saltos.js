@@ -242,6 +242,16 @@
  function install(){
   const $=id=>document.getElementById(id),L=root.__lvl,cv=$('lCanvas');
   const foes=root.CaveEnemies.install(L,Play,pick),cave=root.CaveGrotto.install(L,Play,pick);
+  const route=root.CaveRoute.install(L,e=>{
+   const a=e.a;
+   m.from=e.from;
+   $('jumpDir').value=String(a?.dir??((e.to.l+e.to.r)/2>=e.from.x?1:-1));
+   $('jumpHold').value=a?.hold??120;
+   $('jumpBoost').value=a?.delay||28;
+   timing(true);
+   goal.replaceChildren(new Option(floorLabel(e.to),e.to.id,true,true));
+   result(a);sweep();focus();
+  });
   const m={floors:[],hits:[],traces:[],from:null,hover:null,aim:false};
   let level=null,phase=null,bay=false,serial=0,wasTool=false;
   const settings=()=>({dir:+$('jumpDir').value,run:$('jumpRun').checked,hold:+$('jumpHold').value});
@@ -363,7 +373,7 @@
    const i=preferBest&&span(summaries[1]?.best)>span(summaries[0].best)?1:preferBest?0:chosen;
    inspect(i,preferBest?summaries[i].mid??0:wait);
   }
-  function analyze(){
+  function analyze(requested){
    const token=++job;
    rows=[];m.sample=null;m.goal='';
    $('timingBands').hidden=true;goal.disabled=true;
@@ -395,6 +405,7 @@
     if(destinations.some(b=>b.id===saved))goal.value=saved;
     goal.disabled=!destinations.length;
     summarize(true);
+    if(requested)inspect(requested.delay?1:0,requested.wait);
    }
    setTimeout(batch,50);
   }
@@ -421,7 +432,7 @@
    input.oninput=()=>inspect(i,+input.value);
    input.onclick=()=>{if(i!==chosen)inspect(i,+input.value)};
   });
-  function result(){
+  function result(requested){
    curves();
    $('jumpBoostTime').textContent=num(+$('jumpBoost').value/Hz)+' s';
    $('jumpHoldTime').textContent=+$('jumpHold').value===120?'Até pousar':num(+$('jumpHold').value/Hz)+' s';
@@ -440,7 +451,7 @@
     const values=[num(a.distance),num(a.height),num(a.time)+' s',b?num(b.margin):'—'];
     card.querySelectorAll('dd').forEach((e,j)=>e.textContent=late?'—':values[j]);
    }
-   if(timed)analyze();
+   if(timed)analyze(requested);
    $('jumpStart').textContent=m.from?'X '+num(m.from.x)+'  ·  Y '+num(m.from.y):'Sem saída';
    for(const name of ['jumpAim','jumpTry','jumpFocus'])$(name).disabled=!m.from;
    redraw();
@@ -490,7 +501,9 @@
    if(!L.K||!L.cur())return;
    level=L.cur();phase={...L.enc(level),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia};
    const r=Play.create(phase);
-   bay=r.bay;$('labTabs').hidden=!bay;
+   bay=r.bay;$('labTabs').hidden=false;
+   $('labTabs').classList.toggle('basic',!bay);
+   $('showCave').hidden=$('showPatrol').hidden=!bay;
    m.floors=r.surfaces();m.hover=null;
    $('jumpDelay').hidden=!bay;$('jumpKey2').hidden=!bay;
    const hero=new Image();
@@ -507,7 +520,7 @@
     m.floors.slice().sort((a,b)=>Math.hypot((a.l+a.r)/2-cx,a.y-cy)-Math.hypot((b.l+b.r)/2-cx,b.y-cy))[0];
    m.from=floor?{id:floor.id,x:floor.r-Math.min(1.4,(floor.r-floor.l)/2),y:floor.y}:null;
    $('jumpDir').value='1';$('jumpHold').value='120';$('jumpBoost').value='28';
-   updateAim(false);result();sweep();requestAnimationFrame(()=>{if(level&&!foes.active&&!cave.active)focus()});
+   updateAim(false);result();sweep();requestAnimationFrame(()=>{if(level&&!foes.active&&!cave.active&&!route.active)focus()});
   }
   function mode(on){
    if(on===active())return;
@@ -515,7 +528,7 @@
     if($('lClean').classList.contains('on'))$('lClean').click();
     wasTool=L.currentTool;L.setTool('pincel');
    }
-   if(!on)timing(false);
+   if(!on){timing(false);route.toggle(false)}
    if(!on&&cave.active)cave.toggle(false);
    if(!on&&foes.active)foes.toggle(false);
    $('sideLvl').classList.toggle('jumping',on);$('mainLvl').classList.toggle('jumping',on);
@@ -529,15 +542,25 @@
    }
    redraw();
   }
+  $('showRoute').onclick=()=>{
+   if(!level||route.active)return;
+   curves();timing(false);serial++;
+   if(cave.active||foes.active){
+    (cave.active?cave:foes).toggle(false);
+    start();serial++;
+   }
+   route.toggle(true,phase);redraw();
+  };
   $('showCave').onclick=()=>{
    if(!level||!bay||cave.active)return;
-   curves();timing(false);serial++;if(foes.active)foes.toggle(false);cave.toggle(true);
+   curves();timing(false);route.toggle(false);serial++;if(foes.active)foes.toggle(false);cave.toggle(true);
   };
   $('showPatrol').onclick=()=>{
    if(!level||!bay||foes.active)return;
-   curves();timing(false);serial++;if(cave.active)cave.toggle(false);foes.toggle(true);redraw();
+   curves();timing(false);route.toggle(false);serial++;if(cave.active)cave.toggle(false);foes.toggle(true);redraw();
   };
   $('showJumps').onclick=()=>{
+   if(route.active){route.toggle(false);updateAim(false);result();sweep();focus();return}
    if(cave.active){cave.toggle(false);start()}else if(foes.active){foes.toggle(false);start()}
   };
   $('jumpMode').onclick=()=>mode(true);$('artMode').onclick=()=>mode(false);
@@ -551,8 +574,8 @@
   root.JumpLab={active,mode,replay,analyze(p){
    if(!level||foes.active||cave.active)return;
    m.from=pos(p)||m.from;timing(true);result();sweep();focus();
-  },escape(){if(clip)curves();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(cave.active||foes.active)return;m.hover=p?pos(p):null},
-   paint(g,x,y,t){if(cave.active)cave.paint(g,x,y,t);else if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
+  },escape(){if(clip)curves();else if(route.active)$('showJumps').click();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(route.active)route.click(p);else if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(route.active||cave.active||foes.active)return;m.hover=p?pos(p):null},
+   paint(g,x,y,t){if(route.active)route.paint(g,x,y,t);else if(cave.active)cave.paint(g,x,y,t);else if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
  }
  const api={install,pick,trace,playback,scan,target,draw,trial,outcome,windows,horizon};
  if(typeof module!=='undefined')module.exports=api;
