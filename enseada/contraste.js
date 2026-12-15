@@ -17,14 +17,39 @@
  // Retain the local colour of distant scenery while compressing its value
  // range. Keep water FX, traversable boats, decks and tiles in natural light.
  const setDressing=/^(enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
- function atmosphere(canvas,far){
+ function atmosphere(canvas,far,dusk=false){
   const g=canvas.getContext('2d'),img=g.getImageData(0,0,canvas.width,canvas.height),d=img.data;
-  const chroma=far ? .69 : .68,grey=far ? .145 : .16;
+  // Restore warm lit surfaces, with a cool fill in the shadows. Leave the
+  // interactive sprites to the separate silhouette pass below.
   for(let i=0;i<d.length;i+=4){
-   const l=(.24*d[i]+.66*d[i+1]+.10*d[i+2])*grey;
-   d[i]=d[i]*chroma+l+8;d[i+1]=d[i+1]*chroma+l+14;d[i+2]=d[i+2]*chroma+l+23;
+   if(!d[i+3])continue;
+   const r=d[i],v=d[i+1],b=d[i+2],l=.24*r+.66*v+.1*b;
+   const light=l/255,dark=1-light;
+   if(far){
+    const air=dusk?.14:.17;
+    const haze=air*(1-.65*light);
+    d[i]=r*.78+l*.11+dark*(dusk?19:8)+l*light*.04;
+    d[i+1]=v*.79+l*.11+dark*13+l*light*.035;
+    d[i+2]=b*(.88-haze)+l*.03+haze*187+dark*8;
+   }else{
+    const rim=Math.max(0,r-b)*.075;
+    d[i]=r*.88+l*.075+rim+dark*(dusk?12:5);
+    d[i+1]=v*.865+l*.075+dark*8;
+    d[i+2]=b*.84+l*.065+dark*(dusk?24:19);
+   }
   }
   g.putImageData(img,0,0);
+  if(far&&dusk){
+   // The disc and its reflection belong to the painted panorama, so bake
+   // the bloom into that layer rather than tracking the player camera.
+   g.save();g.globalCompositeOperation='screen';
+   g.translate(canvas.width*.678,canvas.height*.623);
+   const r=canvas.height*.228;
+   const halo=g.createRadialGradient(0,0,0,0,0,r);
+   halo.addColorStop(0,'#fff3a3b0');halo.addColorStop(.28,'#ffb55150');halo.addColorStop(1,'#ff793000');
+   g.fillStyle=halo;g.fillRect(-r,-r,2*r,2*r);
+   g.restore();
+  }
  }
  function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
  // Distance to the opaque silhouette, independent for every animation frame.
@@ -48,9 +73,47 @@
   }
   g.putImageData(img,x,0);
  }
+ // Feather only the lower crop. The playable lip and the sprite pivot stay fixed.
+ function coastEdge(it){
+  const reef=it.id==='enseada_recife';
+  const cliff=it.id==='luz_rocha'||it.id==='luz_ponta'||it.id==='luz_gruta';
+  const base=it.id==='luz_pedra'||it.id==='luz_base';
+  if(!reef&&!cliff&&!base)return;
+  const g=it.sheet.getContext('2d'),w=it.fw,h=it.fh;
+  const strip=Math.min(h,Math.max(2,Math.ceil(h*(reef ? .31 : base ? .07 : .124))));
+  const im=g.getImageData(0,h-strip,w,strip),d=im.data;
+  for(let x=0;x<w;x++){
+   const u=x/w,rough=.095*Math.sin(u*26)+.055*Math.cos(u*57)+.033*Math.sin(u*157);
+   for(let y=0;y<strip;y++){
+    const i=4*(y*w+x),s=y/(strip-1);
+    const v=Math.min(1,Math.max(0,(s-.22+rough)/.59));
+    const alpha=v*v*(3-2*v);
+    d[i]*=1-s*.34;d[i+1]*=1-s*.24;d[i+2]*=1-s*.12;
+    d[i+3]*=1-alpha;
+   }
+  }
+  g.putImageData(im,0,h-strip);
+  if(base){
+   const n=Math.ceil(.12*h),top=g.getImageData(0,0,w,n);
+   for(let y=0;y<n;y++){
+    const f=1-y/n;
+    for(let x=0;x<w;x++){
+     const i=4*(y*w+x);
+     top.data[i]*=1-.54*f;top.data[i+1]*=1-.37*f;top.data[i+2]*=1-.14*f;
+    }
+   }
+   g.putImageData(top,0,0);
+  }
+ }
  function grade(it,scale){
   const style=styles.get(it.id);
-  if(!style){if(setDressing.test(it.id))atmosphere(it.sheet,false);return}
+  if(!style){
+   if(setDressing.test(it.id)){
+    atmosphere(it.sheet,false,it.id.startsWith('luz_'));
+    coastEdge(it);
+   }
+   return;
+  }
   const pad=Math.ceil(style[2]*Math.max(.5,scale))+2,w=it.fw+2*pad,h=it.fh+2*pad;
   const sheet=canvas(w*it.frames,h),g=sheet.getContext('2d',{willReadFrequently:true});
   for(let i=0;i<it.frames;i++){
@@ -78,5 +141,5 @@
   if(id==='moeda'||id==='cv_cristal'||id==='cv_ore'||id==='diamante')return 3;
   return 2;
  }
- root.CostaContrast={grade,actor,priority,background:c=>atmosphere(c,true)};
+ root.CostaContrast={grade,actor,priority,background:(c,dusk)=>atmosphere(c,true,dusk)};
 })(window);

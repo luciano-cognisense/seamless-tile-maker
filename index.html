@@ -737,7 +737,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <script src="enseada/farol.js"></script>
 <script src="enseada/objetivos.js?v=3"></script>
 <script src="enseada/camera.js?v=2"></script>
-<script src="enseada/contraste.js?v=2"></script>
+<script src="enseada/contraste.js?v=4"></script>
+<script src="enseada/luz.js?v=2"></script>
 <script src="enseada/tide.js"></script>
 <script>
 (()=>{
@@ -1772,7 +1773,15 @@ function sunPier(name,T){
  if(name.startsWith('pilar')){
   post(26,18,0,true);post(51,23,0);
   g.save();g.translate(30,8);g.rotate(-.32);R(0,0,8,91,'#422330');R(0,0,2,91,'#a16136');g.restore();
-  R(26,0,48,96,grad(0,0,0,96,['#02335600','#01426763','#0029469c']));
+  // The waterline is placed by the scene, not repeated every 96 pixels.
+  // Clip the salt patina to the timber instead of painting the gap between posts.
+  g.save();g.globalCompositeOperation='source-atop';
+  R(24,0,54,96,grad(0,0,0,96,['#28173022','#0028444a','#28173022']));
+  for(const [x,w] of [[26,18],[51,23]]){
+   R(x+1,0,1.6,96,'#ffc79557');R(x+w-3,0,3,96,'#0c102e7f');
+   for(let i=0;i<10;i++)R(x+2+r()*(w-5),r()*92,.9+r()*.7,4+r()*17,'#ffd58c40');
+  }
+  g.restore();
  }else{
   const has=name.endsWith('_poste'),l=/plat_(l|single)/.test(name)?3:0,rr=/plat_(r|single)/.test(name)?93:96;
   if(has){post(26,18,26,true);post(51,23,27);R(51,38,23,34,grad(0,38,0,34,['#251429','#21182900']))}
@@ -1783,6 +1792,18 @@ function sunPier(name,T){
    R(x,0,w,30,'#43202b');R(x+1,1,w-2,27,grad(0,0,0,29,['#ffda88','rgb('+(206+b)+','+(127+b)+',54)','#fab755','#a14c21','#713121']));
    R(x+1,2,w-2,2,'#ffdf8e');R(x+1,14,w-2,2,'#ffd580');R(x+1,16,w-2,2,'#b36126');R(x+1,18,2,8,'#dc843c');
    for(let k=0;k<36;k++)R(x+3+r()*(w-9),2+r()*25,.6+r()*5,.65+r(),k%3?'#6f301a44':'#ffefa262');
+   // Planed edges and wavy growth rings on the upper faces.
+   g.save();g.beginPath();g.rect(x+1,2,w-2,12);g.clip();
+   for(let j=0;j<5;j++){
+    const y=3+j*2.2+r(),amp=r()*4-2;
+    g.strokeStyle=j%2?'#fcda895f':'#6c341866';g.lineWidth=.72;g.beginPath();
+    g.moveTo(x,y);g.bezierCurveTo(x+w*.4,y+amp,x+w*.54,y-amp*1.3,x+w,y);g.stroke();
+   }
+   if(r()<.31){
+    g.beginPath();g.ellipse(x+w*.46,8,4.6,1.42,.07,0,2*Math.PI);
+    g.strokeStyle='#763d2285';g.stroke();R(x+w*.46-1.8,7.6,3.6,1.1,'#86482299');
+   }
+   g.restore();
    if(i!==2||r()>.4)bolt(x+w/2,21)
   }
   if(has){
@@ -1800,7 +1821,13 @@ function coastalImage(name,T,cfg){const im=bakedRGBA(W1_WATER_RGBA,name,T);
   for(let i=0;i<a.length;i+=4){
    const x=i/4%T/T,y=Math.floor(i/4/T)/T;
    a[i]=a[i]*.81;a[i+1]=a[i+1]*1.07;a[i+2]=a[i+2]*1.32+6;
-   if(top&&a[i+3]>20&&a[i+1]>158&&y<.56){
+   if(cfg.farol){
+    const crest=Math.max(0,Math.min(1,(a[i+1]-165)/60));
+    a[i]=a[i]*.85+22+crest*117;
+    a[i+1]=a[i+1]*.66+crest*52;
+    a[i+2]=a[i+2]*.82+13-crest*13;
+   }
+   if(!cfg.farol&&top&&a[i+3]>20&&a[i+1]>158&&y<.72){
     const v=Math.sin((x*2+tick*.25)*6.28+Math.floor(y*48))>.26?1:.6;
     a[i]+=53*v;a[i+1]+=27*v;a[i+2]+=38*v;
    }
@@ -2463,7 +2490,7 @@ function getParallax(lv=cur()){
   canvas.width=31*K0.T;canvas.height=Math.round(10.5*K0.T);
   const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
   g.drawImage(BGI['w1:poente'],0,0,canvas.width,canvas.height);
-  window.CostaContrast.background(canvas);
+  window.CostaContrast.background(canvas,true);
    PAR={key,layers:[{canvas,sp:{t:'img',name:'poente',top:1,sp:.25,sy:.08}}]};return PAR
  }
  if(K0.cfg.enseada&&coastScene()&&BGI['w1:enseada']){
@@ -2590,7 +2617,8 @@ function drawObjs(g,lv,zz,x0,y0,ts,vw,vh){
   g.translate(px,py);if(sceneTime!=null)window.Mare.pose(g,o,ts,sceneTime);if(o.f)g.scale(-1,1);const swap=playSwaps?.find(q=>q.obj.id===o.id&&q.obj.x===o.x&&q.obj.y===o.y);if(swap)g.drawImage(swap.img,-it.anc[0]*k,-it.anc[1]*k,w,h);else g.drawImage(it.sheet,fr*it.fw,0,it.fw,it.fh,-it.anc[0]*k,-it.anc[1]*k,w,h);g.restore()})}
 // Light positions are normalized within each sprite, including mirrored placement.
 const HARBOR_LAMPS={cabine_popa:[[.12,.52,.75],[.88,.52,.75]],poste_luz:[[.76,.25,1.5]],guindaste:[[.18,.26,1.35]],barraca_n:[[.22,.57,1.15],[.79,.57,1.15]],armazem:[[.15,.76,1.25],[.58,.76,1.25]],lampiao:[[.5,.63,.85]],lampiao_g:[[.5,.55,.9]],casco_livre:[[.27,.36,1.2],[.80,.36,1.2]],casco_carga:[[.27,.36,1.2],[.80,.36,1.2]],galeao:[[.77,.69,1.25]]};
-function harborLights(g,lv,x0,y0,ts,vw,vh){
+function harborLights(g,lv,x0,y0,ts,vw,vh,t=0){
+ if(K.cfg.travessia)window.CostaLuz.paint(g,lv,x0,y0,ts,vw,vh,t,!!K.cfg.farol);
  if(!['w1','w2','w3','w4','w5','w6','w7','w8'].includes(K.cfg.world))return;
  if(K.cfg.world!=='w2'){
   const tones={lampiao:'#ffae47',fogueira:'#ffb442',lanterna_teto:'#ffb744',forja:'#ff8024',cristal_azul:'#3ab4ff',cristal_roxo:'#a569ff',cristal_gelo:'#5bdfff',tocha_azul:'#30e7ff',cristal_turquesa:'#33fadd',cogumelo_luz:'#69edff'};
@@ -2855,7 +2883,7 @@ function render(g,vw,vh,vx,vy,z,o){
   g.restore();
  }
  if(sceneTime!=null)window.Mare.surface(g,lv,x0,y0,ts,c0,c1,sceneTime,cfg.farol?22:7);
- harborLights(g,lv,x0,y0,ts,vw,vh);
+ harborLights(g,lv,x0,y0,ts,vw,vh,sceneTime??0);
  if(o.ui&&designMode==='layout')drawDesign(g,lv,x0,y0,ts,c0,c1,r0,r1);
  if(o.grid&&ts>=14){g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1;g.beginPath();
   for(let c=c0;c<=c1+1;c++){const x=Math.round(x0+c*ts)+.5;g.moveTo(x,Math.max(0,y0));g.lineTo(x,Math.min(vh,y0+h))}
@@ -3070,7 +3098,7 @@ function exportPng(){const lv=cur(),T=K.T;let z=1;const maxS=16000;if(lv.cols*T>
  const c=document.createElement('canvas');c.width=Math.round(lv.cols*T*z);c.height=Math.round(lv.rows*T*z);render(c.getContext('2d'),c.width,c.height,0,0,z,{grid:false,markers:false,ui:false});
  c.toBlob(b=>download(`${slug(lv.nome)}.png`,b))}
 async function harborLightFiles(lv,prefix,key){
- if(K.cfg.world==='w2'?!K.cfg.nightArt:!lv.obj.some(o=>/^(lampiao|fogueira|lanterna_teto|forja|cristal_azul|cristal_roxo|cristal_gelo|tocha_azul|cristal_turquesa|cogumelo_luz)$/.test(o.id)))return [];
+ if(!K.cfg.travessia&&(K.cfg.world==='w2'?!K.cfg.nightArt:!lv.obj.some(o=>/^(lampiao|fogueira|lanterna_teto|forja|cristal_azul|cristal_roxo|cristal_gelo|tocha_azul|cristal_turquesa|cogumelo_luz)$/.test(o.id))))return [];
  const files=[],scale=.5,T=K.T*scale,W=lv.cols*T,H=lv.rows*T,step=2048;
  for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){const cv=document.createElement('canvas');cv.width=Math.ceil(Math.min(step,W-x));cv.height=Math.ceil(Math.min(step,H-y));harborLights(cv.getContext('2d'),lv,-x,-y,T,cv.width,cv.height);files.push({name:`${prefix}/luzes/${key}_${x}_${y}.png`,data:await U().canvasBytes(cv)});}
  return files;
@@ -3132,6 +3160,7 @@ async function nativeFiles(prefix){
  cache.clear();
  files.push(G.text(prefix+'/projeto.json',JSON.stringify(projJson())),G.text(prefix+'/LEIA-ME.txt',`Caveaust Studio | Godot 4.3+
 Copie a pasta ${prefix} inteira para res:// e abra fases/*.tscn.
+A iluminação ambiente é exportada em texturas estáticas. Após mover uma fonte de luz, gere novamente a exportação pelo Studio.
 As camadas agua, fundo e frente usam o mesmo tileset.tres. A camada agua_visual é apenas um reflexo sem colisão.
 Objetos inteiros são instâncias de objetos/*.tscn. Edite a cena original para alterar todas as cópias.
 Colisões manuais são filhos de corpos estáticos ou móveis. O espelhamento respeita a âncora de cada arte.
