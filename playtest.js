@@ -220,6 +220,11 @@ function create(phase,inventory=0){
   if(story.length)encounter(action);
   // Optional annex: only maps declaring a grotto enable this transition.
   const grotto=phase.gruta;
+  if(grotto&&s.ground){
+   const near=p=>p&&Math.abs(s.x-p.x)<1.4&&Math.abs(s.y-p.y)<1;
+   if(near(grotto.entrada)){s.tip=s.inventory>=2?'E para entrar na Gruta das Marés.':'Uma passagem oculta. Procure uma picareta.';s.prompt=s.inventory>=2?'Entrar':'Examinar'}
+   if(near(grotto.destino)||near(grotto.saida)){s.tip='E para retornar à Enseada.';s.prompt='Retornar'}
+  }
   if(grotto&&action&&s.ground){
    const near=p=>p&&Math.abs(s.x-p.x)<1.4&&Math.abs(s.y-p.y)<1;
    const inside=s.x>=grotto.destino.x-2;
@@ -287,7 +292,7 @@ function create(phase,inventory=0){
    face:point.dir===-1?-1:1,vx:0,vy:0});
   return true;
  }
- return {surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {gruta:phase.gruta,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 function stepCamera(r,old,dt,manual=null){
  const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
@@ -434,6 +439,20 @@ function drawScene(g,L,runtime,view,image){
  const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
  L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
+ if(runtime.gruta){
+  const left=(runtime.gruta.destino.x-2.5-cam)*ts;
+  if(left<cv.width){
+   g.save();g.beginPath();g.rect(Math.max(0,left),0,cv.width-Math.max(0,left),cv.height);g.clip();
+   const shade=g.createLinearGradient(0,0,0,cv.height);
+   shade.addColorStop(0,'rgba(7,19,31,.82)');shade.addColorStop(.55,'rgba(12,35,49,.45)');shade.addColorStop(1,'rgba(5,19,30,.72)');
+   g.fillStyle=shade;g.fillRect(0,0,cv.width,cv.height);
+   for(const o of runtime.coin)if(o.id==='cv_cristal'&&o.x>=runtime.gruta.destino.x&&!s.coins.has(o)){
+    const x=(o.x-cam)*ts,y=(o.y-camY)*ts,r=ts*1.6;
+    const light=g.createRadialGradient(x,y,0,x,y,r);light.addColorStop(0,'rgba(106,237,224,.38)');light.addColorStop(1,'rgba(106,237,224,0)');g.fillStyle=light;g.fillRect(x-r,y-r,r*2,r*2);
+   }
+   g.restore();
+  }
+ }
  if(!runtime.farol)for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
   g.save();g.lineWidth=ts*.075;g.strokeStyle='#59452e';g.beginPath();g.moveTo(x-ts*.53,top-ts*.22);g.lineTo(x-ts*.53,bottom+ts*.35);g.moveTo(x+ts*.53,top-ts*.22);g.lineTo(x+ts*.53,bottom+ts*.35);g.stroke();
   g.lineWidth=ts*.026;g.strokeStyle='#cab385';g.beginPath();g.moveTo(x-ts*.48,top-ts*.22);g.lineTo(x-ts*.48,y+ts*.25);g.moveTo(x+ts*.58,top-ts*.22);g.lineTo(x+ts*.58,y+ts*.25);g.stroke();
