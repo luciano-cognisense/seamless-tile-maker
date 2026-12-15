@@ -194,6 +194,11 @@ function create(phase,inventory=0){
    if(!keys.jump&&s.vy< -4)s.vy=Math.max(s.vy,-4);
    s.vy=Math.min(15,s.vy+22*dt)}
   let nx=clamp(s.x+s.vx*dt,half,W-half);
+  // The annex is reached only through its portal, never across the map seam.
+  if(phase.gruta){
+   const seam=phase.gruta.destino.x-2.5;
+   nx=s.x<seam?Math.min(nx,seam-half):Math.max(nx,seam+half);
+  }
   for(let r=Math.floor(s.y-height+.03);r<=Math.floor(s.y-.04);r++){
    if(dir>0&&solid(Math.floor(nx+half),r))nx=Math.min(nx,Math.floor(nx+half)-half-.001);
    if(dir<0&&solid(Math.floor(nx-half),r))nx=Math.max(nx,Math.floor(nx-half)+1+half+.001);
