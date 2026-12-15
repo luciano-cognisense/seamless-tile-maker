@@ -166,8 +166,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 .welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
-<link rel="stylesheet" href="studio.css?v=13">
-<script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="godot-design.js?v=5"></script></head>
+<link rel="stylesheet" href="studio.css?v=14">
+<script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="enseada/construcao.js?v=1"></script><script src="godot-design.js?v=5"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
 <div class="app">
@@ -345,7 +345,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <p class="hint">O kit traz atlas, tiles avulsos, tiles.json, TileSet do Godot 4 (colisão, terrenos autotile, animação da água) e a cena de exemplo.</p>
   </div>
 </div>
-<div id="sideLvl" hidden><section id="jumpPanel" hidden aria-labelledby="jumpTitle">
+<div id="sideLvl" hidden><section id="buildPanel" hidden aria-label="Construir"></section><section id="jumpPanel" hidden aria-labelledby="jumpTitle">
  <h2 id="jumpTitle">Level Design</h2>
  <div id="labTabs" hidden><button class="btn sm" id="showJumps" aria-pressed="true">Saltos</button><button class="btn sm" id="showRoute" aria-pressed="false">Mapa</button><button class="btn sm" id="showPatrol" aria-pressed="false">Inimigos</button><button class="btn sm" id="showCave" aria-pressed="false">Gruta</button></div>
  <section id="agentPanel" hidden>
@@ -647,7 +647,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
      <input id="jumpTimeline" type="range" min="0" step="1" value="0" aria-label="Quadro do salto"><output id="jumpClock"></output>
      <button class="btn sm" id="jumpTouch">Ir ao pouso</button><button class="btn sm" id="jumpCurves">Voltar às curvas</button>
     </div>
-    <div class="tgrid" id="lTools"></div><div id="designTools"><button id="moduleTab" class="btn sm">Módulos</button><button class="btn sm" id="showPhysics" aria-pressed="false">Colisões</button><button class="btn sm" id="lCamera" aria-haspopup="dialog">Câmera</button><button class="btn sm" id="refToggle">Cena de referência</button></div>
+    <div class="tgrid" id="lTools"></div><div id="designTools"><button id="buildTab" class="btn sm" aria-pressed="false" aria-controls="buildPanel">Construir</button><button id="moduleTab" class="btn sm">Módulos</button><button class="btn sm" id="showPhysics" aria-pressed="false">Colisões</button><button class="btn sm" id="lCamera" aria-haspopup="dialog">Câmera</button><button class="btn sm" id="refToggle">Cena de referência</button></div>
     <div id="objInspector" class="edit-inspector" hidden>
      <div class="inspect-heading"><strong id="objCount">Nenhum objeto selecionado</strong><button class="btn sm" id="objClear">Limpar seleção</button><label>Encaixe <select id="objSnap" aria-label="Precisão do encaixe"><option value="0.08333333333333333">1/12 tile</option><option value="0.25">1/4 tile</option><option value="1">1 tile</option></select></label></div>
      <div class="inspect-controls"><label>X <input type="number" step="0.0833333333" id="objX" title="Posição X do primeiro selecionado; move o conjunto" aria-label="Posição X em tiles"></label><label>Y <input type="number" step="0.0833333333" id="objY" title="Posição Y do primeiro selecionado; move o conjunto" aria-label="Posição Y em tiles"></label><button class="btn sm" id="objDup" title="Ctrl+D">Duplicar</button><button class="btn sm" id="objGroup">Agrupar</button><button class="btn sm" id="objUngroup">Desagrupar</button><button class="btn sm" id="objMirror" title="F">Espelhar</button><button class="btn sm" id="lObjDepth" title="L">Camada</button><button class="btn sm" id="objDelete" title="Delete">Excluir</button></div>
@@ -2327,6 +2327,7 @@ const MK=Object.fromEntries(MARKS.map(m=>[m.id,m]));
 const TOOLS=[['pincel','Pincel','B'],['retangulo','Retângulo','R'],['balde','Balde','G'],['borracha','Borracha','E'],['mao','Mão','H'],['conta','Conta-gotas','I'],['selecao','Área','S'],['objeto','Selecionar objetos','O']];
 
 /* ---------- modelo ---------- */
+let builder=null;
 let PROJ={versao:1,levels:[],cur:0},K=null,cache=new Map(),animF=0,animT=0;
 const view={x:0,y:0,z:.6};
 let hoverW=null,selR=null,selDrag=null,clip=null,pasting=false,moving=null,tool='pincel',sel={kind:'tile',id:'#'},showGrid=true,showMk=true,dirty=true,hover=null,stroke=null,undo=[],redo=[],pan=null,space=false,rectA=null,lastCell=null,visited=null;
@@ -2782,6 +2783,13 @@ function setPhysics(){
  Object.assign(o,details(o));editObjs(a);syncPhysics();dirty=true
 }
 function setupDesign(){
+ builder=window.CaveBuild.install({cur,kit:()=>K,objMap,tileAt,setTool,toast,redraw:()=>dirty=true,
+  apply({cells,objects}){
+   const lv=cur();begin();
+   for(const t of cells)setCell(lv,t.l,t.c,t.r,t.ch);
+   if(objects.length)setObjs(lv,[...(lv.obj||[]),...remapGroups(objects)]);
+   commit();dirty=true;
+  }});
  $('#lTools').append($('#designTools'));
  $('#physBox').onchange=setPhysics;
  $('#showPhysics').onclick=()=>{designMode=designMode==='layout'?'art':'layout';$('#showPhysics').classList.toggle('on',designMode==='layout');$('#showPhysics').setAttribute('aria-pressed',designMode==='layout');$('#physLegend').hidden=designMode!=='layout';dirty=true};
@@ -2827,7 +2835,7 @@ function objInit(){
 
 /* ---------- desenho ---------- */
 function render(g,vw,vh,vx,vy,z,o){
- const lv=cur(),T=K.T,ts=T*z,cfg=K.cfg;
+ const lv=(o.ui&&builder?.preview())||cur(),T=K.T,ts=T*z,cfg=K.cfg;
  g.fillStyle='#0d0f12';g.fillRect(0,0,vw,vh);
  const x0=-vx*z,y0=-vy*z,w=lv.cols*ts,h=lv.rows*ts;
  const gr=g.createLinearGradient(0,y0,0,y0+h);gr.addColorStop(0,cfg.bg[0]);gr.addColorStop(1,cfg.bg[1]);g.fillStyle=gr;g.fillRect(x0,y0,w,h);
@@ -2856,6 +2864,7 @@ function render(g,vw,vh,vx,vy,z,o){
   g.fillStyle=d.cor;g.strokeStyle='#000b';g.lineWidth=Math.max(1.5,ts*.04);g.beginPath();g.arc(cx,cy,ts*.34,0,6.283);g.fill();g.stroke();
   g.fillStyle='#10131a';g.font=`${Math.round(ts*.36)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(d.ic,cx,cy+ts*.02)}
  if(o.ui&&$('#lZones').checked)window.CaveCamera.overlay(g,lv.zonasCamera||[],x0,y0,ts);
+ if(o.ui&&tool==='construir'){builder.overlay(g,x0,y0,ts);return}
  if(o.ui){drawObjSel(g,lv,x0,y0,ts);if(sel.kind==='obj'&&hoverW&&tool==='pincel'){const it=objMap().get(sel.id);if(it){const k=ts/K.T;g.globalAlpha=.55;g.drawImage(it.sheet,0,0,it.fw,it.fh,x0+snapObj(hoverW.x)*ts-it.anc[0]*k,y0+snapObj(hoverW.y)*ts-it.anc[1]*k,it.fw*k,it.fh*k);g.globalAlpha=1}}
   g.strokeStyle='#3ddc97aa';g.lineWidth=2;g.strokeRect(x0+.5,y0+.5,w,h);
   if(selR){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([7,5]);g.strokeRect(x0+selR.c0*ts+1,y0+selR.r0*ts+1,(selR.c1-selR.c0+1)*ts-2,(selR.r1-selR.r0+1)*ts-2);g.setLineDash([]);g.fillStyle='#ffffff14';g.fillRect(x0+selR.c0*ts,y0+selR.r0*ts,(selR.c1-selR.c0+1)*ts,(selR.r1-selR.r0+1)*ts)}
@@ -2912,8 +2921,8 @@ function commit(){if(stroke&&stroke.length){undo.push(stroke);if(undo.length>300
 function applyOps(ops,inv){const lv=cur();for(const o of(inv?[...ops].reverse():ops)){if(o.t===3){lv.gruta=window.CaveGrotto.read(inv?o.o:o.n)}
  else if(o.t===4){delete lv.gruta;Object.assign(lv,dec(inv?o.o:o.n));cache.clear();PAR=null;refreshLevels(true)}
  else if(o.t===0){lv.L[o.l][o.i]=inv?o.o:o.n;invalidate(o.i%lv.cols,Math.floor(o.i/lv.cols))}else if(o.t===2){lv.obj=JSON.parse(inv?o.o:o.n)}else{lv.mk=JSON.parse(inv?o.o:o.n)}}dirty=true}
-function doUndo(){const s=undo.pop();if(!s)return;applyOps(s,true);redo.push(s);clearObjSel();scheduleSave()}
-function doRedo(){const s=redo.pop();if(!s)return;applyOps(s,false);undo.push(s);clearObjSel();scheduleSave()}
+function doUndo(){builder?.reset();const s=undo.pop();if(!s)return;applyOps(s,true);redo.push(s);clearObjSel();scheduleSave()}
+function doRedo(){builder?.reset();const s=redo.pop();if(!s)return;applyOps(s,false);undo.push(s);clearObjSel();scheduleSave()}
 
 /* ---------- seleção, copiar, colar, mover ---------- */
 const norm=(a,b)=>({c0:Math.min(a.c,b.c),r0:Math.min(a.r,b.r),c1:Math.max(a.c,b.c),r1:Math.max(a.r,b.r)});
@@ -2932,7 +2941,7 @@ function flipClip(cl){const o={world:cl.world,w:cl.w,h:cl.h,cells:{},objects:(cl
  // postes/escadas simétricos; peças com lado (rampas) não existem nesta paleta
  return o}
 function doCopy(cut){if(tool==='objeto'&&selected().length){const a=selected().map(i=>cur().obj[i]),x=Math.min(...a.map(o=>o.x)),y=Math.min(...a.map(o=>o.y));objClip=a.map(o=>({...o,x:o.x-x,y:o.y-y}));objClip.world=K.cfg.world;toast(a.length+' objetos copiados');if(cut)deleteSelection();return}if(!selR){toast('Selecione uma área com a ferramenta Seleção (S)');return}clip=grab(selR);clip.world=K.cfg.world;toast(`${clip.w} × ${clip.h} copiado`);if(cut){begin();clearRect(selR);commit()}}
-function doPaste(){if(tool==='objeto'&&!objClip){toast('Copie objetos antes de colar');return}if(tool==='objeto'&&objClip){if(objClip.world!==K.cfg.world){toast('A cópia pertence a outro mundo');return}const lv=cur(),x=hoverW?snapObj(hoverW.x):lv.cols/2,y=hoverW?snapObj(hoverW.y):lv.rows/2,a=remapGroups(objClip),ids=a.map((_,i)=>i),placed=translateObjs(a,ids,x,y,lv.cols,lv.rows),n=lv.obj.length;editObjs([...lv.obj,...placed]);selectObjs(placed.map((_,i)=>n+i));return}if(!clip){toast('Nada copiado ainda');return}if(clip.world&&clip.world!==K.cfg.world){toast('A cópia pertence a outro mundo');return}pasting=true;selR=null;dirty=true}
+function doPaste(){if(tool==='construir')setTool('selecao');if(tool==='objeto'&&!objClip){toast('Copie objetos antes de colar');return}if(tool==='objeto'&&objClip){if(objClip.world!==K.cfg.world){toast('A cópia pertence a outro mundo');return}const lv=cur(),x=hoverW?snapObj(hoverW.x):lv.cols/2,y=hoverW?snapObj(hoverW.y):lv.rows/2,a=remapGroups(objClip),ids=a.map((_,i)=>i),placed=translateObjs(a,ids,x,y,lv.cols,lv.rows),n=lv.obj.length;editObjs([...lv.obj,...placed]);selectObjs(placed.map((_,i)=>n+i));return}if(!clip){toast('Nada copiado ainda');return}if(clip.world&&clip.world!==K.cfg.world){toast('A cópia pertence a outro mundo');return}pasting=true;selR=null;dirty=true}
 function doDelete(){if(!selR)return;begin();clearRect(selR);commit()}
 function doFlip(){if(pasting&&clip){clip=flipClip(clip);dirty=true}else if(selR){const cl=flipClip(grab(selR));begin();clearRect(selR);pasteClip(cl,selR.c0,selR.r0);commit()}}
 const builtinStamps=[{"name":"Mercante completo","world":"w2","clip":{"w":12,"h":10,"cells":{"agua":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"fundo":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"frente":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,85,85,0,0,0,0,0,0,68,68,68,68,68,68,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"objects":[{"id":"casco_livre","x":5.8,"y":8.989999999999998,"z":"atras","f":0},{"id":"mastro_carga","x":4.25,"y":7.1,"z":"atras","f":0},{"id":"mastro_latino","x":7.85,"y":6.08,"z":"atras","f":0},{"id":"cabine_popa","x":8,"y":7.12,"z":"meio","f":0},{"id":"guarda_corpo","x":3.5,"y":7.06,"z":"meio","f":0},{"id":"guarda_corpo","x":4.5,"y":7.06,"z":"meio","f":0},{"id":"guarda_corpo","x":5.5,"y":7.06,"z":"meio","f":0},{"id":"guarda_corpo","x":7.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":8.5,"y":6.06,"z":"meio","f":0},{"id":"escada_naval","x":6.5,"y":7.08,"z":"frente","f":0},{"id":"escotilha","x":5.0,"y":7.15,"z":"frente","f":0},{"id":"barril","x":3.8,"y":7.12,"z":"frente","f":0},{"id":"espuma_casco","x":5.8,"y":8.62,"z":"frente","f":0}],"mk":[]}},{"name":"Pesqueiro completo","world":"w2","clip":{"w":10,"h":10,"cells":{"agua":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"fundo":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"frente":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,85,85,85,85,0,0,0,0,0,0,0,0,0,0,0,0,0]},"objects":[{"id":"casco_pesqueiro","x":5,"y":9.05,"z":"atras","f":0},{"id":"mastro_latino","x":4.9,"y":8.08,"z":"atras","f":0},{"id":"guarda_corpo","x":3.5,"y":8.02,"z":"meio","f":0},{"id":"guarda_corpo","x":6.5,"y":8.02,"z":"meio","f":0},{"id":"barril","x":3.8,"y":8.08,"z":"frente","f":0},{"id":"caixa_p","x":6.25,"y":8.08,"z":"frente","f":0}],"mk":[]}},{"name":"Pirata completo","world":"w2","clip":{"w":14,"h":10,"cells":{"agua":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"fundo":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"frente":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,85,85,0,0,0,0,0,85,85,85,0,0,0,0,68,68,68,68,68,68,68,68,68,68,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"objects":[{"id":"casco_pirata","x":7,"y":9.76,"z":"atras","f":0},{"id":"cabine_popa","x":10.5,"y":7.12,"z":"meio","f":0},{"id":"cabine_popa","x":3,"y":7.12,"z":"meio","f":0},{"id":"mastro_pirata","x":5.7,"y":7.1,"z":"atras","f":0},{"id":"mastro_pirata","x":8.7,"y":7.1,"z":"atras","f":0},{"id":"mastro_latino","x":10.7,"y":6.08,"z":"atras","f":0},{"id":"guarda_corpo","x":2.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":3.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":9.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":10.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":11.5,"y":6.06,"z":"meio","f":0},{"id":"guarda_corpo","x":5.5,"y":7.06,"z":"meio","f":0},{"id":"guarda_corpo","x":6.5,"y":7.06,"z":"meio","f":0},{"id":"guarda_corpo","x":7.5,"y":7.06,"z":"meio","f":0},{"id":"escada_naval","x":4.5,"y":7.08,"z":"frente","f":1},{"id":"escada_naval","x":8.5,"y":7.08,"z":"frente","f":0},{"id":"escotilha","x":7,"y":7.13,"z":"frente","f":0},{"id":"canhao","x":5,"y":7.12,"z":"frente","f":0},{"id":"bau","x":10.0,"y":6.12,"z":"frente","f":0},{"id":"espuma_casco","x":7,"y":8.65,"z":"frente","f":0}],"mk":[]}}];
@@ -2969,6 +2978,7 @@ function bindCanvas(){
   if(e.button!==0)return;
   if(window.JumpLab?.active()){cv.focus({preventScroll:true});window.JumpLab.click(worldAt(e));return}
   const p=cellAt(e);
+  if(tool==='construir'){cv.focus({preventScroll:true});builder.down(p);return}
   if(pasting){if(!inb(cur(),p)||p.c+clip.w>cur().cols||p.r+clip.h>cur().rows){toast('O módulo precisa caber inteiro na fase');return}begin();pasteClip(clip,p.c,p.r);commit();return}
   if(tool==='selecao'){if(!inb(cur(),p))return;if(insideR(selR,p)){moving={cl:grab(selR),from:p,r:selR,off:{c:0,r:0}};begin();clearRect(selR);dirty=true}else{selDrag=p;selR=norm(p,p);dirty=true}return}
   if(tool==='conta'){const lv=cur();const m=lv.mk.find(m=>m.c===p.c&&m.r===p.r);if(m){pickItem('mk',m.t)}else for(const l of['frente','fundo','agua']){const ch=get(lv,l,p.c,p.r);if(ch){pickItem('tile',ch);break}}setTool('pincel');return}
@@ -2982,6 +2992,7 @@ function bindCanvas(){
   if(pan){const b=cv.getBoundingClientRect(),k=cv.width/b.width;view.x=pan.vx-(e.clientX-pan.x)*k/view.z;view.y=pan.vy-(e.clientY-pan.y)*k/view.z;dirty=true;return}
   const p=cellAt(e);hover=p;hoverW=worldAt(e);dirty=true;
   if(window.JumpLab?.active()){window.JumpLab.hover(hoverW);return}
+  if(tool==='construir'){builder.move(p);return}
   if(objMove(e))return;
   if(selDrag){selR=norm(selDrag,{c:clamp(p.c,0,cur().cols-1),r:clamp(p.r,0,cur().rows-1)});return}
   if(moving){moving.off={c:clamp(p.c-moving.from.c,-moving.r.c0,cur().cols-1-moving.r.c1),r:clamp(p.r-moving.from.r,-moving.r.r0,cur().rows-1-moving.r.r1)};return}
@@ -2989,16 +3000,17 @@ function bindCanvas(){
  cv.onpointerup=e=>{if(objUp()){dirty=true;return}
   if(pan){pan=null;cv.style.cursor=tool==='mao'||space?'grab':'crosshair';return}
   if(window.JumpLab?.active())return;
+  if(tool==='construir'){builder.up();return}
   if(selDrag){selDrag=null;return}
   if(moving){const m=moving;moving=null;if(!m.off.c&&!m.off.r){if(stroke)applyOps(stroke,true);stroke=null;visited=null;dirty=true;return}const nc=m.r.c0+m.off.c,nr=m.r.r0+m.off.r;pasteClip(m.cl,nc,nr);selR={c0:nc,r0:nr,c1:nc+m.cl.w-1,r1:nr+m.cl.h-1};commit();dirty=true;return}
   if(stroke&&tool==='retangulo'&&rectA){rectFill(rectA,cellAt(e),false);rectA=null}
   commit();dirty=true};
- cv.onpointercancel=()=>{if(objDrag){cur().obj=objDrag.old;objDrag=null}objMarquee=null;pan=null;if(moving&&stroke){applyOps(stroke,true);moving=null;stroke=null}else if(stroke)commit();selDrag=null;rectA=null;dirty=true;syncInspector()};
+ cv.onpointercancel=()=>{builder?.up();if(objDrag){cur().obj=objDrag.old;objDrag=null}objMarquee=null;pan=null;if(moving&&stroke){applyOps(stroke,true);moving=null;stroke=null}else if(stroke)commit();selDrag=null;rectA=null;dirty=true;syncInspector()};
  cv.onpointerleave=()=>{window.JumpLab?.hover(null);hover=null;hoverW=null;dirty=true};
  cv.onwheel=e=>{e.preventDefault();const b=cv.getBoundingClientRect(),k=cv.width/b.width,mx=(e.clientX-b.left)*k,my=(e.clientY-b.top)*k,T=K.T,wx=mx/view.z+view.x,wy=my/view.z+view.y;
   view.z=clamp(view.z*(e.deltaY<0?1.12:1/1.12),.12,3);view.x=wx-mx/view.z;view.y=wy-my/view.z;dirty=true};
  new ResizeObserver(()=>{const w=cv.parentElement;const nw=Math.max(200,w.clientWidth),nh=Math.max(200,w.clientHeight);if(cv.width>200&&cv.height>200){view.x+=(cv.width-nw)/(2*view.z);view.y+=(cv.height-nh)/(2*view.z)}cv.width=nw;cv.height=nh;dirty=true}).observe(cv.parentElement)}
-function setTool(t){endPaste();if(t!=='objeto')clearObjSel();$('#objInspector').hidden=t!=='objeto';$('#areaInspector').hidden=t!=='selecao';if(t==='objeto'){const tab=document.querySelector('#levelTabs [data-panel=objects]');if(tab?.onclick)tab.click();$('#lObjectTree').open=true;syncInspector()}if(t!=='selecao'){selR=null;selDrag=null}pasting=false;tool=t;document.querySelectorAll('#lTools button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#lCanvas').style.cursor=t==='mao'?'grab':'crosshair';rectA=null;dirty=true}
+function setTool(t){endPaste();builder?.toggle(t==='construir');if(t!=='objeto')clearObjSel();$('#objInspector').hidden=t!=='objeto';$('#areaInspector').hidden=t!=='selecao';if(t==='objeto'){const tab=document.querySelector('#levelTabs [data-panel=objects]');if(tab?.onclick)tab.click();$('#lObjectTree').open=true;syncInspector()}if(t!=='selecao'){selR=null;selDrag=null}pasting=false;tool=t;document.querySelectorAll('#lTools button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('#lCanvas').style.cursor=t==='mao'?'grab':'crosshair';rectA=null;dirty=true}
 function pickItem(kind,id){sel={kind,id};document.querySelectorAll('#lPal .pal,#lObjs .pal').forEach(b=>b.classList.toggle('on',b.dataset.k===kind&&b.dataset.id===id));if(kind!=='obj'&&['selecao','objeto','mao'].includes(tool))setTool('pincel');const tag=$('#selectedAsset');if(tag){const b=[...document.querySelectorAll('#lPal .pal,#lObjs .pal')].find(v=>v.dataset.k===kind&&v.dataset.id===id);tag.textContent='Selecionado: '+(b?.title||id)}if(tool==='borracha'||tool==='mao'||tool==='objeto')setTool('pincel')}
 function fit(){if(!K)return;const lv=cur(),cv=$('#lCanvas'),T=K.T;view.z=clamp(Math.min(cv.width/(lv.cols*T),cv.height/(lv.rows*T))*.96,.12,3);view.x=-(cv.width/view.z-lv.cols*T)/2;view.y=-(cv.height/view.z-lv.rows*T)/2;dirty=true}
 
@@ -3013,11 +3025,11 @@ function buildPalette(){syncRef();
  const sep=document.createElement('div');sep.className='sub';sep.style.gridColumn='1/-1';sep.textContent='Marcadores';box.appendChild(sep);
  for(const m of MARKS)mkBtn('mk',m.id,m.nome,null,m);
  pickItem(sel.kind,sel.id);const q=$('#lTileSearch');if(q&&q.value)q.dispatchEvent(new Event('input'))}
-function refreshLevels(keepLab=false){if(!keepLab)window.JumpLab?.reset();syncRef();
+function refreshLevels(keepLab=false){if(tool==='construir')setTool('pincel');if(!keepLab)window.JumpLab?.reset();syncRef();
  const s=$('#lSel');s.innerHTML='';PROJ.levels.forEach((l,i)=>{const o=document.createElement('option');o.value=i;o.textContent=l.nome;s.appendChild(o)});s.value=PROJ.cur;
  const lv=cur();$('#lCamera').textContent='Câmera · '+Math.round((lv.camera?.zoom||1)*100)+'%';const sector=$('#lSector');sector.replaceChildren(new Option('Ir para trecho…',''));for(const [i,s] of (lv.setores||[]).entries())sector.add(new Option(s.nome,String(i)));sector.hidden=!lv.setores?.length;$('#lName').value=lv.nome;$('#lCols').value=lv.cols;$('#lRows').value=lv.rows;$('#lTitle').textContent=lv.nome}
 function switchLevel(i){endPaste();clearObjSel();selR=null;PROJ.cur=clamp(i,0,PROJ.levels.length-1);undo=[];redo=[];cache.clear();refreshLevels();syncInspector();fit();scheduleSave()}
-function resizeLevel(nc,nr){endPaste();clearObjSel();selR=null;const lv=cur();nc=clamp(nc|0,8,256);nr=clamp(nr|0,8,128);if(nc===lv.cols&&nr===lv.rows)return;
+function resizeLevel(nc,nr){if(tool==='construir')setTool('pincel');endPaste();clearObjSel();selR=null;const lv=cur();nc=clamp(nc|0,8,256);nr=clamp(nr|0,8,128);if(nc===lv.cols&&nr===lv.rows)return;
  const L={agua:new Uint8Array(nc*nr),fundo:new Uint8Array(nc*nr),frente:new Uint8Array(nc*nr)},dr=nr-lv.rows;   // âncora: canto inferior esquerdo
  for(const l of LAYERS)for(let r=0;r<lv.rows;r++){const r2=r+dr;if(r2<0||r2>=nr)continue;for(let c=0;c<Math.min(lv.cols,nc);c++)L[l][r2*nc+c]=lv.L[l][r*lv.cols+c]}
  if(lv.gruta){
@@ -3158,7 +3170,7 @@ function initUI(){
  $('#lFit').onclick=fit;$('#lUndo').onclick=doUndo;$('#lRedo').onclick=doRedo;
  const zoomStep=f=>{if(!K)return;const cv=$('#lCanvas'),x=view.x+cv.width/(2*view.z),y=view.y+cv.height/(2*view.z);view.z=clamp(view.z*f,.12,3);view.x=x-cv.width/(2*view.z);view.y=y-cv.height/(2*view.z);dirty=true};
  $('#lZoomIn').onclick=()=>zoomStep(1.25);$('#lZoomOut').onclick=()=>zoomStep(.8);$('#lSaveQuick').onclick=()=>$('#lSave').click();$('#lExportQuick').onclick=()=>$('#lZip').click();
- let clean=false,prior;$('#lClean').onclick=()=>{clean=!clean;const b=$('#lClean');if(clean){prior=[showGrid,showMk];showGrid=false;showMk=false}else{[showGrid,showMk]=prior}$('#lGrid').checked=showGrid;$('#lMk').checked=showMk;b.classList.toggle('on',clean);b.textContent=clean?'Voltar à edição':'Prévia limpa';dirty=true};
+ let clean=false,prior;$('#lClean').onclick=()=>{if(tool==='construir')setTool('pincel');clean=!clean;const b=$('#lClean');if(clean){prior=[showGrid,showMk];showGrid=false;showMk=false}else{[showGrid,showMk]=prior}$('#lGrid').checked=showGrid;$('#lMk').checked=showMk;b.classList.toggle('on',clean);b.textContent=clean?'Voltar à edição':'Prévia limpa';dirty=true};
  $('#lTileSearch').oninput=()=>{const q=studioNorm($('#lTileSearch').value);document.querySelectorAll('#lPal .pal').forEach(b=>b.hidden=!studioNorm(b.title).includes(q))};
  $('#lObjSearch').oninput=()=>buildObjPalette();
  const panels={tiles:['Tiles'],objects:['Objetos'],phase:['Fase','Projeto'],view:['Vista','Ferramentas']};
@@ -3183,6 +3195,10 @@ function initUI(){
    if(e.code==='Space'&&!['INPUT','BUTTON','SELECT'].includes(e.target.tagName)){space=true;$('#lCanvas').style.cursor='grab';e.preventDefault()}
    return
   }
+  if(tool==='construir'){
+   if(e.key==='Escape'){e.preventDefault();builder.escape();return}
+   if(e.key==='Enter'&&e.target===$('#lCanvas')){e.preventDefault();builder.confirmBuild();return}
+  }
   const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
@@ -3196,7 +3212,7 @@ function initUI(){
   if(e.code==='Space'){if(!space){space=true;$('#lCanvas').style.cursor='grab'}e.preventDefault();return}
   const m={b:'pincel',r:'retangulo',g:'balde',e:'borracha',h:'mao',i:'conta',s:'selecao',o:'objeto'}[e.key.toLowerCase()];if(m&&!e.ctrlKey&&!e.metaKey)setTool(m)});
  addEventListener('keyup',e=>{if(e.code==='Space'){space=false;$('#lCanvas').style.cursor=tool==='mao'?'grab':'crosshair'}});
- addEventListener('kit-updated',()=>{window.JumpLab?.reset();K=W().TS;cache.clear();PAR=null;OBJC.clear();try{buildObjPalette()}catch(e){}syncStamps();if(cur()){buildPalette();syncInspector();dirty=true}});
+ addEventListener('kit-updated',()=>{if(tool==='construir')setTool('pincel');window.JumpLab?.reset();K=W().TS;cache.clear();PAR=null;OBJC.clear();try{buildObjPalette()}catch(e){}syncStamps();if(cur()){buildPalette();syncInspector();dirty=true}});
  // restaura autosave
  try{const s=!window.bayRun&&localStorage.getItem('stm-proj-v1');if(s){const o=JSON.parse(s);restoreArt(o);PROJ.levels=o.fases.map(dec);PROJ.cur=clamp(o.atual|0,0,PROJ.levels.length-1);if(o.config){const C=W().CFG;for(const k of Object.keys(C))delete C[k];Object.assign(C,o.config);W().syncUI()}}}catch(e){}
  if(!PROJ.levels.length)PROJ.levels=[newLevel('Fase 1')];

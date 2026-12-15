@@ -125,11 +125,11 @@ body[data-screen=fase] .side{padding-top:12px}
  #mainLvl>.card>:not(.lwrap){flex-shrink:0}
 }
 #lTools #designTools{display:contents}
-#lTools #moduleTab{margin-left:auto}
+#lTools #buildTab{margin-left:auto}
 #lTools #showPhysics,#lTools #refToggle{color:#92e6d2}
 #lTools #designTools .on{background:#24524f}
 #lObjs .pal span,#lPal .pal span{overflow-wrap:anywhere}
-@media(max-width:1020px){#lTools #moduleTab{margin-left:0}}
+@media(max-width:1020px){#lTools #buildTab{margin-left:0}}
 :is(#coverBay,#coverFarol){position:relative;display:grid;grid-template-columns: minmax(0,2fr) minmax(230px,1fr);background:linear-gradient(115deg,#122b3b,#132232);overflow:hidden}
 :is(#coverBay,#coverFarol)[hidden]{display:none!important}
 :is(#coverBay,#coverFarol) img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
@@ -417,3 +417,27 @@ body[data-screen=fase] .side{padding-top:12px}
 #mainLvl.agentActive #lCanvas{cursor:default}
 #mainLvl.agentActive :is(#lFit,#lZoomIn,#lZoomOut,#lSector,#lStat){display:none}
 @media(max-width:800px){#agentBar{flex-wrap:wrap;gap:5px;padding:6px}#agentClock{flex:1}#agentTime{order:2;flex:1 1 50%}#agentPrev{order:1}#agentNext{order:3}#agentExit{font-size:12px}}
+
+/* Construir */
+#sideLvl.building:not(.jumping)>:not(#buildPanel),#buildPanel [hidden]{display:none!important}
+#lTools #buildTab{color:var(--acc);border-color:#3d776f}
+#buildPanel{font-size:13px}
+.buildHead,.buildActions,.buildModes,#buildControls label{display:flex;align-items:center;gap:7px}
+.buildHead{justify-content:space-between;font-size:16px}
+.buildModes{margin:10px 0;padding:3px;background:#0c1520;border-radius:9px}
+.buildModes button,#buildCards button{border:1px solid transparent;background:transparent;font:inherit;color:var(--mut);border-radius:7px;cursor:pointer;flex:1;padding:7px 2px}
+#buildCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#buildCards button{font-size:12px;background:#1b2839;border-color:#324458;color:#d2dfed;padding:0 0 5px;overflow:hidden}
+#buildCards canvas{display:block;width:100%;height:clamp(48px,7.6vh,75px);object-fit:contain;background:linear-gradient(150deg,#3c566a,#142234);margin-bottom:5px}
+#buildCards button:hover,.buildModes button:hover{color:white;border-color:#689796}
+#buildPanel button[aria-pressed=true]{background:#204643;color:#afffea;border-color:var(--acc)}
+#buildControls label{margin:8px 0;flex-wrap:wrap;color:var(--txt);gap:5px;font-size:12px}
+#buildControls output,#buildControls select{margin-left:auto;color:var(--acc);font-variant-numeric:tabular-nums}
+#buildControls input[type=range]{width:100%;margin:0;accent-color:var(--acc)}
+#buildControls input[type=checkbox]{margin:0 2px 0 0;accent-color:var(--acc)}
+.buildBottom{position:sticky;bottom:0;padding:8px 0;background:var(--panel);border-top:1px solid var(--line)}
+.buildActions button{flex:1}
+#buildPanel .btn:disabled{opacity:.48;cursor:default}
+#buildStatus{min-height:35px;color:#c1cfdf;font-size:12px;line-height:1.45;margin-bottom:8px}
+#buildStatus.warn{color:#ffb19c}
+@media(max-width:800px){#buildCards{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}#buildPanel .buildBottom{position:static}}
