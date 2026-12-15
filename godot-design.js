@@ -73,7 +73,8 @@ function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,h
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
   nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
   if(patrols?.has(o))nodes.push('metadata/patrulha = '+q(patrols.get(o)));
-   if(o.f)nodes.push('scale = Vector2(-1, 1)');
+  if(patrols?.get(o)?.kind&&!body)nodes.push("script = "+ref('Script','objetos/fauna.gd'),"tile = "+num(T));
+  if(o.f)nodes.push('scale = Vector2(-1, 1)');
   if(body){
    if(lift){
     const gate=order.findIndex(a=>a.id==='comporta'&&a.uid&&a.uid===o.link);
@@ -100,5 +101,97 @@ func _draw():
   var b:=Vector2(a.x,-.13*u)
   draw_line(a,b,Color("#452039"),.062*u,true)
   draw_line(a,b,Color("#ffbf69"),.025*u,true)`;
-root.CaveGodot={prefab,scene,text,liftScript,hoistScript};
+const faunaScript=`extends Node2D
+## Alvo com origem nos pés, atribuído pelo jogo ou pelo grupo "jogador".
+## O receptor decide como tratar dano, proteção e pisão.
+signal contato(alvo: Node2D, pisao: bool)
+@export var jogador: Node2D
+@export var tile: float = 96.0
+var fase := "patrol"
+var tempo := 0.0
+var relogio := 0.0
+var sentido := 1
+var inicio := 0.0
+var atingiu := false
+var anterior := INF
+var cfg: Dictionary
+var peixe := false
+var arte: AnimatedSprite2D
+
+func _ready() -> void:
+ cfg = get_meta("patrulha", {})
+ if cfg.is_empty() or not cfg.enabled:
+  visible = false
+  set_physics_process(false)
+  return
+ arte = get_node("Arte") as AnimatedSprite2D
+ peixe = cfg.kind == "fish"
+ sentido = int(cfg.dir)
+ if peixe:
+  arte.pause()
+  arte.frame = 0
+
+func _physics_process(delta: float) -> void:
+ if not is_instance_valid(jogador):
+  jogador = get_tree().get_first_node_in_group("jogador") as Node2D
+ var alvo := Vector2(INF, INF)
+ if is_instance_valid(jogador):
+  alvo = get_parent().to_local(jogador.global_position) / tile
+ var pos := position / tile
+ var dt := minf(delta, 0.05)
+ relogio += dt
+ var base := float(cfg.baseY)
+ match fase:
+  "patrol":
+   pos.x += sentido * float(cfg.speed) * dt
+   if pos.x >= cfg.hi or pos.x <= cfg.lo:
+    pos.x = clampf(pos.x, cfg.lo, cfg.hi)
+    sentido *= -1
+   pos.y = base + (0.06 * sin(relogio*4.0) if peixe else 0.10 * sin(relogio*5.0))
+   if absf(alvo.x-pos.x) <= cfg.sense and absf(alvo.y-base) <= cfg.vertical:
+    fase = "warning"
+    tempo = cfg.warning
+    sentido = -1 if alvo.x < pos.x else 1
+    pos.y = base
+  "warning":
+   tempo -= dt
+   if tempo <= 0:
+    fase = "attack"
+    tempo = 0
+    inicio = pos.x
+    atingiu = false
+  "attack":
+   tempo += dt
+   var u := minf(tempo / 0.9, 1.0)
+   pos.x = clampf(inicio + sentido * float(cfg.speed) * u, cfg.lo, cfg.hi)
+   pos.y = base + (-1 if peixe else 1) * float(cfg.reach) * sin(PI * u)
+   if u >= 1.0:
+    fase = "recover"
+    tempo = cfg.cooldown
+    pos.y = base
+  "recover":
+   tempo -= dt
+   if tempo <= 0:
+    fase = "patrol"
+ position = pos * tile
+ arte.flip_h = sentido != int(cfg.dir)
+ if peixe:
+  arte.frame = 2 if fase == "attack" else (1 if fase == "warning" else 0)
+ arte.rotation = (sentido * int(cfg.dir) * (-0.92 if peixe else 0.5) * cos(PI * tempo / 0.9)) if fase == "attack" else 0.0
+ arte.modulate.a = 0.65 if fase == "recover" else 1.0
+ queue_redraw()
+ if fase == "attack" and not atingiu and absf(alvo.x-pos.x)<0.51 and alvo.y>pos.y-0.25 and alvo.y-0.78<pos.y+0.25:
+  atingiu = true
+  contato.emit(jogador, alvo.y>anterior and anterior<=pos.y-0.15)
+ anterior = alvo.y
+
+func _draw() -> void:
+ if fase == "warning":
+  var centro := Vector2.UP * tile * 0.82
+  draw_circle(centro, tile * 0.17, Color("#221937"))
+  draw_arc(centro, tile * 0.17, -PI/2, PI*(1.5 - 2*tempo/float(cfg.warning)), 24, Color("#ffe475"), 3.0, true)
+  draw_line(centro + Vector2.UP*tile*0.10, centro, Color.WHITE, tile*0.045)
+  draw_circle(centro + Vector2.DOWN*tile*0.07, tile*0.024, Color.WHITE)
+`;
+root.CaveGodot={faunaScript,prefab,scene,text,liftScript,hoistScript};
 })(typeof window==='undefined'?globalThis:window);

@@ -9,6 +9,8 @@
   ['cv_caixa',mint],['cv_geode',mint],['cv_ore',mint],['cv_nilo',mint],
   ['cv_inventor',ivory],['cv_cristal',[[252,222,255],2.6,5,[40,14,77]]],
   ['moeda',gold],['diamante',mint],['checkpoint',ivory],['fim',ivory],
+  ['cv_puffin',[[255,194,134],2.6,4.8,[52,19,44]]],
+  ['cv_fish',[[255,189,113],2.6,4.8,[52,19,44]]],
   ['enseada_siri',[[255,173,127],3.1,5.6,[68,12,36]]],
   ['cv_elevador',[[255,231,147],2,4.4,ink]]
  ]);

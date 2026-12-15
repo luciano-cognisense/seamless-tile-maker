@@ -330,3 +330,8 @@ body[data-screen=fase] .side{padding-top:12px}
 #caveBar:not([hidden]){display:flex;align-items:center;gap:8px;padding:8px 12px;background:#162434;border-bottom:1px solid var(--line);font-size:13px}
 #caveNote{flex:1}
 #cavePanel button:disabled{opacity:.45;cursor:default}
+#patrolPanel #foeType{min-width:0;width:46%;flex:1;padding-inline:4px}
+#patrolPanel #foeAdd{flex:0 0 auto}
+#patrolPanel .jumpRange{margin:8px 0}
+#patrolPanel #foeReadout{margin-top:8px}
+#patrolPanel #attackFields{padding-top:3px;border-top:1px solid var(--line)}
