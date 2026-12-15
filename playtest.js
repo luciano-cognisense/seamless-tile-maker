@@ -165,7 +165,7 @@ function create(phase,inventory=0){
   if(s.ground)s.air=bay;
   s.actionHeld=!!keys.action;
   if(s.bursts.length)s.bursts=s.bursts.filter(b=>s.time-b.t<.45);
-  for(const b of bounds)if(b.boat){
+  for(const b of bounds)if(!s.used.has(b.source)&&b.boat){
    b.prev=b.t;b.t=b.base+tide.bob(b.at,s.time);b.b+=b.t-b.prev;
    if(s.ground&&!s.drop&&overlaps(b)&&Math.abs(s.y-b.prev)<.0001)s.y=b.t;
   }
@@ -184,7 +184,7 @@ function create(phase,inventory=0){
   if(pressed&&s.air&&!s.ground&&!s.coyote&&!keys.down&&!s.climbing){
    s.air=false;s.vy=-8.75;s.buffer=s.drop=0;s.launch=0;s.boost=.34;s.spinDir=s.face;s.boostAt=[s.x,s.y];
   }
-  if(pressed&&keys.down&&s.ground){const row=Math.round(s.y);if(s.onLift||bounds.some(b=>!b.solid&&overlaps(b)&&Math.abs(s.y-b.t)<.02)||platform(Math.floor(s.x),row)){s.drop=.24;s.ground=false;s.coyote=s.buffer=0;s.onLift=null;s.y+=.06;s.vy=1.5;}}
+  if(pressed&&keys.down&&s.ground){const row=Math.round(s.y);if(s.onLift||bounds.some(b=>!s.used.has(b.source)&&!b.solid&&overlaps(b)&&Math.abs(s.y-b.t)<.02)||platform(Math.floor(s.x),row)){s.drop=.24;s.ground=false;s.coyote=s.buffer=0;s.onLift=null;s.y+=.06;s.vy=1.5;}}
   s.onLift=null;
   const ladder=[Math.floor(s.y-.3),Math.floor(s.y-.8),Math.floor(s.y+.05)].some(y=>at('fundo',Math.floor(s.x),y)==='H');
   const climb=ladder&&(keys.up||keys.down)&&!s.drop&&!keys.jump;
@@ -220,7 +220,7 @@ function create(phase,inventory=0){
   if(story.length)encounter(action);
   for(const b of bounds){
    const o=b.source;
-   if(!o.breakable||s.used.has(o)||!s.ground||Math.abs(o.x-s.x)>1.4||Math.abs(o.y-s.y)>1.2)continue;
+   if(!o.breakable||o.id==='cv_geode'||s.used.has(o)||!s.ground||Math.abs(o.x-s.x)>1.4||Math.abs(o.y-s.y)>1.2)continue;
    s.tip=s.inventory>=2?'E para abrir a passagem.':'Uma picareta pode abrir esta passagem.';
    s.prompt=s.inventory>=2?'Escavar':'Examinar';
    if(action&&s.inventory>=2){
