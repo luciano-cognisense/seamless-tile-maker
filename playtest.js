@@ -218,6 +218,18 @@ function create(phase,inventory=0){
    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue}
    respawn();tell('Salte sobre o siri para passar.');return}}
   if(story.length)encounter(action);
+  // Optional annex: only maps declaring a grotto enable this transition.
+  const grotto=phase.gruta;
+  if(grotto&&action&&s.ground){
+   const near=p=>p&&Math.abs(s.x-p.x)<1.4&&Math.abs(s.y-p.y)<1;
+   const inside=s.x>=grotto.destino.x-2;
+   const target=inside?(near(grotto.destino)||near(grotto.saida)?grotto.retorno:null):near(grotto.entrada)&&s.inventory>=2?grotto.destino:null;
+   if(target&&Number.isFinite(target.x)&&Number.isFinite(target.y)&&target.x>0&&target.x<W&&target.y>0&&target.y<H){
+    s.x=target.x;s.y=target.y;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=0;s.buddy=null;
+    if(!inside)s.discoveries.add('enseada:gruta');
+    tell(inside?'De volta à Enseada.':'Gruta das Marés descoberta!');
+   }else if(!inside&&near(grotto.entrada)&&s.inventory<2)tell('A picareta é necessária para entrar na gruta.');
+  }
   for(const b of bounds){
    const o=b.source;
    if(!o.breakable||o.id==='cv_geode'||s.used.has(o)||!s.ground||Math.abs(o.x-s.x)>1.4||Math.abs(o.y-s.y)>1.2)continue;
