@@ -335,3 +335,29 @@ body[data-screen=fase] .side{padding-top:12px}
 #patrolPanel .jumpRange{margin:8px 0}
 #patrolPanel #foeReadout{margin-top:8px}
 #patrolPanel #attackFields{padding-top:3px;border-top:1px solid var(--line)}
+
+/* Launch windows in the jump inspector */
+#timingToggle{margin:12px 0 4px;width:100%;border-color:#41877f;color:#92f6de}
+#timingToggle[aria-expanded=true]{background:#143c41}
+#jumpFields.timing :is(.jumpCard,#jumpCount,#jumpSummary),#jumpFields.timing>details{display:none}
+#timingPanel{--safe:#5de1bf;--edge:#ffce70;--enemy:#ff827e;--miss:#77869e}
+#timingStatus,.timingAxis,.timingKey,.timingLane output{font-size:11px;color:#bfd1e5}
+#timingGoal{flex:1;max-width:75%;font-size:12px}
+.timingAxis,.timingKey{display:flex;justify-content:space-between;flex-wrap:wrap}
+.timingAxis{margin:12px 7px 4px}
+.timingLane{border-radius:7px;background:#0b1927;padding:7px 5px;border:1px solid transparent;margin-bottom:5px}
+.timingLane.chosen{border-color:#82d5cd;background:#132838}
+.timingLane .jumpRow{margin:0 3px}
+.timingLane input[type=range]{appearance:none;display:block;box-sizing:border-box;margin:7px 0;width:100%;height:16px;border:none;border-radius:4px;cursor:ew-resize;padding:0;background:var(--bands,#475a70)}
+.timingLane input::-webkit-slider-thumb{appearance:none;width:9px;height:22px;border:2px solid #091523;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #fff}
+.timingLane input::-moz-range-thumb{width:6px;height:20px;border:2px solid #091523;border-radius:4px;background:#fff}
+#timingPanel .timingLane button{width:100%;padding:4px 2px;font-size:12px;color:var(--safe);border-color:transparent;background:#21384a}
+#timingPanel .timingLane button:disabled{color:#d4ddea;background:transparent;opacity:.85}
+.timingKey{gap:5px 10px;justify-content:flex-start;margin:9px 0}
+.timingKey span::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:2px;background:var(--safe)}
+.timingKey span:nth-child(2)::before{background:var(--edge)}
+.timingKey span:nth-child(3)::before{background:var(--enemy)}
+.timingKey span:nth-child(4)::before{background:var(--miss)}
+#timingResult{padding:10px;background:#0b1927;border-radius:7px;margin-bottom:9px}
+#timingResult p{font-size:12px;margin:5px 0 9px;color:#d8e5f3}
+#timingWatch{width:100%}

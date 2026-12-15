@@ -40,37 +40,63 @@
   if(run)r.s.vx=dir*r.runSpeed;
   return r;
  }
- function trace(phase,from,{dir=1,run=false,delay=0,hold=120}={}){
-  const opts={dir,run,hold,delay},r=depart(phase,from,opts),s=r.s;
-  const path=[{x:s.x,y:s.y}];
-  let apex=path[0],second=null,landing=null,reason='Sem pouso';
-  // Release for one tick before pressing again. Holding one key never counts twice.
-  for(let i=0;i<240;i++){
-   const hits=s.hits;
-   r.step(dt,inputAt(i,opts));
-   if(s.deaths){reason=s.hits>hits?'Inimigo':'Queda';break}
-   if(s.boostAt&&!second)second=path[i];
-   const p={x:s.x,y:s.y};path.push(p);
-   if(p.y<apex.y)apex=p;
-   if(s.ground){landing=contact(r);reason=landing?'Pouso':'Contato';break}
-   if(s.won){reason='Chegada';break}
+ // All durations are physics ticks. A timed trial starts at rest, including
+ // when waiting on a moving deck. Never advance enemies in isolation.
+ function trace(phase,from,{dir=1,run=false,delay=0,hold=120,wait=0,settle=0}={}){
+  const opts={dir,run:run&&!wait,hold,delay,wait},r=depart(phase,from,opts),s=r.s;
+  let frames=0,stage='wait',failure='',landing=null,second=null,reason='Sem pouso',touch=null;
+  const point=()=>({x:s.x,y:s.y});
+  function advance(keys){
+   r.step(dt,keys);frames++;
+   if(s.deaths||(settle&&s.hits)){
+    failure=s.hits?'enemy':'fall';
+    reason=s.hits?'Inimigo':'Queda';
+    return false;
+   }
+   return true;
+  }
+  const origin=point();
+  for(let i=0;i<wait;i++){
+   if(!advance({}))break;
+   if(!s.ground||s.won){failure='start';reason='Saída interrompida';break}
+  }
+  const path=[failure?origin:point()];
+  let apex=path[0];
+  if(!failure){
+   stage='flight';
+   for(let i=0;i<240;i++){
+    if(!advance(inputAt(i,opts)))break;
+    if(s.boostAt&&!second)second=path[i];
+    const p=point();path.push(p);
+    if(p.y<apex.y)apex=p;
+    if(s.ground){landing=contact(r);reason=landing?'Pouso':'Contato';touch=frames;break}
+    if(s.won){reason='Chegada';break}
+   }
+  }
+  if(landing&&settle){
+   stage='after';
+   for(let i=0;i<settle&&!s.won;i++){
+    if(!advance({}))break;
+    if(!s.ground){failure='slip';reason='Saiu do piso';break}
+   }
   }
   const end=path[path.length-1];
-  return {path,apex,second,landing,reason,end,delay,hold,dir,run,stomps:s.stomps,hits:s.hits,
-   height:path[0].y-apex.y,distance:Math.abs(end.x-path[0].x),time:(path.length-1)*dt};
+  return {...opts,path,apex,second,landing,reason,end,stomps:s.stomps,hits:s.hits,
+   height:path[0].y-apex.y,distance:Math.abs(end.x-path[0].x),time:(path.length-1)*dt,
+   frames,touch,settle,stage,failure,impact:s.lastHit||null,died:!!s.deaths};
  }
  // Always step the same engine. Backward scrubbing restarts an isolated run,
  // which also rewinds moving platforms, enemies and picked-up items.
  function playback(phase,from,a){
-  const end=a.path.length-1;
-  let runtime,frame=-1,max=end+(a.landing?13:0);
+  const wait=a.wait||0,end=a.touch??(a.settle?a.frames:wait+a.path.length-1);
+  let runtime,frame=-1,max=a.settle?a.frames:end+(a.landing?13:0);
   function seek(to){
    to=clamp(Math.round(to),0,max);
    if(!runtime||to<frame){runtime=depart(phase,from,a);frame=0}
    while(frame<to){
-    runtime.step(dt,frame<end?inputAt(frame,a):{});
+    runtime.step(dt,frame>=wait&&frame<end?inputAt(frame-wait,a):{},!!a.settle);
     frame++;
-    if(runtime.s.deaths){
+    if(runtime.s.deaths&&!a.settle){
      max=frame-1;
      return seek(max);
     }
@@ -102,9 +128,35 @@
    return cost(a)-cost(b)||a.delay-b.delay;
   })[0];
  }
+ // Three seconds of possible launch instants, both endpoints included.
+ const horizon=3*Hz,settleTicks=15;
+ function trial(phase,from,options,wait){
+  return trace(phase,from,{...options,run:false,wait,settle:settleTicks});
+ }
+ function outcome(a,origin,goal=''){
+  if(a.hits)return 'enemy';
+  if(a.failure||!a.landing||a.delay&&!a.second)return 'miss';
+  if(goal?a.landing.id!==goal:a.landing.id===origin)return 'miss';
+  return a.landing.margin<.2?'edge':'safe';
+ }
+ function windows(samples,origin,goal=''){
+  const bands=[],safe=[];
+  for(const a of samples){
+   const state=outcome(a,origin,goal),id=a.landing?.id;
+   let last=bands.at(-1);
+   if(!last||last.state!==state||last.end+1!==a.wait||state==='safe'&&last.id!==id){
+    last={state,id,start:a.wait,end:a.wait};bands.push(last);
+    if(state==='safe')safe.push(last);
+   }else last.end=a.wait;
+  }
+  safe.sort((a,b)=>(b.end-b.start)-(a.end-a.start)||a.start-b.start);
+  const best=safe[0],count=safe.reduce((n,b)=>n+b.end-b.start+1,0);
+  return {bands,count,best,mid:best?Math.floor((best.start+best.end)/2):null};
+ }
  const num=(v,n=2)=>v.toFixed(n).replace('.',',');
  function draw(g,model,x0,y0,t){
-  const {floors,hits,from,traces,aim,hover}=model;
+  const {floors,hits,from,aim,hover,sample,goal,state}=model;
+  const traces=sample?[sample]:model.traces;
   const X=x=>x0+x*t,Y=y=>y0+y*t;
   g.save();
   g.fillStyle='rgba(5,18,35,.36)';g.fillRect(0,0,g.canvas.width,g.canvas.height);
@@ -129,7 +181,7 @@
   for(const a of hits)if(!a.delay||!reachable.has(a.id))reachable.set(a.id,a.delay?double:simple);
   for(const b of floors){
    if(X(b.r)<0||X(b.l)>g.canvas.width)continue;
-   const selected=hover?.id===b.id,shade=reachable.get(b.id);
+   const selected=hover?.id===b.id||goal===b.id,shade=reachable.get(b.id);
    line(X(b.l),Y(b.y),X(b.r),Y(b.y));
    if(selected||shade)stroke(selected?'#fff':shade,selected?5:3,b.moving?[6,5]:[]);
    else{g.strokeStyle='#ecfbff99';g.lineWidth=1.6;g.stroke()}
@@ -138,9 +190,10 @@
   if(!from)return g.restore();
   for(const a of traces){
    const color=a.delay?double:simple;
-   if(a.delay&&!a.second)continue;
+   if(!sample&&a.delay&&!a.second)continue;
    let start=a.second?a.path.indexOf(a.second):0;
    // A very early release can already shorten the first arc.
+   if(sample)start=0;
    if(start&&traces[0].path[start]?.y!==a.path[start].y)start--;
    g.beginPath();
    for(let i=start;i<a.path.length;i++){
@@ -165,12 +218,20 @@
     line(xEnd+5,yEnd-5,xEnd-5,yEnd+5);stroke(miss);
    }
   }
+  if(sample){
+   const p=sample.impact||sample.end;
+   const missed=sample.failure||!sample.landing?sample.reason:sample.delay&&!sample.second?'Sem 2º impulso':'Fora do alvo';
+   const label=sample.impact?.kind||({safe:'Seguro',edge:'Na borda',miss:missed})[state];
+   const color=state==='safe'?simple:state==='edge'?double:miss;
+   if(sample.impact)dot(X(p.x),Y(p.y),miss,8);
+   tag(X(p.x),Y(p.y)-1.4*t,label,color);
+  }
   const startX=X(from.x),startY=Y(from.y);
   if(model.hero)model.hero(g,startX,startY,t);
   dot(startX,startY,'#fff',6);
-  if(t>=20){
+  if(t>=20&&!sample){
    for(const a of traces){
-    if(a.delay&&!a.second)continue;
+    if(!sample&&a.delay&&!a.second)continue;
     const color=a.delay?double:simple;
     tag(X(a.apex.x),Y(a.apex.y)+(a.delay?-21:23),'↑ '+num(a.height),color);
    }
@@ -211,6 +272,11 @@
    clip.seek(n);
    timeline.max=clip.max;timeline.value=clip.frame;
    $('jumpClock').textContent=num(clip.frame/Hz)+' s';
+   if(timed&&m.sample){
+    const a=m.sample;
+    const phaseLabel=clip.frame===clip.max?(a.impact?.kind||a.reason):clip.frame<a.wait?'Espera':a.landing&&clip.frame>=clip.end?'Pouso':'Salto';
+    $('jumpKind').textContent=(a.delay?'Duplo':'Simples')+' · '+phaseLabel;
+   }
    if(clip.frame===clip.max||raf===null)pause();
    redraw();
   }
@@ -227,8 +293,7 @@
    if(!clip.max)return;
    elapsed=clip.frame;toggle.textContent='Pausar';raf=requestAnimationFrame(tick);
   }
-  function begin(i){
-   const a=m.traces[i];
+  function begin(i,a=m.traces[i]){
    if(!a||!m.from)return;
    updateAim(false);
    clip=playback(phase,m.from,a);
@@ -249,6 +314,113 @@
   $('jumpTouch').onclick=()=>{pause();seek(clip.end)};
   $('jumpCurves').onclick=curves;
   $('lPlay').addEventListener('click',curves);
+  // Sampling is cancellable. A changed takeoff, control or phase invalidates
+  // the entire batch, including the delayed callback after the last chunk.
+  const lanes=[0,1].map(i=>$('timingLane'+i)),goal=$('timingGoal');
+  let timed=false,job=0,rows=[],chosen=0,wait=0,previousRun=false;
+  const seconds=f=>num(f/Hz)+' s';
+  const floorLabel=b=>(b.moving?'Móvel':'Piso')+' · X '+num(b.l,1)+'–'+num(b.r,1)+' · Y '+num(b.y,1);
+  function inspect(i,n){
+   const a=rows[i]?.[n];if(!a)return;
+   curves();chosen=i;wait=n;
+   m.sample=a;
+   m.state=outcome(a,m.from.id,goal.value);
+   m.goal=goal.value;
+   lanes.forEach((lane,j)=>{
+    lane.classList.toggle('chosen',i===j);
+    const input=lane.querySelector('input');
+    input.value=n;
+    input.setAttribute('aria-valuetext',seconds(n));
+   });
+   $('timingChoice').textContent=(i?'Duplo':'Simples')+' · Espera de '+seconds(n);
+   const when={wait:'durante a espera',flight:'no salto',after:'após pousar'};
+   const b=a.landing;
+   let detail;
+   if(a.impact)detail=a.impact.kind+' acertou o personagem '+when[a.stage]+' em X '+num(a.impact.x)+' ('+seconds(a.frames)+').';
+   else if(a.failure||!b)detail=a.reason+' em '+seconds(a.frames)+'.';
+   else if(i&&!a.second)detail='Pousou antes do segundo impulso.';
+   else if(m.state==='miss')detail=b.id===m.from.id?'Voltou ao piso de saída.':'Pousou fora do destino escolhido.';
+   else detail=(m.state==='edge'?'Na borda':'Seguro')+' · Pouso em X '+num(a.end.x)+' com margem de '+num(b.margin)+' tile.'+(a.stomps?' Com pisão.':'');
+   $('timingDetail').textContent=detail;
+   $('timingWatch').disabled=!a.frames;
+   redraw();
+  }
+  function summarize(preferBest){
+   const summaries=rows.map((samples,i)=>{
+    const info=windows(samples,m.from.id,goal.value);
+    const lane=lanes[i],button=lane.querySelector('button'),b=info.best;
+    lane.querySelector('output').textContent=info.count+' / '+samples.length+' seguras';
+    const pct=n=>(100*n/samples.length).toFixed(4)+'%';
+    const stops=info.bands.map(b=>'var(--'+b.state+') '+pct(b.start)+' '+pct(b.end+1));
+    lane.style.setProperty('--bands','linear-gradient(to right,'+stops.join(',')+')');
+    button.textContent=b?'Usar '+(b.end===b.start?seconds(b.start):seconds(b.start)+' – '+seconds(b.end)):'Sem janela segura';
+    button.disabled=!b;
+    button.title=b?'Escolher o centro da maior janela segura':'Tente outra saída ou duração de impulso';
+    button.onclick=()=>inspect(i,info.mid);
+    return info;
+   });
+   const span=b=>b?b.end-b.start+1:0;
+   const i=preferBest&&span(summaries[1]?.best)>span(summaries[0].best)?1:preferBest?0:chosen;
+   inspect(i,preferBest?summaries[i].mid??0:wait);
+  }
+  function analyze(){
+   const token=++job;
+   rows=[];m.sample=null;m.goal='';
+   $('timingBands').hidden=true;goal.disabled=true;
+   $('timingStatus').textContent=m.from?'Calculando…':'Escolha a saída';
+   if(!m.from)return;
+   const opts=settings(),delays=bay?[0,+$('jumpBoost').value]:[0];
+   const data=delays.map(()=>[]),total=delays.length*(horizon+1);
+   lanes[1].hidden=!bay;
+   let done=0;
+   function batch(){
+    if(token!==job||!timed||!level)return;
+    const start=performance.now();
+    do{
+     const i=done%data.length;
+     data[i].push(trial(phase,m.from,{...opts,delay:delays[i]},data[i].length));
+     done++;
+    }while(done<total&&performance.now()-start<9);
+    if(done<total){
+     $('timingStatus').textContent=Math.floor(100*done/total)+'%';
+     setTimeout(batch,0);return;
+    }
+    rows=data;
+    $('timingStatus').textContent=total+' tentativas';
+    $('timingBands').hidden=false;
+    const saved=goal.value;
+    const ids=new Set(data.flat().map(a=>a.landing?.id));
+    const destinations=m.floors.filter(b=>b.id!==m.from.id&&(ids.has(b.id)||b.id===saved)).sort((a,b)=>a.l-b.l);
+    goal.replaceChildren(new Option('Qualquer outro piso',''),...destinations.map(b=>new Option(floorLabel(b),b.id)));
+    if(destinations.some(b=>b.id===saved))goal.value=saved;
+    goal.disabled=!destinations.length;
+    summarize(true);
+   }
+   setTimeout(batch,50);
+  }
+  function timing(on){
+   if(timed===on)return;
+   job++;timed=on;
+   if(on)previousRun=$('jumpRun').checked;
+   $('jumpRun').checked=on?false:previousRun;
+   $('jumpRun').disabled=on;
+   $('jumpFields').classList.toggle('timing',on);
+   $('timingToggle').textContent=on?'Voltar aos saltos':'Analisar dificuldade';
+   $('timingToggle').setAttribute('aria-expanded',on);
+   $('timingPanel').hidden=!on;
+   $('jumpAim').hidden=on;
+   m.sample=null;m.goal='';rows=[];
+   goal.replaceChildren();
+   updateAim(false);
+  }
+  $('timingToggle').onclick=()=>{timing(!timed);result();sweep()};
+  goal.onchange=()=>summarize(true);
+  $('timingWatch').onclick=()=>begin(chosen,m.sample);
+  lanes.forEach((lane,i)=>{
+   const input=lane.querySelector('input');
+   input.oninput=()=>inspect(i,+input.value);
+   input.onclick=()=>{if(i!==chosen)inspect(i,+input.value)};
+  });
   function result(){
    curves();
    $('jumpBoostTime').textContent=num(+$('jumpBoost').value/Hz)+' s';
@@ -268,12 +440,14 @@
     const values=[num(a.distance),num(a.height),num(a.time)+' s',b?num(b.margin):'—'];
     card.querySelectorAll('dd').forEach((e,j)=>e.textContent=late?'—':values[j]);
    }
+   if(timed)analyze();
    $('jumpStart').textContent=m.from?'X '+num(m.from.x)+'  ·  Y '+num(m.from.y):'Sem saída';
    for(const name of ['jumpAim','jumpTry','jumpFocus'])$(name).disabled=!m.from;
    redraw();
   }
   function sweep(){
    m.hits=[];const token=++serial;
+   if(timed)return;
    $('jumpCount').textContent=m.from?'Calculando pousos…':'';
    if(!m.from)return;
    // Yield between input families so the editor can repaint while sampling.
@@ -307,6 +481,7 @@
     if(h.delay)$('jumpBoost').value=h.delay;
     updateAim(false);tell((h.delay?'Duplo':'Simples')+' ajustado para o pouso mais próximo encontrado.');
    }else{
+    if(timed)goal.value='';
     m.from=p;updateAim(false);
    }
    result();sweep();
@@ -340,6 +515,7 @@
     if($('lClean').classList.contains('on'))$('lClean').click();
     wasTool=L.currentTool;L.setTool('pincel');
    }
+   if(!on)timing(false);
    if(!on&&cave.active)cave.toggle(false);
    if(!on&&foes.active)foes.toggle(false);
    $('sideLvl').classList.toggle('jumping',on);$('mainLvl').classList.toggle('jumping',on);
@@ -355,11 +531,11 @@
   }
   $('showCave').onclick=()=>{
    if(!level||!bay||cave.active)return;
-   curves();serial++;if(foes.active)foes.toggle(false);cave.toggle(true);
+   curves();timing(false);serial++;if(foes.active)foes.toggle(false);cave.toggle(true);
   };
   $('showPatrol').onclick=()=>{
    if(!level||!bay||foes.active)return;
-   curves();serial++;if(cave.active)cave.toggle(false);foes.toggle(true);redraw();
+   curves();timing(false);serial++;if(cave.active)cave.toggle(false);foes.toggle(true);redraw();
   };
   $('showJumps').onclick=()=>{
    if(cave.active){cave.toggle(false);start()}else if(foes.active){foes.toggle(false);start()}
@@ -372,10 +548,13 @@
   $('jumpDir').onchange=()=>{$('jumpRun').onchange();focus()};
   $('jumpHold').oninput=$('jumpBoost').oninput=()=>{updateAim(false);result()};
   const pos=p=>pick(m.floors,p,clamp(18/(L.K.T*L.view.z),.45,.95));
-  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(cave.active||foes.active)return;m.hover=p?pos(p):null},
+  root.JumpLab={active,mode,replay,analyze(p){
+   if(!level||foes.active||cave.active)return;
+   m.from=pos(p)||m.from;timing(true);result();sweep();focus();
+  },escape(){if(clip)curves();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(cave.active||foes.active)return;m.hover=p?pos(p):null},
    paint(g,x,y,t){if(cave.active)cave.paint(g,x,y,t);else if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
  }
- const api={install,pick,trace,playback,scan,target,draw};
+ const api={install,pick,trace,playback,scan,target,draw,trial,outcome,windows,horizon};
  if(typeof module!=='undefined')module.exports=api;
  root.CaveJumps=api;
 })(typeof window==='undefined'?globalThis:window);

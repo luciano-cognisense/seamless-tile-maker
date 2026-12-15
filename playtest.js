@@ -162,7 +162,13 @@ function create(phase,inventory=0){
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
- function step(dt,keys){
+ // The inspector can keep the fatal frame for replay instead of showing
+ // the checkpoint. Live play still respawns on the same tick.
+ function die(freeze){
+  if(!freeze)return respawn();
+  s.deaths++;s.hurt=.22;
+ }
+ function step(dt,keys,freezeOnDeath=false){
   if(s.won||!(dt>0))return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
   const wasStanding=s.ground;
   s.launch=Math.max(0,s.launch-dt);s.dust=Math.max(0,s.dust-dt);
@@ -231,7 +237,7 @@ function create(phase,inventory=0){
   }
   if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
   const previousY=s.y;s.y=ny;if(s.ground){s.walk+=Math.abs(s.vx)*dt;s.air=bay}
-  if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){respawn();return}
+  if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){die(freezeOnDeath);return}
   for(const e of enemies){
    if(e.dead||grotto&&(s.x<grotto.seam)!==(e.home<grotto.seam))continue;
    let contact;
@@ -242,12 +248,12 @@ function create(phase,inventory=0){
     e.dead=true;s.stomps++;s.vy=-5.5;s.ground=false;
     tell((Bestiary.names[e.kind]||'Siri')+' superado!');
    }else if(contact==='hurt'&&!s.invulnerable){
-    s.hits++;
+    s.hits++;s.lastHit={x:s.x,y:s.y,kind:Bestiary.names[e.kind]||'Siri'};
     if(s.shield>0){
      s.shield--;s.hurt=.23;s.invulnerable=1.5;
      tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue;
     }
-    respawn();tell(e.kind?'Espere o ataque passar ou salte sobre o inimigo.':'Salte sobre o siri para passar.');return;
+    die(freezeOnDeath);tell(e.kind?'Espere o ataque passar ou salte sobre o inimigo.':'Salte sobre o siri para passar.');return;
    }
   }
   s.tip=s.prompt='';
@@ -322,7 +328,8 @@ function create(phase,inventory=0){
     }
    }
   }
-  return [...gridFloors,...bounds.filter(b=>!s.used.has(b.source)).map((b,i)=>({id:'b'+i,l:b.l,r:b.r,y:b.t,edge:half-.001,moving:b.boat})),
+  // Preserve each prefab ID when an earlier object is collected.
+  return [...gridFloors,...bounds.map((b,i)=>s.used.has(b.source)?null:({id:'b'+i,l:b.l,r:b.r,y:b.t,edge:half-.001,moving:b.boat})).filter(Boolean),
    ...elevators.map((e,i)=>({id:'e'+i,l:e.x-e.width/2,r:e.x+e.width/2,y:e.y,edge:half,moving:true,lift:e}))];
  }
  function place(point){
