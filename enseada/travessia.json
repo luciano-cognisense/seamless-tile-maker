@@ -677,7 +677,14 @@
      "x": 60,
      "y": 6.09,
      "z": "frente",
-     "f": 0
+     "f": 0,
+     "patrol": {
+      "mode": "patrol",
+      "radius": 1.25,
+      "speed": 1.6,
+      "pause": 0.35,
+      "sense": 3
+     }
     },
     {
      "id": "enseada_cunho",

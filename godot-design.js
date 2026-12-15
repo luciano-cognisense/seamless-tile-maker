@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
  if ativo:
   tempo += delta
   position = origem + Vector2.UP * percurso * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))`;
-function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
+function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
  const res=[],subs=[],nodes=[],seen=new Map();
  function ref(type,file){
   if(!seen.has(file)){const id='r'+seen.size;seen.set(file,id);res.push('[ext_resource type="'+type+'" path="res://'+prefix+'/'+file+'" id="'+id+'"]')}
@@ -72,7 +72,8 @@ function scene({tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon})
   const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',body=lift||o.hit;
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
   nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
-  if(o.f)nodes.push('scale = Vector2(-1, 1)');
+  if(patrols?.has(o))nodes.push('metadata/patrulha = '+q(patrols.get(o)));
+   if(o.f)nodes.push('scale = Vector2(-1, 1)');
   if(body){
    if(lift){
     const gate=order.findIndex(a=>a.id==='comporta'&&a.uid&&a.uid===o.link);

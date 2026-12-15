@@ -78,5 +78,6 @@ for(let i=objetos.length-1;i>=0;i--){
    objetos.slice(0,i).some(a=>a.id==='moeda'&&Math.hypot(a.x-o.x,a.y-o.y)<1.11)))objetos.splice(i,1);
 }
 for(const k in camadas)camadas[k]=camadas[k].map(r=>r.join(''));
+objetos.find(o=>o.id==='enseada_siri'&&o.x===60).patrol={"mode":"patrol","radius":1.25,"speed":1.6,"pause":0.35,"sense":3};
 fs.writeFileSync(dir+'travessia.json',JSON.stringify(p,null,1)+'\n');
 console.log({objetos:objetos.length,moedas:objetos.filter(o=>o.id==='moeda').length});

@@ -46,8 +46,9 @@
   let apex=path[0],second=null,landing=null,reason='Sem pouso';
   // Release for one tick before pressing again. Holding one key never counts twice.
   for(let i=0;i<240;i++){
+   const hits=s.hits;
    r.step(dt,inputAt(i,opts));
-   if(s.deaths){reason=s.hits?'Inimigo':'Queda';break}
+   if(s.deaths){reason=s.hits>hits?'Inimigo':'Queda';break}
    if(s.boostAt&&!second)second=path[i];
    const p={x:s.x,y:s.y};path.push(p);
    if(p.y<apex.y)apex=p;
@@ -55,7 +56,7 @@
    if(s.won){reason='Chegada';break}
   }
   const end=path[path.length-1];
-  return {path,apex,second,landing,reason,end,delay,hold,dir,run,
+  return {path,apex,second,landing,reason,end,delay,hold,dir,run,stomps:s.stomps,hits:s.hits,
    height:path[0].y-apex.y,distance:Math.abs(end.x-path[0].x),time:(path.length-1)*dt};
  }
  // Always step the same engine. Backward scrubbing restarts an isolated run,
@@ -179,6 +180,7 @@
  }
  function install(){
   const $=id=>document.getElementById(id),L=root.__lvl,cv=$('lCanvas');
+  const foes=root.CaveEnemies.install(L,Play,pick);
   const m={floors:[],hits:[],traces:[],from:null,hover:null,aim:false};
   let level=null,phase=null,bay=false,serial=0,wasTool=false;
   const settings=()=>({dir:+$('jumpDir').value,run:$('jumpRun').checked,hold:+$('jumpHold').value});
@@ -261,8 +263,8 @@
     $('jumpWatch'+i).disabled=!!late||a.path.length<2;
     const status=late?'Sem 2º impulso':!b?a.reason:b.margin<0?'Apoio parcial':b.margin<.2?'Na borda':b.id===m.from.id?'Mesmo piso':b.moving?'Piso móvel':'Pouso';
     const detail=card.querySelector('output');
-    detail.textContent=status;
-    detail.className=!b||late||b.margin<.2?'caution':'';
+    detail.textContent=status+(!late&&b?(a.hits?' · Perde proteção':a.stomps?' · Pisão':''):'');
+    detail.className=!b||late||a.hits||b.margin<.2?'caution':'';
     const values=[num(a.distance),num(a.height),num(a.time)+' s',b?num(b.margin):'—'];
     card.querySelectorAll('dd').forEach((e,j)=>e.textContent=late?'—':values[j]);
    }
@@ -313,7 +315,8 @@
    if(!L.K||!L.cur())return;
    level=L.cur();phase={...L.enc(level),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia};
    const r=Play.create(phase);
-   bay=r.bay;m.floors=r.surfaces();m.hover=null;
+   bay=r.bay;$('labTabs').hidden=!bay;
+   m.floors=r.surfaces();m.hover=null;
    $('jumpDelay').hidden=!bay;$('jumpKey2').hidden=!bay;
    const hero=new Image();
    m.hero=null;
@@ -329,7 +332,7 @@
     m.floors.slice().sort((a,b)=>Math.hypot((a.l+a.r)/2-cx,a.y-cy)-Math.hypot((b.l+b.r)/2-cx,b.y-cy))[0];
    m.from=floor?{id:floor.id,x:floor.r-Math.min(1.4,(floor.r-floor.l)/2),y:floor.y}:null;
    $('jumpDir').value='1';$('jumpHold').value='120';$('jumpBoost').value='28';
-   updateAim(false);result();sweep();requestAnimationFrame(focus);
+   updateAim(false);result();sweep();requestAnimationFrame(()=>{if(!foes.active)focus()});
   }
   function mode(on){
    if(on===active())return;
@@ -337,6 +340,7 @@
     if($('lClean').classList.contains('on'))$('lClean').click();
     wasTool=L.currentTool;L.setTool('pincel');
    }
+   if(!on&&foes.active)foes.toggle(false);
    $('sideLvl').classList.toggle('jumping',on);$('mainLvl').classList.toggle('jumping',on);
    $('jumpPanel').hidden=$('jumpBar').hidden=!on;
    $('jumpMode').setAttribute('aria-pressed',on);$('artMode').setAttribute('aria-pressed',!on);
@@ -348,6 +352,13 @@
    }
    redraw();
   }
+  $('showPatrol').onclick=()=>{
+   if(!level||!bay||foes.active)return;
+   curves();serial++;foes.toggle(true);redraw();
+  };
+  $('showJumps').onclick=()=>{
+   if(foes.active){foes.toggle(false);start()}
+  };
   $('jumpMode').onclick=()=>mode(true);$('artMode').onclick=()=>mode(false);
   $('jumpAim').onclick=()=>updateAim(!m.aim);
   $('jumpTry').onclick=()=>{if(m.from)Play.open({...m.from,dir:settings().dir})};
@@ -356,8 +367,8 @@
   $('jumpDir').onchange=()=>{$('jumpRun').onchange();focus()};
   $('jumpHold').oninput=$('jumpBoost').oninput=()=>{updateAim(false);result()};
   const pos=p=>pick(m.floors,p,clamp(18/(L.K.T*L.view.z),.45,.95));
-  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else mode(false)},reset(){if(level)mode(false)},click(p){if(!clip)select(pos(p))},hover(p){m.hover=p?pos(p):null},
-   paint(g,x,y,t){draw(g,m,x,y,t)}};
+  root.JumpLab={active,mode,replay,escape(){if(clip)curves();else if(!foes.escape())mode(false)},reset(){if(level)mode(false)},click(p){if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(foes.active)return;m.hover=p?pos(p):null},
+   paint(g,x,y,t){if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
  }
  const api={install,pick,trace,playback,scan,target,draw};
  if(typeof module!=='undefined')module.exports=api;

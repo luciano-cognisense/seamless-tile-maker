@@ -292,6 +292,61 @@ func render_fx():
     col.a=(1-u)*.88
     trail.draw_circle(touch_at+Vector2(side*(.2+u*(.32+.168*i)),.02-(.12+.065*i)*sin(PI*u)-r)*T,r*T,col)
 
+# Patrol coordinates are in tiles. Legacy scenes retain their old 0.87 radius.
+func register_crab(body:Node2D):
+ var data:Dictionary=body.get_meta("patrulha",{})
+ if not data.get("enabled",true):
+  body.hide()
+  return
+ var home:=float(data.get("home",body.position.x/T))
+ var floor_y:=float(data.get("y",floorf(body.position.y/T)))
+ var facing:=float(data.get("dir",1.0))
+ body.position=Vector2(home,floor_y+.09)*T
+ var cue:=Label.new()
+ cue.text="!"
+ cue.add_theme_font_size_override("font_size",30)
+ cue.add_theme_constant_override("outline_size",8)
+ cue.add_theme_color_override("font_outline_color",Color("221726"))
+ cue.z_index=6
+ cue.hide()
+ add_child(cue)
+ crabs.append({"node":body,"home":home,"dir":facing,"y":floor_y,"cue":cue,
+  "mode":data.get("mode","patrol"),"speed":float(data.get("speed",1.3)),
+  "pause":float(data.get("pause",0)),"sense":float(data.get("sense",3)),
+  "lo":float(data.get("lo",home-.87)),"hi":float(data.get("hi",home+.87)),
+  "wait":0.0,"alert":false,"x":home})
+
+func patrol_step(crab:Dictionary,hero:Vector2,dt:float):
+ var body:Node2D=crab.node
+ var x:=float(crab.x)
+ var speed:=float(crab.speed)
+ var lo:=float(crab.lo)
+ var hi:=float(crab.hi)
+ if crab.mode=="guard":
+  var seen:=absf(hero.x-float(crab.home))<=float(crab.sense) and absf(hero.y-float(crab.y))<=1.0
+  if seen and not crab.alert:crab.wait=.3
+  crab.alert=seen
+  if not seen:crab.wait=0.0
+  var target:=clampf(hero.x,lo,hi) if seen else float(crab.home)
+  if absf(target-x)>.001:crab.dir=signf(target-x)
+  if crab.wait>0:crab.wait=maxf(0,crab.wait-dt)
+  else:x=move_toward(x,target,speed*dt)
+ elif crab.mode=="patrol" and hi>lo:
+  if crab.wait>0:crab.wait=maxf(0,crab.wait-dt)
+  else:
+   x+=float(crab.dir)*speed*dt
+   if x>hi or x<lo:
+    x=clampf(x,lo,hi)
+    crab.dir*=-1
+    crab.wait=crab.pause
+ crab.x=x
+ body.position.x=x*T
+ body.scale=Vector2(crab.dir,1+sin(elapsed*11)*.034)
+ var cue:Label=crab.cue
+ cue.visible=crab.alert
+ cue.position=Vector2(x,float(crab.y)-.94)*T-cue.size*.5
+ cue.modulate=Color("ffda61") if crab.wait>0 else Color("ff775e")
+
 func _ready():
  trail.z_index=4
  trail.draw.connect(render_fx)
@@ -352,7 +407,7 @@ func _ready():
     loot.append(obj)
     jewels += 1
    "enseada_siri":
-    crabs.append({"node":obj,"home":obj.position.x,"dir":1})
+    register_crab(obj)
  $HUD/Aviso.text="Setas: mover   •   Espaço 2×: pulo duplo   •   ↓ + espaço: descer   •   E: agir   •   + / −: zoom   •   R: reiniciar"
 
 func back():
@@ -485,15 +540,13 @@ func advance(dt,axis,jump,down,action=false):
  for crab in crabs:
   var body:Node2D=crab.node
   if not body.visible: continue
-  var travel:float=float(crab.dir)*1.3*T*dt
-  var delta_x:=clampf(body.position.x+travel-crab.home,-.87*T,.87*T)
-  if absf(delta_x)>=.87*T: crab.dir*=-1
-  body.position.x=crab.home+delta_x
-  body.scale=Vector2(crab.dir,1+sin(elapsed*11)*.034)
-  var floor_y:=floorf(body.position.y/T)*T
+  patrol_step(crab,prev/T,dt)
+  var floor_y:=float(crab.y)*T
   if absf(body.position.x-pos.x)<.48*T and pos.y>floor_y-.55*T and pos.y<floor_y+.78*T:
    if player.velocity.y>=0 and prev.y<=floor_y-.42*T:
     body.hide()
+    crab.cue.hide()
+    say("Siri superado!")
     player.velocity.y=-5.5*T
    elif invulnerable<=0:
     if shield:

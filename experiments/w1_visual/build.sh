@@ -57,6 +57,7 @@ cp experiments/w1_visual/prova_aventura.gd "$work/costa/"
 node experiments/w1_visual/camera.cjs
 node experiments/w1_visual/saltos.cjs
 node experiments/w1_visual/movimento.cjs
+node experiments/w1_visual/patrulhas.cjs
 node experiments/w1_visual/adventure.cjs
 (
  cd "$work/costa"

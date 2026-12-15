@@ -3,6 +3,7 @@
 'use strict';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const framingTools=root.CaveCamera||(typeof require==='function'?require('./enseada/camera.js'):null);
+const Patrol=root.CavePatrol||(typeof require==='function'?require('./enseada/patrulhas.js'):null);
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 // Quick taps can begin and end between two paints. Replay both edges at
 // physics cadence; a held key (including OS repeats) never generates a tap.
@@ -143,14 +144,13 @@ function create(phase,inventory=0){
  });
  const overlaps=b=>s.x+half>b.l+.001&&s.x-half<b.r-.001;
  s.coyote=0;s.buffer=0;s.jumpHeld=false;s.drop=0;s.onLift=null;s.climbing=false;
+ let gridFloors;
  const enemies=(phase.cols===64&&gates.length===2?[{x:15,y:9,lo:13.2,hi:17.2},{x:37,y:9,lo:35,hi:40},{x:56,y:8,lo:54,hi:59}]:[]).map(e=>({...e,dir:1,dead:false}));
- if(bay)for(const o of objects.filter(o=>o.id==='enseada_siri')){
-  const row=Math.floor(o.y),c=Math.floor(o.x);let a=c,b=c;
-  while(a>0&&platform(a-1,row))a--;
-  while(b<W-1&&platform(b+1,row))b++;
-  enemies.push({source:o,x:o.x,y:row,lo:Math.max(a+.4,o.x-.87),hi:Math.min(b+.6,o.x+.87),dir:o.f?-1:1,dead:false})
+ if(bay){
+  const floors=surfaces();
+  for(const o of objects)if(o.id==='enseada_siri')enemies.push(Patrol.route(o,floors));
  }
- const lift=new Map(gates.map(o=>[o,0]));s.hits=0;s.invulnerable=0;
+ const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  function step(dt,keys){
   if(s.won||!(dt>0))return;dt=Math.min(dt,1/30);s.time+=dt;s.invulnerable=Math.max(0,s.invulnerable-dt);
@@ -168,7 +168,7 @@ function create(phase,inventory=0){
    if(s.ground&&!s.drop&&overlaps(b)&&Math.abs(s.y-b.prev)<.0001)s.y=b.t;
   }
   for(const gate of gates)if(s.opened.has(gate))lift.set(gate,Math.min(1,lift.get(gate)+dt*1.4));
-  for(const e of enemies)if(!e.dead){e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
+  for(const e of enemies)if(!e.dead){if(e.source){Patrol.advance(e,s,dt);continue}e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
   for(const e of elevators){
    e.lastY=e.y;
    if(e.gate<0||lift.get(gates[e.gate])>=.95){e.started??=farol?0:s.time;const t=((s.time-e.started)%(e.period||8))/(e.period||8);e.y=e.bottom-(e.bottom-e.top)*(.5-.5*Math.cos(t*Math.PI*2));}
@@ -212,9 +212,9 @@ function create(phase,inventory=0){
   if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
   const previousY=s.y;s.y=ny;if(s.ground){s.walk+=Math.abs(s.vx)*dt;s.air=bay}
   if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){respawn();return}
-  for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.vy=-5.5;s.ground=false;s.message='Caranguejo superado!'}else if(!s.invulnerable){s.hits++;
+  for(const e of enemies)if(!e.dead&&Math.abs(e.x-s.x)<.48&&s.y>e.y-.55&&s.y-height<e.y){if(s.vy>=0&&previousY<=e.y-.42){e.dead=true;s.stomps++;s.vy=-5.5;s.ground=false;tell('Siri superado!')}else if(!s.invulnerable){s.hits++;
    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell(s.shield?'Nilo absorveu o golpe. Resta uma proteção.':'Nilo absorveu o golpe e precisa descansar.');continue}
-   respawn();s.message='Cuidado com os caranguejos!';return}}
+   respawn();tell('Salte sobre o siri para passar.');return}}
   if(story.length)encounter(action);
   if(!wasStanding&&s.ground){
    s.launch=s.boost=0;
@@ -236,7 +236,6 @@ function create(phase,inventory=0){
  }
  // The jump inspector reads the same collision predicates and moving bodies
  // as step(). Runs of adjacent tiles form one usable landing surface.
- let gridFloors;
  function surfaces(){
   if(!gridFloors){
    gridFloors=[];
@@ -417,6 +416,11 @@ function drawScene(g,L,runtime,view,image){
  }
 
  for(const e of runtime.enemies)if(!e.dead){const im=image('crab'+Math.floor(s.time*8)%3),x=(e.x-cam)*ts,y=e.y*ts-vy*zoom;shadow(g,x,y,ts,.36,.47);
+ if(e.alert){
+  g.save();g.translate(x,y-.94*ts);g.fillStyle=e.wait?'#ffda61':'#ff6852';g.strokeStyle='#20152b';
+  g.lineWidth=Math.max(1.5,ts*.034);g.beginPath();g.arc(0,0,Math.max(8,ts*.16),0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#231529';g.textAlign='center';g.textBaseline='middle';g.font='900 '+Math.max(12,ts*.23)+'px system-ui';g.fillText('!',0,0);g.restore();
+ }
  const sprite=e.source&&L.objMap().get(e.source.id);
  if(sprite?.sheet){g.save();g.translate(x,y+ts*.09);g.scale(e.dir*zoom,(1+Math.sin(s.time*11)*.034)*zoom);g.drawImage(sprite.sheet,-sprite.anc[0],-sprite.anc[1],sprite.fw,sprite.fh);g.restore();continue}
  if(ready(im)){g.save();g.translate(x,y);g.scale(e.dir,1);g.drawImage(im,-ts*.40,-ts*.50,ts*.80,ts*.50);g.restore()}else{g.fillStyle='#b34b36';g.fillRect(x-ts*.25,y-ts*.35,ts*.5,ts*.35)}}

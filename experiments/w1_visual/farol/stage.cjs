@@ -67,4 +67,5 @@ for(let i=objetos.length-1;i>=0;i--){
    objetos.slice(0,i).some(a=>a.id==='moeda'&&Math.hypot(a.x-o.x,a.y-o.y)<1.11)))objetos.splice(i,1);
 }
 for(const k in camadas)camadas[k]=camadas[k].map(r=>r.join(''));
+objetos.find(o=>o.id==='enseada_siri'&&o.x===66.45).patrol={"mode":"guard","radius":1.5,"speed":2.2,"pause":0,"sense":3.2};
 fs.writeFileSync(dir+'farol.json',JSON.stringify(p,null,1)+'\n');

@@ -990,7 +990,14 @@
      "x": 66.45,
      "y": 12.09,
      "z": "frente",
-     "f": 0
+     "f": 0,
+     "patrol": {
+      "mode": "guard",
+      "radius": 1.5,
+      "speed": 2.2,
+      "pause": 0,
+      "sense": 3.2
+     }
     },
     {
      "id": "cv_caixa",
