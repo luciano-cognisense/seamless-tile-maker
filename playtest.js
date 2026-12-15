@@ -29,9 +29,10 @@ function record(r,prior={}){
  if(!r.s.won)return prior;
  const ids=r.coin.filter(o=>o.id==='cv_cristal').map(o=>o.x+':'+o.y);
  const taken=new Set([...(prior.crystals||[]),...[...r.s.coins].filter(o=>o.id==='cv_cristal').map(o=>o.x+':'+o.y)]);
+ const discoveries=[...new Set([...(prior.discoveries||[]),...(r.s.discoveries||[])])];
  const crystals=ids.filter(id=>taken.has(id)),best=Math.max(prior.best||0,r.s.broken.size);
  const diamond=!!r.boxes.length&&best===r.boxes.length;
- return {best,boxes:r.boxes.length,crystals,total:ids.length,diamond,complete:diamond&&crystals.length===ids.length};
+ return {best,boxes:r.boxes.length,crystals,discoveries,total:ids.length,diamond,complete:diamond&&crystals.length===ids.length};
 }
 // Camera coordinates are in tiles. Zoom never enters the physics or the hitbox.
 function camera(r,zoom,old,dt){
@@ -83,7 +84,8 @@ function create(phase,inventory=0){
  }
  // 0: exploring, 1: ore, 2: crafted pick, 3: pearl recovered.
  const story=objects.filter(o=>['cv_nilo','cv_ore','cv_inventor','cv_geode'].includes(o.id));
- Object.assign(s,{inventory,air:false,boost:0,shield:0,met:false,used:new Set(),mining:0,tip:'',prompt:'',buddy:null});
+ Object.assign(s,{discoveries:new Set(),inventory,air:false,boost:0,shield:0,met:false,used:new Set(),mining:0,tip:'',prompt:'',buddy:null});
+ if(inventory>=3&&!farol)s.discoveries.add('enseada:pearl');
  if(inventory>=1)for(const o of story)if(o.id==='cv_ore'||(o.id==='cv_geode'&&inventory>=3))s.used.add(o);
  function tell(line){s.message=line;s.notice=s.time+2.65}
  function encounter(action){
@@ -119,7 +121,7 @@ function create(phase,inventory=0){
      else {
       s.face=o.x<s.x?-1:1;s.mining=.38;s.strike=.24;s.used.add(o);
       s.bursts.push({x:o.x,y:o.y-.48,t:s.time});
-      s.inventory=3;s.reward={x:o.x,y:o.y,t:s.time};tell('Pérola da Enseada recuperada! Relíquia opcional.');
+      s.inventory=3;s.discoveries.add('enseada:pearl');s.reward={x:o.x,y:o.y,t:s.time};tell('Pérola da Enseada recuperada! Relíquia opcional.');
      }
     }
    }
