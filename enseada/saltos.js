@@ -313,6 +313,7 @@
    seek(0);play();
   }
   function replay(g){
+   if(route.agent.active)return route.agent.draw(g);
    if(!clip)return false;
    const {x,y,z}=L.view,T=L.K.T;
    Play.drawScene(g,L,clip.runtime,{x:x/T,y:y/T,z:z*T*16/g.canvas.width});
@@ -574,7 +575,7 @@
   root.JumpLab={active,mode,replay,analyze(p){
    if(!level||foes.active||cave.active)return;
    m.from=pos(p)||m.from;timing(true);result();sweep();focus();
-  },escape(){if(clip)curves();else if(route.active)$('showJumps').click();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(route.active)route.click(p);else if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(route.active||cave.active||foes.active)return;m.hover=p?pos(p):null},
+  },escape(){if(route.agent.active)route.agent.close();else if(clip)curves();else if(route.active)$('showJumps').click();else if(!(cave.active?cave:foes).escape())mode(false)},reset(){if(level)mode(false)},click(p){if(route.active)route.click(p);else if(cave.active)cave.click(p);else if(foes.active)foes.click(p);else if(!clip)select(pos(p))},hover(p){if(route.active||cave.active||foes.active)return;m.hover=p?pos(p):null},
    paint(g,x,y,t){if(route.active)route.paint(g,x,y,t);else if(cave.active)cave.paint(g,x,y,t);else if(foes.active)foes.paint(g,x,y,t);else draw(g,m,x,y,t)}};
  }
  const api={install,pick,trace,playback,scan,target,draw,trial,outcome,windows,horizon};

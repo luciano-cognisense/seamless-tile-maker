@@ -166,7 +166,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 .welcome-preview img{display:block;width:100%;aspect-ratio:16/5;object-fit:cover;object-position:50% 43%}
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
-<link rel="stylesheet" href="studio.css?v=12">
+<link rel="stylesheet" href="studio.css?v=13">
 <script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="godot-design.js?v=5"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
@@ -348,9 +348,32 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <div id="sideLvl" hidden><section id="jumpPanel" hidden aria-labelledby="jumpTitle">
  <h2 id="jumpTitle">Level Design</h2>
  <div id="labTabs" hidden><button class="btn sm" id="showJumps" aria-pressed="true">Saltos</button><button class="btn sm" id="showRoute" aria-pressed="false">Mapa</button><button class="btn sm" id="showPatrol" aria-pressed="false">Inimigos</button><button class="btn sm" id="showCave" aria-pressed="false">Gruta</button></div>
+ <section id="agentPanel" hidden>
+  <div class="jumpRow"><strong>Teste contínuo</strong><button type="button" class="btn sm" id="agentBack">Voltar ao mapa</button></div>
+  <p id="agentStatus" role="status"></p>
+  <div id="agentRuns">
+   <button type="button" id="agentNormal"><b>Livre</b><strong></strong><span></span></button>
+   <button type="button" id="agentClean"><b>Sem golpes</b><strong></strong><span></span></button>
+  </div>
+  <div id="agentData" hidden>
+   <div class="jumpRow"><b id="agentVerdict"></b><span id="agentLength"></span></div>
+   <p id="agentNote"></p>
+   <dl id="agentStats"></dl>
+   <div class="jumpRow"><b>Eventos</b><span>Ir ao quadro</span></div>
+   <div id="agentEvents"></div>
+   <div class="jumpRow"><button class="btn sm" id="agentLocate">Localizar no mapa</button><button class="btn sm" id="agentExport">Salvar teste</button></div>
+  </div>
+  <details><summary>O que o agente valida?</summary>
+   <p>O agente começa no início da fase e usa direção, espera e salto. O tempo, os inimigos e as plataformas continuam avançando. A simulação usa 60 passos por segundo.</p>
+   <p>Na tentativa livre, Nilo pode absorver golpes. Na segunda, qualquer golpe invalida a tentativa. Pisões são permitidos nas duas. O agente testa alternativas e reproduz os comandos desde o início para confirmar a chegada sem morrer.</p>
+   <p>A busca tem limite de 420 alternativas por modo e não testa escadas, portais ou ações manuais. Uma tentativa inconclusiva não prova que a fase é impossível. A duração não representa um recorde nem a dificuldade para jogadores.</p>
+   <p>Salvar teste gera um JSON com o estado inicial da fase, os comandos e os eventos. A simulação não altera o progresso da campanha.</p>
+  </details>
+ </section>
  <section id="routePanel" hidden>
   <div class="jumpRow"><strong>Mapa de dificuldade</strong><output id="routeTotal"></output></div>
   <p id="routeSummary" role="status"></p>
+  <button id="agentStart" class="btn pri sm" hidden>▶ Testar fase completa</button>
   <div id="routeResults" hidden>
    <div id="routeLegend"></div>
    <article id="routeDetail">
@@ -367,7 +390,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
    <p>A busca compara saltos entre pisos do início ao fim. Prefere menos saltos, comandos simples e boa margem de pouso. Pode pular plataformas opcionais. Trechos tracejados entre pisos pedem verificação manual.</p>
    <p>Para cada salto, o mapa testa 13 esperas de 0 a 3 s, a cada 0,25 s. Um pouso seguro exige margem de 0,20 tile e apoio por mais 0,25 s, sem sofrer golpes.</p>
    <p>Até 3 partidas seguras indicam um salto exigente. De 4 a 9, ou quando há salto duplo ou pisão, o trecho merece atenção. Os demais têm janela ampla na amostra.</p>
-   <p>Cada teste recomeça parado, com os inimigos e os pisos móveis no estado inicial. O mapa não simula uma partida contínua, caminhadas entre os saltos, escadas, ações, portais ou acesso à gruta. Uma lacuna não prova que a passagem é impossível.</p>
+   <p>Cada teste recomeça parado, com os inimigos e os pisos móveis no estado inicial. Use “Testar fase completa” para simular também a caminhada e o tempo entre os saltos. Escadas, ações e portais ficam fora dessa busca. Uma lacuna não prova que a passagem é impossível.</p>
   </details>
  </section>
  <div id="cavePanel" hidden>
@@ -600,6 +623,14 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <header><select id="lSel" aria-label="Selecionar fase"></select><h2 id="lTitle">Fase</h2><div id="editModes" role="group" aria-label="Modo do editor">
 <button id="artMode" aria-pressed="true">Arte</button><button id="jumpMode" aria-pressed="false" title="Simular saltos e medir pousos">Level Design</button><button id="lPlay" title="Jogar desde o início">Teste</button></div><button class="btn sm" id="lSaveQuick">Salvar JSON</button><button class="btn pri sm" id="lExportQuick">Exportar Godot</button><span class="grow"></span>
       <button class="btn sm" id="lUndo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button><button class="btn sm" id="lRedo" title="Refazer (Ctrl+Y)">↷ Refazer</button><button class="btn sm" id="lFit" title="Enquadrar fase">Enquadrar</button><button class="btn sm" id="lZoomOut" title="Diminuir zoom">−</button><button class="btn sm" id="lZoomIn" title="Aumentar zoom">+</button></header>
+    <div id="agentBar" hidden>
+     <button class="btn sm pri" id="agentToggle">Pausar</button>
+     <select id="agentSpeed" aria-label="Velocidade do teste"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+     <button class="btn sm" id="agentPrev" aria-label="Quadro anterior">‹</button>
+     <input id="agentTime" type="range" min="0" step="1" value="0" aria-label="Quadro do teste contínuo">
+     <button class="btn sm" id="agentNext" aria-label="Próximo quadro">›</button>
+     <output id="agentClock"></output><button class="btn sm" id="agentExit">Voltar ao mapa</button>
+    </div>
     <div id="routeBar" hidden>
      <div><button class="btn sm" id="routePrev" aria-label="Salto anterior">‹</button><b id="routePosition"></b><button class="btn sm" id="routeForward" aria-label="Próximo salto">›</button></div>
      <div id="routeStrip" role="group" aria-label="Mapa de saltos"></div>
@@ -3680,7 +3711,7 @@ status();
 <style>
 #playOverlay[hidden]{display:none!important}#playOverlay{position:fixed;inset:0;z-index:10000;background:#101c20;color:#e9f1e7;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}#playOverlay header,#playOverlay footer{width:min(100%,1100px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}#playOverlay header strong{font-size:18px}#playCanvas{width:min(100%,1100px);height:auto;max-height:65vh;object-fit:contain;background:#183c46;box-shadow:0 8px 25px #0008;border-radius:8px}#playOverlay button{touch-action:none;font-size:15px;min-height:40px}#playOverlay footer{justify-content:space-between}#playOverlay .play-controls{display:flex;gap:7px;flex-wrap:wrap}#playMessage{margin:0;color:#f4d38b}#playWin{font-weight:bold;color:#64e2ac}.play-hud{width:min(100%,1100px);display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px}.play-hud progress{grid-column:1/-1;width:100%;height:6px;accent-color:#65cdb1}.play-controls button:active{background:#70c5ad;color:#132827}
 </style><section id="playOverlay" hidden role="dialog" aria-modal="true" aria-label="Teste jogável"><header><strong>Caveaust · Caminho das Comportas</strong><span class="grow"></span><div id="sizeControl" role="group" aria-label="Zoom da câmera">
-<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=4"></script><script src="playtest.js?v=13"></script><script src="enseada/inimigos.js?v=2"></script><script src="enseada/saltos.js?v=6"></script><script src="enseada/percurso.js?v=1"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();window.CaveJumps.install();
+<button type="button" id="zoomOut" title="Afastar (−)" aria-label="Afastar câmera">−</button><button type="button" id="zoomHome" title="Voltar ao zoom automático (0)" aria-label="Voltar ao zoom automático">100%</button><button type="button" id="zoomIn" title="Aproximar (+)" aria-label="Aproximar câmera">+</button></div><button class="btn" id="playReset">Reiniciar</button><button class="btn" id="playExit">Voltar ao editor</button></header><div class="play-hud"><div id="playScore"></div><div class="cvStatus"><span id="cvGear" aria-live="polite"></span><span id="playTime">0:00</span></div><progress id="playProgress" max="100" value="0" aria-label="Progresso da travessia"></progress></div><canvas id="playCanvas" width="1152" height="648" aria-label="Fase jogável"></canvas><p id="playMessage" aria-live="polite"></p><div id="playWin" hidden>Parabéns! A vila está conectada.</div><footer><div class="play-controls"><button class="btn" data-play-key="left">←</button><button class="btn" data-play-key="right">→</button><button class="btn" data-play-key="up">↑</button><button class="btn" data-play-key="down">↓</button><button class="btn pri" data-play-key="jump">Pular</button><button class="btn" data-play-key="action">Acionar</button></div><span>Setas/WASD · Espaço: pular · baixo + espaço: descer · E: acionar · Esc: sair</span></footer></section><script src="playassets/protagonista.js?v=4"></script><script src="playtest.js?v=13"></script><script src="enseada/inimigos.js?v=2"></script><script src="enseada/saltos.js?v=7"></script><script src="enseada/agente.js?v=1"></script><script src="enseada/percurso.js?v=2"></script><script>window.CaveaustPlay.install();window.CaveCamera.install();window.CaveJumps.install();
 if(window.bayRun)(async()=>{
  document.title=window.farolRun?'O Caminho do Farol · Caveaust':'Travessia da Enseada · Caveaust';
  const note=document.createElement('div');note.id='bayWait';document.body.append(note);note.textContent=window.farolRun?'Carregando o Caminho do Farol…':'Carregando a Travessia da Enseada…';

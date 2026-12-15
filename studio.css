@@ -388,3 +388,32 @@ body[data-screen=fase] .side{padding-top:12px}
 #routeList button[aria-pressed=true]{border-color:var(--c);background:#203348}
 #routeList button:hover,#routeStrip button:hover{filter:brightness(1.25)}
 @media(max-width:800px){#routeBar{flex-wrap:wrap;padding:4px 8px;gap:3px;justify-content:space-between}#routeBar #routeStrip{flex-basis:100%;order:1}#routeList{max-height:220px}}
+
+/* Continuous playtest and input replay */
+#agentStart{width:100%;margin-bottom:5px}
+#agentBar{display:flex;align-items:center;gap:7px;background:#122133;border-bottom:1px solid var(--line);padding:9px 12px;font-size:12px}
+#agentTime{flex:1 1 90px;min-width:65px;accent-color:#71ddc2;cursor:pointer}
+#agentClock{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:110px;text-align:center}
+#agentToggle{min-width:85px}
+#agentStatus,#agentNote{font-size:12px;color:#cbdaec;margin:7px 0 12px}
+#agentRuns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#agentRuns button{display:grid;gap:4px;padding:9px 6px;color:#b8cce1;border:1px solid #33465d;background:#0b1927;border-radius:8px;text-align:center;cursor:pointer;font:12px system-ui}
+#agentRuns button[aria-pressed=true]{border-color:#73ddc5;background:#143a40;color:#defbf8}
+#agentRuns strong{font:650 18px system-ui;color:var(--acc)}
+#agentRuns .incomplete strong{color:#ffbc98;font-size:13px}
+#agentRuns button:disabled{opacity:.65;cursor:progress}
+#agentVerdict{color:var(--acc)}
+#agentVerdict.incomplete{color:#ffc697}
+#agentStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;background:#0b1927;margin:6px 0 14px;padding:10px;border-radius:7px}
+#agentStats dt{font-size:11px;color:#afc4dc}
+#agentStats dd{font-size:16px;margin:0;font-weight:600}
+#agentEvents{max-height:28vh;display:grid;gap:3px;overflow-y:auto;scrollbar-width:thin}
+#agentEvents button{background:#101f30;color:#d4e3f6;cursor:pointer;border:1px solid transparent;border-radius:5px;display:flex;align-items:center;gap:8px;padding:7px;font:12px system-ui;text-align:left}
+#agentEvents time{font-variant-numeric:tabular-nums;color:#8ce5d6;min-width:48px}
+#agentEvents button.hit time{color:#ff9c92}
+#agentEvents button[aria-current=true]{background:#223e50;border-color:#55bdab}
+#agentEvents button:hover{background:#2a465e}
+#agentLocate,#agentExport{padding-inline:6px;font-size:12px}
+#mainLvl.agentActive #lCanvas{cursor:default}
+#mainLvl.agentActive :is(#lFit,#lZoomIn,#lZoomOut,#lSector,#lStat){display:none}
+@media(max-width:800px){#agentBar{flex-wrap:wrap;gap:5px;padding:6px}#agentClock{flex:1}#agentTime{order:2;flex:1 1 50%}#agentPrev{order:1}#agentNext{order:3}#agentExit{font-size:12px}}

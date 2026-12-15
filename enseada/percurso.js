@@ -131,6 +131,8 @@
  function install(L,openTrial){
   const $=id=>document.getElementById(id),cv=$('lCanvas'),n=x=>x.toFixed(2).replace('.',',');
   let active=false,phase=null,map=null,index=0,token=0;
+  const agent=root.CaveAgent.install(L,choose);
+  $('agentStart').onclick=()=>agent.open(phase,map);
   const sector=e=>{
    const list=(phase.setores||[]).filter(s=>s.x<map.seam);
    return list.sort((a,b)=>Math.abs(a.x-e.from.x)-Math.abs(b.x-e.from.x))[0]?.nome||'X '+n(e.from.x);
@@ -184,6 +186,7 @@
    L.redraw();
   }
   function show(){
+   $('agentStart').hidden=!!map.error;
    const {edges,error}=map,missing=edges.filter(e=>!e.a).length;
    $('routeTotal').textContent=edges.length?edges.length+' trechos':'';
    $('routeSummary').textContent=error||(!edges.length?'Início e fim no mesmo piso. Avalie o caminho a pé.':
@@ -214,6 +217,7 @@
   }
   function toggle(on,p){
    if(active===on)return;
+   if(!on)agent.close();
    active=on;const current=++token;
    $('showRoute').setAttribute('aria-pressed',on);$('showJumps').setAttribute('aria-pressed',!on);
    $('jumpFields').hidden=$('jumpLegend').hidden=$('jumpBar').hidden=on;
@@ -221,7 +225,7 @@
    if(!on){L.redraw();return}
    $('sideLvl').parentElement.scrollTop=0;
    if(phase===p&&map){show();return}
-   phase=p;map=null;
+   phase=p;map=null;$('agentStart').hidden=true;
    L.fit();
    $('routeResults').hidden=true;$('routeTotal').textContent='';
    $('routeSummary').textContent='Procurando conexões entre os pisos…';
@@ -263,6 +267,7 @@
    const e=map.edges[index];Play.open({...e.from,dir:e.a?.dir??(center(e.to)>=e.from.x?1:-1)});
   };
   function click(p){
+   if(agent.active)return;
    if(!map?.edges.length)return;
    let d=Infinity,best=-1;
    map.edges.forEach((e,i)=>{
@@ -338,7 +343,7 @@
    }
    g.restore();
   }
-  return {toggle,click,paint,get active(){return active}};
+  return {agent,toggle,click,paint,get active(){return active}};
  }
  const api={layout,analyze,label,color,install};
  if(typeof module!=='undefined')module.exports=api;
