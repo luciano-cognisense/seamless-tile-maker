@@ -4,7 +4,17 @@
 
 A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure espaço para um salto alto, solte antes para um salto curto. Baixo + espaço permite descer de uma passarela. A bandeira azul é o ponto de retorno, a vermelha é a chegada.
 
-Para trabalhar no Godot, extraia o ZIP, importe `project.godot` e use F5. O projeto foi testado com Godot 4.7.2. A cena editável e o controlador do personagem de teste ficam separados. Para editar no navegador, escolha **Biblioteca → Travessia da Enseada → Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.
+### Testar a fase que você está editando no Godot
+
+1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.
+2. Mantenha um marcador **Início** em cada fase. Na etapa **Exportar**, escolha **Godot · Projeto para testar com F5**. O ZIP inclui as fases do projeto e começa pela fase selecionada.
+3. Extraia o ZIP em uma pasta vazia, importe `project.godot` e pressione **F5**. Edite as cenas em `fases/`, salve e pressione F5 novamente. O controlador fica separado em `teste/`.
+
+Use **A/D** ou as setas para andar, **Espaço** para saltar e novamente no ar para o salto duplo. **↓ + Espaço** desce de passarelas. **E** usa passagens e aciona elevadores vinculados. **R** volta ao checkpoint, **Home** reinicia, **PgUp/PgDn** alternam fases e **H** oculta o painel.
+
+Os percursos da Enseada e do Farol foram verificados no Godot 4.8. O teste inclui barcos, elevadores, pisão nos siris e zonas de câmera. Para verificar a gruta trancada, desative **Picareta de Teste** no nó **Teste**. Dano, coleta, inventário e missões ficam fora desse modo.
+
+Para usar seu próprio controlador, escolha **Godot · Fases editáveis e objetos** e copie a pasta do mundo para `res://`. Guarde o JSON do Studio. As edições no Godot não são sincronizadas de volta ao navegador.
 
 ### Rodar localmente
 

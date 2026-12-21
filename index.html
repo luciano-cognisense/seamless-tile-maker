@@ -167,7 +167,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 @media(max-width:620px){.demo-gallery{grid-template-columns:1fr;padding:10px;gap:10px}}
 </style>
 <link rel="stylesheet" href="studio.css?v=15">
-<script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="enseada/oficina.js?v=1"></script><script src="enseada/construcao.js?v=1"></script><script src="godot-design.js?v=5"></script></head>
+<script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=1"></script><script src="enseada/oficina.js?v=1"></script><script src="enseada/construcao.js?v=1"></script><script src="godot-design.js?v=7"></script><script src="godot-teste.js?v=2"></script></head>
 <body>
 <header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
 <div class="app">
@@ -409,7 +409,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
    <p>Use E ou o botão de ação para entrar e voltar. Se a rocha cobrir a passagem, escave primeiro.</p>
   </div>
   <div class="jumpRow"><button class="btn sm" id="caveUndo">Desfazer</button><button class="btn sm" id="caveRedo">Refazer</button></div>
-  <p>Salve em JSON. A passagem funciona no teste do navegador e ainda não é exportada para Godot.</p>
+  <p>O projeto Godot com F5 inclui a passagem. Use E para entrar e voltar. A picareta de teste começa habilitada.</p>
  </div>
  <div id="patrolPanel" hidden>
   <div class="jumpRow"><label for="foeType">Adicionar</label><select id="foeType"><option value="crab">Siri</option><option value="bird">Papagaio-do-mar</option><option value="fish">Peixe saltador</option></select><button class="btn sm" id="foeAdd">+ Inserir</button></div>
@@ -522,7 +522,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
     <h3>Projeto</h3>
     <div class="row" style="margin-bottom:8px"><button class="btn sm" id="lSave" style="flex:1">Salvar projeto</button><button class="btn sm" id="lLoad" style="flex:1">Abrir</button><button class="btn sm" id="lReset">Novo</button></div>
     <input type="file" id="lFile" accept=".json,application/json" hidden>
-    <button class="btn pri" id="lZip" style="width:100%;margin-bottom:8px">Exportar fases + kit p/ Godot (.zip)</button>
+    <button class="btn pri" id="lTestZip" style="width:100%;margin-bottom:8px">Projeto Godot para testar com F5 (.zip)</button>
+    <button class="btn" id="lZip" style="width:100%;margin-bottom:8px">Exportar fases + kit p/ Godot (.zip)</button>
     <div class="row"><button class="btn sm" id="lPng" style="flex:1">Imagem da fase</button><button class="btn sm" id="lJson" style="flex:1">Fase (JSON)</button></div>
     <p class="hint">O projeto é salvo sozinho neste navegador. “Salvar projeto” gera um arquivo com o mundo e todas as fases.</p>
   </div>
@@ -707,7 +708,8 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
    <div class="xbody"><div class="xgrid">
     <div><h3 style="margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Resumo</h3><div id="xSummary"></div></div>
     <div><h3 style="margin:0 0 6px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">Baixar</h3><div class="xbtns">
-      <button class="btn pri" id="xAll">Godot · Fases editáveis e objetos (.zip)</button>
+      <button class="btn pri" id="xTest">Godot · Projeto para testar com F5 (.zip)</button>
+      <button class="btn" id="xAll">Godot · Fases editáveis e objetos (.zip)</button>
       <button class="btn" id="xKit">Só o tileset deste mundo (.zip)</button>
       <button class="btn" id="xAllWorlds">Só os tilesets dos 8 mundos (.zip)</button>
       <div class="row"><button class="btn sm" id="xAtlas" style="flex:1">Atlas PNG</button><button class="btn sm" id="xScene" style="flex:1">Cena PNG</button><button class="btn sm" id="xLvPng" style="flex:1">Fase PNG</button></div>
@@ -715,9 +717,11 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
       <button class="btn sm" id="xBack">← Voltar e ajustar a fase</button></div></div>
    </div></div></section>
   <section class="card"><header><h2>Como usar no Godot 4.3+</h2></header><div class="xbody"><ol>
-    <li>Extraia o .zip dentro da pasta do projeto (ele cria uma pasta com o nome do mundo).</li>
+    <li><b>Para testar com F5</b>, extraia em uma pasta vazia e importe <code>project.godot</code>. O teste começa na fase selecionada. Cada fase precisa de um marcador Início.</li>
+    <li>Use A/D e Espaço para correr e pular. Pressione Espaço novamente para o salto duplo. R volta ao checkpoint. PgUp e PgDn trocam de fase.</li>
+    <li><b>Para integrar ao seu jogo</b>, extraia o pacote de fases editáveis em <code>res://</code>. Ele cria a pasta do mundo e mantém o seu controlador.</li>
     <li>O <code>tileset.tres</code> já traz colisão, terreno autotile e a animação da água.</li>
-    <li>Abra <code>fases/&lt;nome&gt;.tscn</code> para editar as camadas, instâncias e marcadores. Edite <code>objetos/*.tscn</code> para atualizar todas as cópias. O ZIP não inclui o controlador do jogo.</li>
+    <li>Abra <code>fases/&lt;nome&gt;.tscn</code> para editar as camadas, instâncias e marcadores. Edite <code>objetos/*.tscn</code> para atualizar todas as cópias. O controlador de teste fica separado, em <code>teste/</code>, no projeto com F5.</li>
     <li>Procure os marcadores pelos grupos <code>marcador_&lt;tipo&gt;</code>.</li></ol></div></section>
 </main>
 </div>
@@ -3144,6 +3148,8 @@ async function nativeFiles(prefix){
   cache.clear();
   const layers={};
   for(const l of LAYERS){layers[l]=[];for(let r=0;r<lv.rows;r++)for(let c=0;c<lv.cols;c++){
+   // Legacy annex uses R in the background as a rock mask, already drawn in the cave image.
+   if(l==='fundo'&&lv.gruta&&c>=lv.gruta.seam&&get(lv,l,c,r)==='R')continue;
    const t=tileAt(lv,l,c,r);if(t)layers[l].push([c,r,...t.pos]);
    else if(get(lv,l,c,r))throw Error(lv.nome+': tile indisponível em '+c+', '+r);
   }}
@@ -3158,7 +3164,18 @@ async function nativeFiles(prefix){
     if(window.CaveBestiary.kind(o))patrols.set(o,window.CaveBestiary.metadata(window.CaveBestiary.create(o,phase)));
    }
   }
-  files.push(...lights,G.scene({patrols,tide:K.cfg.travessia,lv,prefix,key,T:K.T,layers,map,order:objOrder(lv),water:coastWater(),par,lights,horizon:Math.max(4,horizonRow(lv))}),G.text(prefix+'/fases/'+key+'.json',JSON.stringify(enc(lv))));
+  let caveImage;
+  if(lv.gruta){
+   const w=lv.cols-lv.gruta.seam;
+   if(w>0&&lv.gruta.seam>=0){
+    const t=Math.min(K.T,3072/Math.max(w,lv.rows)),canvas=document.createElement('canvas');
+    canvas.width=Math.ceil(w*t);canvas.height=Math.ceil(lv.rows*t);
+    window.CaveGrotto.backdrop(canvas.getContext('2d'),lv.gruta,-lv.gruta.seam*t,0,t,lv.cols*t,lv.rows*t,map);
+    caveImage={path:'fases/'+key+'_gruta.png',scale:K.T/t};
+    files.push({name:prefix+'/'+caveImage.path,data:await U().canvasBytes(canvas)});
+   }
+  }
+  files.push(...lights,G.scene({caveImage,patrols,farol:!!K.cfg.farol,tide:K.cfg.travessia,lv,prefix,key,T:K.T,layers,map,order:objOrder(lv),water:coastWater(),par,lights,horizon:Math.max(4,horizonRow(lv))}),G.text(prefix+'/fases/'+key+'.json',JSON.stringify(enc(lv))));
  }
  cache.clear();
  files.push(G.text(prefix+'/projeto.json',JSON.stringify(projJson())),G.text(prefix+'/LEIA-ME.txt',`Caveaust Studio | Godot 4.3+
@@ -3174,18 +3191,22 @@ Zonas de câmera: zonasCamera no JSON e camera_zonas no nó raiz. Retângulos x,
 Os siris da Costa têm metadata/patrulha em tiles e segundos. O jogar.gd da Costa lê os limites lo/hi, o piso y e o comportamento. Reexporte se mudar o piso no Studio.
 O papagaio-do-mar e o peixe saltador usam objetos/fauna.gd. Atribua jogador ou adicione o personagem ao grupo "jogador", com origem nos pés. A patrulha funciona mesmo sem alvo.
 Conecte o sinal contato(alvo, pisao) para aplicar dano, proteção ou impulso no jogo. O sinal ocorre uma vez por ataque. Objetos que receberam um corpo sólido manual mantêm apenas os metadados.
-O projeto que importa a fase fornece o controle de câmera e do personagem.
+As passagens ficam em Gruta com quatro Marker2D. O limite em tiles fica em limite_gruta na raiz e a condição em exige_picareta no nó Gruta.
+A pasta do mundo é independente. O controlador do projeto de teste com F5 fica em res://teste/.
 Para continuar no editor web, abra projeto.json. Edições feitas no Godot não retornam automaticamente ao JSON.`));
  return files;
 }
-async function exportZip(){
+async function exportZip(test=false){
  if(!K||K.cfg.world!==W().CFG.world){toast('Aguarde o carregamento do mundo.');return}
  busy(true);try{
+  if(test)window.CaveGodotTest.validate(PROJ.levels,enc,window.CaveGrotto);
   const w=W(),prefix=w.CFG.slug,files=await nativeFiles(prefix);
+  if(test)files.push(...await window.CaveGodotTest.files({prefix,kit:files,index:PROJ.cur,skin:window.CaveaustHero}));
   const text=window.CaveGodot.text;
   files.push({name:prefix+'/atlas.png',data:await U().canvasBytes(K.atlas)},text(prefix+'/tileset.tres',w.godot(K,prefix)),
    text(prefix+'/tiles.json',JSON.stringify(K.tiles.map(t=>({name:t.name,tipo:t.kind,atlas:t.pos,mascara:t.mask??null,frame:t.anim??null})))));
-  download(prefix+'_fases_'+K.T+'px.zip',U().makeZip(files));toast('ZIP gerado · '+PROJ.levels.length+' fases para Godot.')
+  download(prefix+(test?'_teste_F5_':'_fases_')+K.T+'px.zip',U().makeZip(files));
+  toast(test?'Extraia em uma pasta vazia, importe project.godot e pressione F5.':'ZIP gerado · '+PROJ.levels.length+' fases para Godot.')
  }catch(e){console.error(e);toast('Erro: '+e.message)}finally{cache.clear();busy(false)}
 }
 
@@ -3669,12 +3690,14 @@ function fillExport(){
  const w=W(),c=w.CFG,l=L(),box=$('#xSummary');if(!w.TS)return;
  const lv=l.PROJ.levels,fa=seamRes?(seamRes.some(x=>x.g==='falha')?'<b style="color:var(--bad)">emendas visíveis</b>':seamRes.some(x=>x.g==='aviso')?'<b style="color:var(--warn)">com avisos</b>':'<b style="color:var(--acc)">tudo contínuo</b>'):'—';
  const imp=Object.keys(w.IMP||{}).length;
- const rows=[['Mundo',c.nome],['Tamanho do tile',c.T+' px'+(c.depth?` · 2.5D (${c.depth}px)`:'')],['Tiles no atlas',w.TS.tiles.length],['Emendas',fa],['Texturas importadas',imp||'nenhuma'],
+ const rows=[['Mundo',c.nome],['Início do teste F5',l.cur().nome.replaceAll('&','&amp;').replaceAll('<','&lt;')],['Tamanho do tile',c.T+' px'+(c.depth?` · 2.5D (${c.depth}px)`:'')],['Tiles no atlas',w.TS.tiles.length],['Emendas',fa],['Texturas importadas',imp||'nenhuma'],
   ['Objetos inteiros',lv.reduce((n,x)=>n+x.obj.length,0)],['Colisões de objetos',lv.reduce((n,x)=>n+x.obj.filter(o=>o.hit||o.id==='cv_elevador').length,0)],['Fases',lv.map(x=>`${x.nome.replaceAll("&","&amp;").replaceAll("<","&lt;")} (${x.cols}×${x.rows})`).join(', ')],['Fundo parallax',(c.par&&c.par.on)?'ligado':'desligado']];
  box.innerHTML=rows.map(r=>`<div class="xrow"><span>${r[0]}</span><span style="text-align:right">${r[1]}</span></div>`).join('')}
 const proxy=(id,sel)=>{$(id).onclick=()=>$(sel).click()};
 function setupExport(){
  $('#xAll').onclick=()=>L().exportZip();
+ $('#xTest').onclick=()=>L().exportZip(true);
+ $('#lTestZip').onclick=()=>L().exportZip(true);
  proxy('#xKit','#wZip');proxy('#xAtlas','#wAtlas');proxy('#xScene','#wScenePng');proxy('#xAllWorlds','#wZipAll');proxy('#xLvPng','#lPng');proxy('#xSave','#lSave');
  $('#xLoad').onclick=()=>$('#lLoad').click();
  $('#xBack').onclick=()=>go('fase')}

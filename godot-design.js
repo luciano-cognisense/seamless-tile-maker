@@ -37,7 +37,7 @@ func _physics_process(delta: float) -> void:
  if ativo:
   tempo += delta
   position = origem + Vector2.UP * percurso * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))`;
-function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,horizon}){
+function scene({patrols,tide,farol,lv,prefix,key,T,layers,map,order,water,par,lights,horizon,caveImage}){
  const res=[],subs=[],nodes=[],seen=new Map();
  function ref(type,file){
   if(!seen.has(file)){const id='r'+seen.size;seen.set(file,id);res.push('[ext_resource type="'+type+'" path="res://'+prefix+'/'+file+'" id="'+id+'"]')}
@@ -47,7 +47,21 @@ function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,h
  nodes.push('[node name="'+key+'" type="Node2D"]','metadata/nome = '+q(lv.nome),'metadata/tamanho = Vector2i('+lv.cols+', '+lv.rows+')');
  if(lv.zonasCamera?.length)nodes.push('metadata/camera_zonas = '+JSON.stringify(lv.zonasCamera));
  if(lv.camera)nodes.push('metadata/camera_zoom = '+num(lv.camera.zoom),'metadata/camera_ancora = '+vec(lv.camera.x,lv.camera.y),'metadata/camera_vertical = '+q(lv.camera.vertical));
- if(tide)nodes.push('script = '+ref('Script','mare.gd'));
+ if(tide)nodes.push('script = '+ref('Script','mare.gd'),'metadata/costa = true','metadata/linha_agua = '+(farol?22.66:7.66));
+ if(lv.gruta){
+  const g=lv.gruta;
+  nodes.push('metadata/limite_gruta = '+num(g.seam),'[node name="Gruta" type="Node2D" parent="."]','metadata/exige_picareta = '+g.requires.tools.includes('pickaxe'));
+  if(caveImage)nodes.push('[node name="Fundo" type="Sprite2D" parent="Gruta"]','z_index = -6','centered = false',
+   'texture = '+ref('Texture2D',caveImage.path),'position = '+vec(g.seam*T,0),'scale = '+vec(caveImage.scale,caveImage.scale));
+  subs.push('[sub_resource type="Gradient" id="penumbra"]','offsets = PackedFloat32Array(0, 0.50, 1)',
+   'colors = PackedColorArray(0.027, 0.075, 0.122, 0.82, 0.047, 0.137, 0.192, 0.23, 0.02, 0.075, 0.118, 0.55)',
+   '[sub_resource type="GradientTexture2D" id="sombra"]','gradient = SubResource("penumbra")','fill_to = Vector2(0, 1)','width = 4','height = 256');
+  nodes.push('[node name="Sombra" type="Sprite2D" parent="Gruta"]','z_index = 3','centered = false','texture = SubResource("sombra")',
+   'position = '+vec(g.seam*T,0),'scale = '+vec((lv.cols-g.seam)*T/4,lv.rows*T/256));
+  for(const k of ['entrada','destino','saida','retorno']){
+   nodes.push('[node name="'+k+'" type="Marker2D" parent="Gruta" groups=["gruta_'+k+'"]]','position = '+vec(g[k].x*T,g[k].y*T));
+  }
+ }
  if(par){
   const folder=lv.marAberto?'mar':'fundo',h=horizon*T,scale=par.layers[0]?.sp.sy?1:Math.max(1,Math.min(3.2,h*.85/(640*T/96)));
   nodes.push('[node name="Paisagem" type="Node2D" parent="."]','z_index = -100');
@@ -56,6 +70,10 @@ function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,h
   par.layers.forEach(({canvas,sp},i)=>{
    const n='Plano_'+i,tex=ref('Texture2D',folder+'/camada_'+String(i).padStart(2,'0')+'.png'),height=canvas.height*scale;
    nodes.push('[node name="'+n+'" type="Parallax2D" parent="Paisagem"]','scroll_scale = '+vec(sp.sp,sp.sy??1),'repeat_size = '+vec(canvas.width*scale,0),'repeat_times = 3','[node name="Arte" type="Sprite2D" parent="Paisagem/'+n+'"]','centered = false','texture = '+tex,'scale = '+vec(scale,scale),'position = '+vec(0,sp.top?0:h+height*(1-(sp.base||.8))*.35-height));
+   // Continue the upper row of the painted sky when the camera rises above the map.
+   if(tide&&sp.top)nodes.push('[node name="CeuAlto" type="Sprite2D" parent="Paisagem/'+n+'"]','centered = false',
+    'texture = '+tex,'region_enabled = true','region_filter_clip_enabled = true','region_rect = Rect2(0, 0, '+canvas.width+', 1)',
+    'position = '+vec(0,-5*T),'scale = '+vec(scale,5*T));
   });
  }
  function layer(name,tiles,z,visual=false){
@@ -67,7 +85,8 @@ function scene({patrols,tide,lv,prefix,key,T,layers,map,order,water,par,lights,h
  nodes.push('[node name="Objetos" type="Node2D" parent="."]');
  const names=order.map((o,i)=>o.id+'_'+(i+1));
  order.forEach((o,i)=>{
-  const it=map.get(o.id),name=names[i],z=({atras:-5,meio:0,frente:2})[o.z||it.z]??0;
+  const it=map.get(o.id),name=names[i],pickup=lv.gruta&&o.x>=lv.gruta.seam&&['cv_cristal','moeda','diamante'].includes(o.id);
+  const z=pickup?4:({atras:-5,meio:0,frente:2})[o.z||it.z]??0;
   const floating=tide&&['enseada_barco','enseada_coral'].includes(o.id);
   const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',body=lift||o.hit;
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
