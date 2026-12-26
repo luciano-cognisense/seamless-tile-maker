@@ -702,8 +702,8 @@ function finish(){
   $('playWin').replaceChildren(label,link);
  }else if(root.campaignRun&&!practice){
   const next=root.CaveCampaign.next(root.campaignRun.id);
-  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'campanha/mapa/#mundo-1';link.textContent=next?'Seguir para '+next.id+' →':'Voltar ao mapa';
-  const map=document.createElement('a');map.className='btn';map.href='campanha/mapa/#mundo-1';map.textContent='Mapa';
+  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'campanha/mapa/?v=2#mundo-1';link.textContent=next?'Seguir para '+next.id+' →':'Voltar ao mapa';
+  const map=document.createElement('a');map.className='btn';map.href='campanha/mapa/?v=2#mundo-1';map.textContent='Mapa';
   $('playWin').replaceChildren(label,link,...(next?[map]:[]));
  }else $('playWin').replaceChildren(label);
 }
@@ -725,7 +725,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(root.campaignRun?'campanha/mapa/#mundo-1':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(root.campaignRun?'campanha/mapa/?v=2#mundo-1':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;

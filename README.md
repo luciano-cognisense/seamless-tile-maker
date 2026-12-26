@@ -2,7 +2,7 @@
 
 ## Campanha de produção — Costa dos Pescadores
 
-[**Mapa-múndi jogável**](https://luciano-cognisense.github.io/seamless-tile-maker/campanha/mapa/) · [Mapa da Costa dos Pescadores](https://luciano-cognisense.github.io/seamless-tile-maker/campanha/mapa/#mundo-1) · [Design do mapa](docs/mapa-mundi.md).
+[**Mapa-múndi jogável**](https://luciano-cognisense.github.io/seamless-tile-maker/campanha/mapa/?v=2) · [Mapa da Costa dos Pescadores](https://luciano-cognisense.github.io/seamless-tile-maker/campanha/mapa/?v=2#mundo-1) · [Design do mapa](docs/mapa-mundi.md).
 
 [**Biblioteca da campanha**](https://luciano-cognisense.github.io/seamless-tile-maker/#campanha) · [Planejamento e resultados](docs/mundo-1-producao.md). Primeira rodada: [1-1 Travessia](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-1&v=2), [1-2 Farol](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-2&v=1), [1-3 Oficina](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-3&v=2), [1-4 Baía](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-4&v=1), [1-5 Gruta](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-5&v=2), [1-6 Cais](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-6&v=1), [1-7 Encosta](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-7&v=1), [1-8 Portão](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-8&v=1), [Guardião](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-chefe&v=2). Os mapas e links experimentais abaixo continuam disponíveis, independentes da nova campanha.
 
