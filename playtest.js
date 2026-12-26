@@ -673,7 +673,7 @@ function finish(){
  const earned=runtime.s.broken.size===runtime.boxes.length;
  const label=document.createElement('span');
  const missing=runtime.boxes.length-runtime.s.broken.size;
- label.textContent=(summary.complete?'100% · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
+ label.textContent=(summary.complete?'100% · ':root.campaign11Run?'Fase 1-1 concluída · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
  if(earned){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
@@ -702,7 +702,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(root.campaign11Run?'./#campanha':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;

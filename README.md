@@ -1,5 +1,9 @@
 # Caveaust Studio · Seamless Tile Maker
 
+## Campanha de produção — Costa dos Pescadores
+
+[**Jogar 1-1 · Travessia da Enseada (blockout 01)**](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-1) · [Planejamento e resultados](docs/mundo-1-producao.md) · [JSON editável](campanha/mundo-1/1-1.json). Os mapas e links experimentais abaixo continuam disponíveis, independentes da nova campanha.
+
 [Editor de fases](https://luciano-cognisense.github.io/seamless-tile-maker/#travessia) · [Jogar a Travessia da Enseada](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=travessia) · [Projeto Godot anterior](https://luciano-cognisense.github.io/seamless-tile-maker/enseada/Travessia_Godot.zip)
 
 A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure espaço para um salto alto, solte antes para um salto curto. Baixo + espaço permite descer de uma passarela. A bandeira azul é o ponto de retorno, a vermelha é a chegada.
