@@ -74,7 +74,7 @@ function create(phase,inventory=0){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
  const grotto=Grotto.read(phase.gruta);
  const caveError=grotto?Grotto.error(phase,grotto):'';
- objects.forEach(o=>{if(o.id==='cv_shutter'&&!o.hit)Object.assign(o,Tools.details(o))});
+ objects.forEach(o=>{if(['cv_shutter','cv_fragile'].includes(o.id)&&!o.hit)Object.assign(o,Tools.details(o))});
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
  const coin=objects.filter(o=>o.id==='moeda'||o.id==='diamante'||o.id==='cv_cristal'),gates=objects.filter(o=>o.id==='comporta');
@@ -164,7 +164,7 @@ function create(phase,inventory=0){
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  const sameSide=x=>x>=0&&x<W&&(!grotto||(x<grotto.seam)===(s.x<grotto.seam));
- const tools=Tools.create(objects,s,{solid,bounds,boxes,enemies,smash,tell,sameSide});
+ const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,sameSide});
  function respawn(){tools.clear();const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  // The inspector can keep the fatal frame for replay instead of showing
  // the checkpoint. Live play still respawns on the same tick.
@@ -535,10 +535,10 @@ function drawScene(g,L,runtime,view,image){
   continue;
  }
  const im=image('crab'+Math.floor(s.time*8)%3),x=(e.x-cam)*ts,y=e.y*ts-vy*zoom;shadow(g,x,y,ts,.36,.47);
- if(e.alert){
-  g.save();g.translate(x,y-.94*ts);g.fillStyle=e.wait?'#ffda61':'#ff6852';g.strokeStyle='#20152b';
+ if(e.alert||e.noiseTime>0){
+  g.save();g.translate(x,y-.94*ts);g.fillStyle=e.noiseTime>0?'#63e0e0':e.wait?'#ffda61':'#ff6852';g.strokeStyle='#20152b';
   g.lineWidth=Math.max(1.5,ts*.034);g.beginPath();g.arc(0,0,Math.max(8,ts*.16),0,Math.PI*2);g.fill();g.stroke();
-  g.fillStyle='#231529';g.textAlign='center';g.textBaseline='middle';g.font='900 '+Math.max(12,ts*.23)+'px system-ui';g.fillText('!',0,0);g.restore();
+  g.fillStyle='#231529';g.textAlign='center';g.textBaseline='middle';g.font='900 '+Math.max(12,ts*.23)+'px system-ui';g.fillText(e.noiseTime>0?'?':'!',0,0);g.restore();
  }
  const sprite=e.source&&L.objMap().get(e.source.id);
  if(sprite?.sheet){g.save();g.translate(x,y+ts*.09);g.scale(e.dir*zoom,(1+Math.sin(s.time*11)*.034)*zoom);g.drawImage(sprite.sheet,-sprite.anc[0],-sprite.anc[1],sprite.fw,sprite.fh);g.restore();continue}
@@ -603,9 +603,11 @@ function loop(now){
   if($('playScore').textContent!==score)$('playScore').textContent=score;
  }
  const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
+ const fragileNear=runtime.tools.fragile.find(o=>!s.used.has(o)&&Math.abs(o.x-s.x)<3.2&&Math.abs(o.y-s.y)<1.5);
+ const guardNear=runtime.enemies.find(e=>!e.dead&&!e.kind&&e.hearing>0&&e.mode!=='still'&&Math.abs(e.x-s.x)<e.hearing+2&&Math.abs(e.y-s.y)<1.5);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
  const warning=runtime.enemies.find(e=>e.state==='warning'&&!e.dead&&(!runtime.gruta||(s.x<runtime.gruta.seam)===(e.home<runtime.gruta.seam)));
- const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':

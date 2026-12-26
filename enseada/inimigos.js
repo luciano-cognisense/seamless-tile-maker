@@ -8,7 +8,7 @@
  const marker=o=>Math.floor(o.y)-(B.kind(o)?0:1);
  const route=(o,phase,floors)=>B.kind(o)?B.create(o,phase):root.CavePatrol.route(o,floors);
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));
- const keys=['radius','speed','pause','sense','depth','warning','cooldown'];
+ const keys=['radius','speed','pause','sense','hearing','depth','warning','cooldown'];
  function install(L,Play,pick){
   const P=root.CavePatrol,$=id=>document.getElementById(id);
   let phase,active=false,choice=0,action='',floors=[],routes=[],draft=null;
@@ -33,12 +33,12 @@
   }
   function summary(e){
    $('foeModeRow').hidden=$('crabTip').hidden=!!e.kind;
-   $('attackFields').hidden=!e.kind;
+   $('attackFields').hidden=!e.kind;$('hearingField').hidden=!!e.kind||e.mode==='still';
    if(e.kind){
     const fish=e.kind==='fish';
     $('foeWalk').hidden=$('senseField').hidden=false;$('pauseField').hidden=true;
     $('depthLabel').textContent=fish?'Altura do salto':'Mergulho';
-    for(const k of keys)if(k!=='pause')$(k+'Out').textContent=number(e[k])+(k==='speed'?' tiles/s':['warning','cooldown'].includes(k)?' s':' tiles');
+    for(const k of keys)if(k!=='pause'&&k!=='hearing')$(k+'Out').textContent=number(e[k])+(k==='speed'?' tiles/s':['warning','cooldown'].includes(k)?' s':' tiles');
     $('foeSpan').textContent=e.dead?'Posição inválida · inativo':(fish?'Salto':'Mergulho')+' de '+number(e.reach)+' tiles';
     $('foeHint').textContent=e.dead?(fish?'Mova o peixe para a água.':'Mova a ave para o céu livre.'):
      'Amarelo indica detecção na posição inicial. O arco coral simula um ataque nessa direção. Só há dano durante o ataque.'+
@@ -47,11 +47,11 @@
    }
    const fixed=e.mode==='still',guard=e.mode==='guard';
    $('foeWalk').hidden=fixed;$('senseField').hidden=!guard;$('pauseField').hidden=guard;
-   for(const k of keys)if(k in e)$(k+'Out').textContent=number(e[k])+({radius:' tiles',sense:' tiles',speed:' tiles/s',pause:' s'})[k];
+   for(const k of keys)if(k in e)$(k+'Out').textContent=number(e[k])+({radius:' tiles',sense:' tiles',hearing:' tiles',speed:' tiles/s',pause:' s'})[k];
    $('foeSpan').textContent=e.dead?'Sem piso · inativo':'Contato de X '+number(e.lo-.48)+' a '+number(e.hi+.48);
    $('foeHint').textContent=e.dead?'Mova o siri para um piso fixo de pelo menos 0,80 tile.':
     (guard?'Amarelo: detecção. O vigia avisa por 0,30 s, persegue e volta ao posto. ':'')+
-    'Coral: faixa de risco lateral.'+(!fixed&&e.hi-e.lo<2*e.radius-.001?' Trajeto limitado pela borda.':'');
+    'Coral: faixa de risco lateral. '+(e.hearing&&!fixed?'Ciano: audição de impacto no ponto inicial. ':'')+(!fixed&&e.hi-e.lo<2*e.radius-.001?' Trajeto limitado pela borda.':'');
    L.redraw();
   }
   function focus(){
@@ -179,6 +179,9 @@
       const peak=B.arc(e,.5);
       g.fillStyle='#fff';g.beginPath();g.arc(X(peak.x),y+t*peak.y,4,0,Math.PI*2);g.fill();
      }else{
+     if(sel&&e.hearing&&e.mode!=='still'){
+      g.strokeStyle='#60e7ec';g.setLineDash([4,5]);g.beginPath();g.arc(c,Y,e.hearing*t,0,Math.PI*2);g.stroke();g.setLineDash([]);
+     }
      if(e.mode==='guard'){
       g.fillStyle='#ffce4624';g.strokeStyle='#ffe278';g.setLineDash([7,5]);
       g.fillRect(c-e.sense*t,Y-t,e.sense*2*t,t*2);g.strokeRect(c-e.sense*t,Y-t,e.sense*2*t,t*2);g.setLineDash([]);

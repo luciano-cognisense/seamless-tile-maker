@@ -10,6 +10,8 @@ A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure esp
 
 No editor, insira **Pedras para arremessar**, **Interruptor de impacto** e **Grade acionada por interruptor** na paleta de objetos. Selecione o interruptor e a grade e atribua o mesmo **Canal do mecanismo**. Um interruptor abre todas as grades do mesmo canal no trecho; um canal diferente permanece fechado. O JSON guarda os vínculos e o projeto F5 inclui a interação. A versão atual usa pedras reutilizáveis, sem contagem de munição.
 
+A Oficina agora inclui uma **barreira frágil** e um **siri vigia**. Selecione a barreira no editor e ajuste a resistência de 1 a 3 impactos. Ao romper, a colisão desaparece, sem alterar a contagem de caixas. Na análise de inimigos, ajuste **Audição do impacto** (0 a 8 tiles; 0 desativa): um siri móvel investiga o ponto de impacto por 2,4 s, dentro dos limites do percurso, antes de retomar seu comportamento normal. O ponto de impacto é visível por um breve círculo e o siri distraído apresenta “?”. O contato lateral continua perigoso. Impactos no piso, em sólidos e objetos podem produzir distração, inclusive quando a pedra erra o inimigo. O teste F5 reproduz essas interações para siris.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.

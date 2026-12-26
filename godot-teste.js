@@ -117,6 +117,7 @@ var costa := false
 var ativos: Array[Node2D] = []
 var mecanismos: Array[Node2D] = []
 var disparos: Array[Dictionary] = []
+var impactos: Array[Dictionary] = []
 var pedras := false
 var intervalo := 0.0
 var mira := 1.0
@@ -136,6 +137,7 @@ func abrir(i: int) -> void:
  ativos.clear()
  mecanismos.clear()
  disparos.clear()
+ impactos.clear()
  pedras = false
  intervalo = 0.0
  mira = 1.0
@@ -160,6 +162,8 @@ func abrir(i: int) -> void:
     rota.x = float(rota.home)
     rota.espera = 0.0
     rota.alerta = false
+    rota.ruido_tempo = 0.0
+    rota.ruido_x = rota.home
     rota.no = objeto
     siris.append(rota)
  limite = float(fase.get_meta("limite_gruta", tamanho.x))
@@ -192,6 +196,7 @@ func pes(m: Node2D) -> Vector2:
 
 func reposicionar(p: Vector2) -> void:
  disparos.clear()
+ impactos.clear()
  f_seg = Input.is_key_pressed(KEY_F)
  corpo.position = p * t
  corpo.velocity = Vector2.ZERO
@@ -270,7 +275,14 @@ func patrulhar(dt: float, anterior: Vector2) -> void:
   if not ator.visible or (s.home < limite) != (p.x < limite):
    continue
   var passo_siri := float(s.speed) * dt
-  if s.mode == "guard":
+  if s.ruido_tempo > 0:
+   s.ruido_tempo = maxf(0, s.ruido_tempo - dt)
+   s.alerta = false
+   s.espera = 0.0
+   if absf(s.ruido_x - s.x) > 0.001:
+    s.dir = signf(s.ruido_x - s.x)
+   s.x = move_toward(s.x, s.ruido_x, passo_siri)
+  elif s.mode == "guard":
    var viu: bool = absf(anterior.x - s.home) <= s.sense and absf(anterior.y - s.y) <= 1
    if viu and not s.alerta:
     s.espera = 0.3
@@ -385,7 +397,21 @@ func animar(dt: float) -> void:
  arte.scale = TAMANHO * t / arte.texture.get_size()
  arte.offset = -PE * arte.texture.get_size()
 
+func impacto(pos: Vector2) -> void:
+ impactos.append({"p": pos, "idade": 0.0})
+ for siri in siris:
+  if siri.no.visible and siri.mode != "still" and (siri.home < limite) == (pos.x < limite) and pos.distance_to(Vector2(siri.x, siri.y)) <= float(siri.get("hearing", 3.5)) and float(siri.get("hearing", 3.5)) > 0:
+   siri.ruido_x = clampf(pos.x, siri.lo, siri.hi)
+   siri.ruido_tempo = 2.4
+   siri.alerta = false
+   siri.espera = 0.0
+   avisar("O siri está investigando o impacto!")
+
 func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, baixo: bool) -> void:
+ for i in range(impactos.size() - 1, -1, -1):
+  impactos[i].idade += dt
+  if impactos[i].idade > 0.48:
+   impactos.remove_at(i)
  var p := corpo.position / t
  if direcao != 0:
   mira = signf(direcao)
@@ -405,17 +431,22 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
  for i in range(disparos.size() - 1, -1, -1):
   var d: Dictionary = disparos[i]
   d.idade += dt
-  var morto: bool = d.idade > 1.2
+  var morto: bool = d.idade > 1.6
   var n := maxi(1, ceili(Vector2(d.v).length() * dt / 0.045))
   for j in range(n):
    if morto:
     break
    var h := dt / n
+   var anterior_y: float = d.p.y
    d.v.y += 10 * h
    d.p += d.v * h
    var pos: Vector2 = d.p
    var dados := frente.get_cell_tile_data(frente.local_to_map(frente.to_local(pos * t)))
-   if pos.x < 0 or pos.x >= tamanho.x or (pos.x < limite) != (p.x < limite) or (dados and dados.get_custom_data("tipo") == "solid"):
+   if pos.x < 0 or pos.x >= tamanho.x or (pos.x < limite) != (p.x < limite):
+    morto = true
+    break
+   if dados and (dados.get_custom_data("tipo") == "solid" or (dados.get_custom_data("tipo") == "oneway" and pos.y > anterior_y and floorf(pos.y) > floorf(anterior_y))):
+    impacto(pos)
     morto = true
     break
    for o in mecanismos:
@@ -424,6 +455,20 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
     var centro := o.position / t
     var tipo: String = o.get_meta("mecanismo")
     if tipo == "cv_shutter" and absf(pos.x - centro.x) <= 0.32 and pos.y >= centro.y - 2.5 and pos.y <= centro.y:
+     impacto(pos)
+     morto = true
+     break
+    if tipo == "cv_fragile" and absf(pos.x - centro.x) <= 0.325 and pos.y >= centro.y - 1.25 and pos.y <= centro.y:
+     var acertos := int(o.get_meta("acertos", 0)) + 1
+     o.set_meta("acertos", acertos)
+     impacto(pos)
+     if acertos >= int(o.get_meta("resistencia", 2)):
+      o.hide()
+      o.set_deferred("collision_layer", 0)
+      avisar("Barreira frágil destruída!")
+     else:
+      o.modulate = Color("#e4c3a0")
+      avisar("Barreira rachada")
      morto = true
      break
     if tipo == "cv_target" and not o.has_meta("ativado") and pos.distance_to(centro) < 0.32:
@@ -434,6 +479,7 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
       if porta.get_meta("mecanismo") == "cv_shutter" and porta.get_meta("canal") == canal and (porta.position.x / t < limite) == (p.x < limite):
        porta.hide()
        porta.set_deferred("collision_layer", 0)
+     impacto(pos)
      avisar("Interruptor " + canal + " ativado!")
      morto = true
      break
@@ -441,6 +487,7 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
      o.hide()
      if o is PhysicsBody2D:
       o.set_deferred("collision_layer", 0)
+     impacto(pos)
      avisar("Caixa quebrada!")
      morto = true
      break
@@ -449,6 +496,7 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
      if siri.no.visible and absf(pos.x - siri.x) < 0.42 and absf(pos.y - siri.y + 0.24) < 0.36:
       siri.no.hide()
       morto = true
+      impacto(pos)
       avisar("Siri superado com pedra!")
       break
   if morto:
@@ -500,6 +548,13 @@ func _physics_process(dt: float) -> void:
  visor.text = (aviso if tempo_aviso > 0 else info) + ("    ✓" if fim else "") + "\\n" + ajuda
 
 func desenhar() -> void:
+ for i in impactos:
+  $Sinais.draw_arc(Vector2(i.p) * t, (0.12 + i.idade * 1.5) * t, 0, TAU, 24, Color(1, 0.89, 0.6, maxf(0, 1 - i.idade / 0.48)), 0.035 * t, true)
+ for siri in siris:
+  if siri.no.visible and siri.ruido_tempo > 0:
+   var pos := Vector2(siri.x, siri.y - 0.9) * t
+   $Sinais.draw_circle(pos, 0.15 * t, Color("#63e0e0"))
+   $Sinais.draw_string(ThemeDB.fallback_font, pos + Vector2(-0.08, 0.09) * t, "?", HORIZONTAL_ALIGNMENT_CENTER, 0.16 * t, int(0.24 * t), Color("#12343b"))
  for d in disparos:
   $Sinais.draw_circle(Vector2(d.p) * t, 0.115 * t, Color("#d8c39c"))
  for m in pontos:
