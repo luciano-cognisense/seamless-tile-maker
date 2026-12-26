@@ -201,18 +201,25 @@
    ],
    "objetos": [
     {
-     "id": "enseada_casa",
-     "x": 3,
+     "id": "enseada_mercado",
+     "x": 2.8,
      "y": 6.12,
      "z": "atras",
-     "f": 0
+     "f": 1
     },
     {
      "id": "enseada_guincho",
-     "x": 10.2,
+     "x": 7.8,
      "y": 6.08,
      "z": "atras",
-     "f": 0
+     "f": 1
+    },
+    {
+     "id": "enseada_rede",
+     "x": 4.5,
+     "y": 6.18,
+     "z": "atras",
+     "f": 1
     },
     {
      "id": "enseada_carga",
@@ -448,11 +455,11 @@
      "f": 0
     },
     {
-     "id": "enseada_mercado",
+     "id": "enseada_casa",
      "x": 33.2,
      "y": 6.12,
      "z": "atras",
-     "f": 0
+     "f": 1
     },
     {
      "id": "enseada_amarra",

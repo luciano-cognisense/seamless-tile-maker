@@ -14,7 +14,7 @@ const wall=(x,y,strength)=>o('cv_fragile',x,y,'frente',0,{strength,hit:{kind:'so
 const crab=(x,y,mode,radius)=>{o('enseada_siri',x,y+.09,'frente',0,{patrol:{mode,radius,speed:mode==='guard'?1.45:1.2,sense:3,hearing:4.5,pause:.5}});mark('inimigo',Math.floor(x),y)};
 const boat=(x)=>{const g='oficina_'+x;o('enseada_coral',x,7.83,'atras',1,{g,hit:{kind:'oneway',w:3.15,h:.15,x:-.03,y:-.7}});o('enseada_espuma',x,7.78,'frente',1,{g})};
 // A — warehouse apron: stone source, test wall, safe bypass by jumping.
-deck(0,14,6);mark('inicio',1,6);art('casa',3,6.12);art('guincho',10.2,6.08);
+deck(0,14,6);mark('inicio',1,6);art('mercado',2.8,6.12,1);art('guincho',7.8,6.08,1);art('rede',4.5,6.18,1,'atras');
 art('carga',.95,6.1,0,'meio');art('festao',3.8,3.2);art('amarra',13.2,6.07,0,'meio');
 o('cv_nilo',3.7,5.15);o('cv_stone',5.15,5.6);box(7.25,6);wall(10.75,6,1);box(12.6,6);
 trail([2.5,5.48],[4.65,5.48],[6.4,5.48],[9.3,5.48],[12,5.42],[13.55,4.95]);
@@ -23,7 +23,7 @@ deck(15,28,5);deck(18,25,3);art('guincho',21,5.12,1);art('rede',19.1,3.18);art('
 wall(20.3,3,2);gem(22.5,2.35);box(26.3,5);
 trail([14.4,4.02],[15.6,4.45],[17,4.45],[19,4.45],[22,4.43],[25,4.44],[17.9,2.38],[24.1,2.4],[27.3,4.47]);
 // C — guard hears impacts; room to stand back and throw low, or use a leap.
-deck(29,39,6);art('mercado',33.2,6.12);art('amarra',29.8,6.08,0,'meio');art('rede',35.5,6.22);art('cunho',38.4,6.03,0,'meio');
+deck(29,39,6);art('casa',33.2,6.12,1);art('amarra',29.8,6.08,0,'meio');art('rede',35.5,6.22);art('cunho',38.4,6.03,0,'meio');
 crab(35.2,6,'guard',2.7);box(30.9,6);
 trail([28.4,4.4],[29.6,5.48],[32.3,5.48],[37.9,5.48]);
 // D — finish work apron after a boat, checkpoint in the middle of safe deck.
