@@ -164,7 +164,7 @@ function create(phase,inventory=0){
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  const sameSide=x=>x>=0&&x<W&&(!grotto||(x<grotto.seam)===(s.x<grotto.seam));
- const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,sameSide});
+ const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,sameSide,region:x=>grotto&&x>=grotto.seam?1:0});
  function respawn(){tools.clear();const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  // The inspector can keep the fatal frame for replay instead of showing
  // the checkpoint. Live play still respawns on the same tick.
@@ -603,11 +603,12 @@ function loop(now){
   if($('playScore').textContent!==score)$('playScore').textContent=score;
  }
  const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
+ const switchNear=runtime.tools.targets.find(o=>Tools.mode(o)!=='permanent'&&Math.abs(o.x-s.x)<4&&Math.abs(o.y-s.y)<1.6);
  const fragileNear=runtime.tools.fragile.find(o=>!s.used.has(o)&&Math.abs(o.x-s.x)<3.2&&Math.abs(o.y-s.y)<1.5);
  const guardNear=runtime.enemies.find(e=>!e.dead&&!e.kind&&e.hearing>0&&e.mode!=='still'&&Math.abs(e.x-s.x)<e.hearing+2&&Math.abs(e.y-s.y)<1.5);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
  const warning=runtime.enemies.find(e=>e.state==='warning'&&!e.dead&&(!runtime.gruta||(s.x<runtime.gruta.seam)===(e.home<runtime.gruta.seam)));
- const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para abrir a grade por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':

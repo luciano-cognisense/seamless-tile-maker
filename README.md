@@ -12,6 +12,16 @@ No editor, insira **Pedras para arremessar**, **Interruptor de impacto** e **Gra
 
 A Oficina agora inclui uma **barreira frágil** e um **siri vigia**. Selecione a barreira no editor e ajuste a resistência de 1 a 3 impactos. Ao romper, a colisão desaparece, sem alterar a contagem de caixas. Na análise de inimigos, ajuste **Audição do impacto** (0 a 8 tiles; 0 desativa): um siri móvel investiga o ponto de impacto por 2,4 s, dentro dos limites do percurso, antes de retomar seu comportamento normal. O ponto de impacto é visível por um breve círculo e o siri distraído apresenta “?”. O contato lateral continua perigoso. Impactos no piso, em sólidos e objetos podem produzir distração, inclusive quando a pedra erra o inimigo. O teste F5 reproduz essas interações para siris.
 
+### Mecanismos temporizados e reversíveis
+
+No editor, selecione um **Interruptor de impacto** e escolha o comportamento:
+
+- **Permanente:** o primeiro impacto mantém a grade aberta (padrão dos projetos antigos).
+- **Temporizado:** um impacto abre a passagem por 1 a 30 segundos, com ajustes de 0,5 s. Um novo impacto renova o tempo. O contador aparece no interruptor e acima da grade.
+- **Alternado:** cada impacto liga ou desliga o interruptor. A abertura não expira.
+
+Grades do mesmo canal e trecho ficam abertas enquanto pelo menos um interruptor correspondente estiver ativo. Quando o sinal acaba, a colisão volta; se o protagonista estiver atravessando a grade, o fechamento espera até que ele libere a passagem. Os estados duram a tentativa atual e reiniciar a fase restaura as condições iniciais. A Oficina dos Pescadores tem exemplos dos três modos; o desafio temporizado usa 3,5 segundos. Os novos modos também estão no controlador de teste F5 e são registrados nos metadados das cenas exportadas.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.

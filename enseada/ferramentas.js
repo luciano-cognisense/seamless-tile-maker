@@ -6,11 +6,51 @@ const ids=[STONE,TARGET,LOCK,FRAGILE],channel=o=>String(o.channel||'A').trim().s
 const hit={kind:'solid',w:.64,h:2.5,x:0,y:-1.25};
 const fragileHit={kind:'solid',w:.65,h:1.25,x:0,y:-.625};
 const strength=o=>Math.max(1,Math.min(3,Math.round(Number(o.strength)||2)));
-function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{})}:{}}
-function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,sameSide=()=>true}){
+const mode=o=>['timed','toggle'].includes(o.switchMode)?o.switchMode:'permanent';
+const duration=o=>Math.max(1,Math.min(30,Math.round((Number(o.duration)||4)*2)/2));
+function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{})}:{}}
+function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,sameSide=()=>true,region=()=>0}){
  const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
  const fragile=objects.filter(o=>o.id===FRAGILE),damage=new Map(),impacts=[];
- const shots=[],active=new Set();
+ const shots=[],active=new Set(),remaining=new Map(),pending=new Set(),gateTimers=new Map();
+ const gateBounds=new Map(bounds.filter(b=>b.source.id===LOCK).map(b=>[b.source,b]));
+ const sameChannel=(a,b)=>channel(a)===channel(b)&&region(a.x)===region(b.x);
+ function syncGates(){
+  for(const o of locks){
+   const sources=targets.filter(t=>active.has(t)&&sameChannel(t,o));
+   const open=sources.length>0,b=gateBounds.get(o);
+   const occupied=b&&s.x+.26>b.l&&s.x-.26<b.r&&s.y>b.t-.03&&s.y-.78<b.b+.03;
+   if(open){
+    s.used.add(o);pending.delete(o);
+    if(sources.every(t=>mode(t)==='timed'))gateTimers.set(o,Math.max(...sources.map(t=>remaining.get(t)||0)));else gateTimers.delete(o);
+   }else{
+    gateTimers.delete(o);
+    // Once an open gate's signal expires, never restore collision around the player.
+    if(s.used.has(o)&&occupied)pending.add(o);
+    else{pending.delete(o);s.used.delete(o)}
+   }
+  }
+ }
+ function activate(o){
+  const m=mode(o);
+  if(m==='permanent'&&active.has(o))return false;
+  if(m==='toggle'&&active.has(o)){active.delete(o);tell('Interruptor '+channel(o)+' desligado.')}
+  else{
+   active.add(o);
+   if(m==='timed')remaining.set(o,duration(o));
+   if(locks.some(g=>sameChannel(o,g)))s.discoveries.add('interruptor:'+channel(o));
+   tell(m==='timed'?'Passagem aberta por '+duration(o)+' s!':'Interruptor '+channel(o)+' ativado!');
+  }
+  syncGates();return true;
+ }
+ function updateTimers(dt){
+  for(const [o,time] of remaining){
+   const left=time-dt;
+   if(left>1e-6)remaining.set(o,left);
+   else{remaining.delete(o);active.delete(o)}
+  }
+  syncGates();
+ }
  function impact(p){
   impacts.push({x:p.x,y:p.y,age:0});let heard=false;
   for(const e of enemies)if(sameSide(e.x)&&distract(e,p.x,p.y))heard=true;
@@ -18,6 +58,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
  }
  s.tools=new Set();s.throwHeld=false;s.throwCooldown=0;
  function step(dt,keys){
+  updateTimers(dt);
   for(let i=impacts.length-1;i>=0;i--){impacts[i].age+=dt;if(impacts[i].age>.48)impacts.splice(i,1)}
   for(const o of stones)if(!s.used.has(o)&&sameSide(o.x)&&Math.abs(s.x-o.x)<.6&&Math.abs(s.y-.35-o.y)<.7){
    s.tools.add('stone');s.used.add(o);tell('Pedras encontradas! F ou Arremessar. ↑ mira alta; ↓ mira baixa.');
@@ -45,11 +86,9 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
      }
      dead=true;break;
     }
-    const target=targets.find(o=>!active.has(o)&&Math.hypot(p.x-o.x,p.y-o.y)<.32);
+    const target=targets.find(o=>(mode(o)!=='permanent'||!active.has(o))&&Math.hypot(p.x-o.x,p.y-o.y)<.32);
     if(target){
-     active.add(target);
-     for(const o of locks)if(channel(o)===channel(target)&&sameSide(o.x)){s.used.add(o);s.discoveries.add('interruptor:'+channel(o))}
-     impact(p);tell('Interruptor '+channel(target)+' ativado!');dead=true;break;
+     impact(p);activate(target);dead=true;break;
     }
     const box=boxes.find(o=>!s.broken.has(o)&&Math.abs(p.x-o.x)<.38&&Math.abs(p.y-(o.y-.35))<.4);
     if(box){impact(p);smash(box);dead=true;break}
@@ -59,7 +98,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    if(dead)shots.splice(i,1);
   }
  }
- return {shots,active,targets,locks,stones,fragile,damage,impacts,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
+ return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
 }
 function drawStone(g,x,y,r){
  g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
@@ -81,8 +120,21 @@ function draw(g,system,cam,y,t){
  for(const p of system.shots){const x=(p.x-cam)*t,py=(p.y-y)*t;g.save();g.strokeStyle='#fff0c290';g.lineWidth=t*.035;g.beginPath();g.moveTo(x-p.vx*t*.04,py-p.vy*t*.04);g.lineTo(x,py);g.stroke();g.restore();drawStone(g,x,py,.115*t)}
  for(const p of system.impacts){g.save();g.strokeStyle='rgba(255,228,152,'+(1-p.age/.48)+')';g.lineWidth=t*.035;g.beginPath();g.arc((p.x-cam)*t,(p.y-y)*t,(.12+p.age*1.5)*t,0,Math.PI*2);g.stroke();g.restore()}
  for(const o of system.fragile){const n=system.damage.get(o)||0;if(!n||n>=strength(o))continue;g.save();g.strokeStyle='#fbdca2';g.lineWidth=t*.035;const x=(o.x-cam)*t,py=(o.y-y)*t;g.beginPath();g.moveTo(x-.24*t,py-.95*t);g.lineTo(x+.12*t,py-.75*t);g.lineTo(x-.17*t,py-.51*t);g.lineTo(x+.23*t,py-.24*t);g.stroke();g.restore()}
- for(const o of system.active){g.save();g.fillStyle='#54ebac';g.strokeStyle='#183d39';g.lineWidth=t*.045;g.beginPath();g.arc((o.x-cam)*t,(o.y-y)*t,.16*t,0,Math.PI*2);g.fill();g.stroke();g.restore()}
+ function badge(x,y,text,color){
+  g.save();g.font='bold '+Math.max(11,t*.18)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#14262ee8';const w=g.measureText(text).width+t*.18;g.fillRect(x-w/2,y-t*.14,w,t*.28);g.fillStyle=color;g.fillText(text,x,y);g.restore();
+ }
+ for(const o of system.targets){
+  const m=mode(o),x=(o.x-cam)*t,py=(o.y-y)*t,active=system.active.has(o),left=system.remaining.get(o);
+  if(active){g.save();g.fillStyle='#54ebac';g.strokeStyle='#183d39';g.lineWidth=t*.045;g.beginPath();g.arc(x,py,.16*t,0,Math.PI*2);g.fill();g.stroke();g.restore()}
+  if(m==='timed'){
+   const color=left!=null&&left<=1?'#ff977a':'#ffd176';
+   g.save();g.strokeStyle=color;g.lineWidth=t*.045;g.beginPath();g.arc(x,py,.38*t,-Math.PI/2,-Math.PI/2+Math.PI*2*(left==null?1:left/duration(o)));g.stroke();g.restore();
+   badge(x,py-.57*t,left==null?duration(o)+' s':Math.ceil(left)+' s',color);
+  }else if(m==='toggle')badge(x,py-.57*t,active?'LIG.':'DESL.','#71e4e4');
+ }
+ for(const [o,time] of system.gateTimers)badge((o.x-cam)*t,(o.y-y-2.66)*t,Math.ceil(time)+' s',time<=1?'#ff977a':'#ffd176');
+ for(const o of system.pending)badge((o.x-cam)*t,(o.y-y-2.66)*t,'AGUARDE','#ffd176');
 }
-const api={ids,channel,strength,details,create,art,draw};
+const api={ids,channel,strength,mode,duration,details,create,art,draw};
 root.CaveTools=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

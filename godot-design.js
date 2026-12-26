@@ -93,6 +93,7 @@ function scene({patrols,tide,farol,lv,prefix,key,T,layers,map,order,water,par,li
   nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
   if(patrols?.has(o))nodes.push('metadata/patrulha = '+q(patrols.get(o)));
   if(['cv_stone','cv_target','cv_shutter','cv_caixa','cv_fragile'].includes(o.id))nodes.push('metadata/mecanismo = '+q(o.id),'metadata/canal = '+q(root.CaveTools.channel(o)));
+  if(o.id==='cv_target')nodes.push('metadata/modo = '+q(root.CaveTools.mode(o)),'metadata/duracao = '+num(root.CaveTools.duration(o)));
   if(o.id==='cv_fragile')nodes.push('metadata/resistencia = '+root.CaveTools.strength(o));
   if(patrols?.get(o)?.kind&&!body)nodes.push("script = "+ref('Script','objetos/fauna.gd'),"tile = "+num(T));
   if(o.f)nodes.push('scale = Vector2(-1, 1)');

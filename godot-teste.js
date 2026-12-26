@@ -407,7 +407,72 @@ func impacto(pos: Vector2) -> void:
    siri.espera = 0.0
    avisar("O siri está investigando o impacto!")
 
+func sincronizar_grades() -> void:
+ var p := corpo.position / t
+ for porta in mecanismos:
+  if porta.get_meta("mecanismo") != "cv_shutter":
+   continue
+  var sinal := false
+  var permanente := false
+  var tempo := 0.0
+  var canal: String = porta.get_meta("canal")
+  var centro := porta.position / t
+  for alvo in mecanismos:
+   if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("canal") != canal or (alvo.position.x / t < limite) != (centro.x < limite) or not bool(alvo.get_meta("ativado", false)):
+    continue
+   sinal = true
+   if alvo.get_meta("modo", "permanent") == "timed":
+    tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0)))
+   else:
+    permanente = true
+  porta.set_meta("tempo_grade", 0.0 if permanente else tempo)
+  var ocupada := absf(p.x - centro.x) < 0.58 and p.y > centro.y - 2.53 and p.y - 0.78 < centro.y + 0.03
+  if sinal:
+   porta.set_meta("aguarde", false)
+   if porta.visible:
+    porta.hide()
+    porta.set_deferred("collision_layer", 0)
+  elif not porta.visible and ocupada:
+   porta.set_meta("aguarde", true)
+  else:
+   porta.set_meta("aguarde", false)
+   if not porta.visible:
+    porta.show()
+    porta.set_deferred("collision_layer", 1)
+
+func ativar_interruptor(alvo: Node2D) -> void:
+ var modo: String = alvo.get_meta("modo", "permanent")
+ var ligado := bool(alvo.get_meta("ativado", false))
+ var canal: String = alvo.get_meta("canal")
+ if modo == "toggle" and ligado:
+  alvo.set_meta("ativado", false)
+  alvo.modulate = Color.WHITE
+  avisar("Interruptor " + canal + " desligado.")
+ else:
+  alvo.set_meta("ativado", true)
+  alvo.modulate = Color("#70ffc5")
+  if modo == "timed":
+   var duracao := float(alvo.get_meta("duracao", 4.0))
+   alvo.set_meta("restante", duracao)
+   avisar("Passagem aberta por " + str(duracao) + " s!")
+  else:
+   avisar("Interruptor " + canal + " ativado!")
+ sincronizar_grades()
+
+func atualizar_mecanismos(dt: float) -> void:
+ for alvo in mecanismos:
+  if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("modo", "permanent") != "timed" or not bool(alvo.get_meta("ativado", false)):
+   continue
+  var tempo := maxf(0, float(alvo.get_meta("restante", 0.0)) - dt)
+  if tempo <= 0.000001:
+   tempo = 0.0
+   alvo.set_meta("ativado", false)
+   alvo.modulate = Color.WHITE
+  alvo.set_meta("restante", tempo)
+ sincronizar_grades()
+
 func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, baixo: bool) -> void:
+ atualizar_mecanismos(dt)
  for i in range(impactos.size() - 1, -1, -1):
   impactos[i].idade += dt
   if impactos[i].idade > 0.48:
@@ -471,16 +536,9 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
       avisar("Barreira rachada")
      morto = true
      break
-    if tipo == "cv_target" and not o.has_meta("ativado") and pos.distance_to(centro) < 0.32:
-     o.set_meta("ativado", true)
-     o.modulate = Color("#70ffc5")
-     var canal: String = o.get_meta("canal")
-     for porta in mecanismos:
-      if porta.get_meta("mecanismo") == "cv_shutter" and porta.get_meta("canal") == canal and (porta.position.x / t < limite) == (p.x < limite):
-       porta.hide()
-       porta.set_deferred("collision_layer", 0)
+    if tipo == "cv_target" and (o.get_meta("modo", "permanent") != "permanent" or not bool(o.get_meta("ativado", false))) and pos.distance_to(centro) < 0.32:
      impacto(pos)
-     avisar("Interruptor " + canal + " ativado!")
+     ativar_interruptor(o)
      morto = true
      break
     if tipo == "cv_caixa" and absf(pos.x - centro.x) < 0.38 and absf(pos.y - centro.y + 0.35) < 0.4:
@@ -547,7 +605,34 @@ func _physics_process(dt: float) -> void:
   ajuda += "     PgUp/PgDn  fases"
  visor.text = (aviso if tempo_aviso > 0 else info) + ("    ✓" if fim else "") + "\\n" + ajuda
 
+func etiqueta(pos: Vector2, texto: String, cor: Color) -> void:
+ var fonte := ThemeDB.fallback_font
+ var tamanho_fonte := maxi(11, int(t * 0.18))
+ var largura := fonte.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte).x + t * 0.18
+ $Sinais.draw_rect(Rect2(pos - Vector2(largura / 2, t * 0.15), Vector2(largura, t * 0.30)), Color("#14262e"))
+ $Sinais.draw_string(fonte, pos + Vector2(-largura / 2 + t * 0.09, t * 0.065), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho_fonte, cor)
+
 func desenhar() -> void:
+ for o in mecanismos:
+  var tipo: String = o.get_meta("mecanismo")
+  var centro := o.position
+  if tipo == "cv_target":
+   var modo: String = o.get_meta("modo", "permanent")
+   var ligado := bool(o.get_meta("ativado", false))
+   if modo == "timed":
+    var total := float(o.get_meta("duracao", 4.0))
+    var tempo := float(o.get_meta("restante", 0.0)) if ligado else total
+    var cor := Color("#ff977a") if ligado and tempo <= 1 else Color("#ffd176")
+    $Sinais.draw_arc(centro, t * 0.38, -PI / 2, -PI / 2 + TAU * tempo / total, 32, cor, t * 0.045, true)
+    etiqueta(centro - Vector2(0, t * 0.57), (str(ceili(tempo)) if ligado else str(total)) + " s", cor)
+   elif modo == "toggle":
+    etiqueta(centro - Vector2(0, t * 0.57), "LIG." if ligado else "DESL.", Color("#71e4e4"))
+  elif tipo == "cv_shutter":
+   var tempo := float(o.get_meta("tempo_grade", 0.0))
+   if bool(o.get_meta("aguarde", false)):
+    etiqueta(centro - Vector2(0, t * 2.66), "AGUARDE", Color("#ffd176"))
+   elif tempo > 0:
+    etiqueta(centro - Vector2(0, t * 2.66), str(ceili(tempo)) + " s", Color("#ff977a") if tempo <= 1 else Color("#ffd176"))
  for i in impactos:
   $Sinais.draw_arc(Vector2(i.p) * t, (0.12 + i.idade * 1.5) * t, 0, TAU, 24, Color(1, 0.89, 0.6, maxf(0, 1 - i.idade / 0.48)), 0.035 * t, true)
  for siri in siris:
