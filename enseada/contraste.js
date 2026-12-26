@@ -106,7 +106,9 @@
   }
  }
  function grade(it,scale){
-  const style=styles.get(it.id);
+  const base=styles.get(it.id);
+  // Thin the interactive rim without touching the painted pixels or pivot.
+  const style=base&&[base[0],base[1]*.50,base[2]*.60,base[3]];
   if(!style){
    if(setDressing.test(it.id)){
     atmosphere(it.sheet,false,it.id.startsWith('luz_')||it.id.startsWith('m1f_'));

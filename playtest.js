@@ -620,7 +620,11 @@ function loop(now){
  if(!opened)return;
  const cv=$('playCanvas'),g=cv.getContext('2d'),L=root.__lvl,s=runtime.s;
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
- const steps=Math.max(1,Math.ceil(dt*60));if(dt>0)for(let i=0;i<steps;i++)runtime.step(dt/steps,keys.read());
+ const steps=Math.max(1,Math.ceil(dt*60));if(dt>0)for(let i=0;i<steps;i++){
+  const audio=root.campaignRun&&root.CaveAudio, before=audio&&audio.snapshot(runtime);
+  runtime.step(dt/steps,keys.read());
+  if(audio)for(const cue of audio.events(before,audio.snapshot(runtime)))audio.play(cue);
+ }
  if(practice&&s.deaths){runtime=newRuntime();runtime.s.invulnerable=1.4;setup();keys=controls();raf=requestAnimationFrame(loop);return}
  if(!practice&&root.bayRun&&!root.toolsRun&&s.tools.has('stone')&&!runtime.stoneSaved)try{localStorage.setItem('cv:tool:stone','1');runtime.stoneSaved=true}catch{}
  if(!practice&&runtime.bay&&s.inventory>sessionInventory){
@@ -686,10 +690,10 @@ function showRecord(farol){
  if(!r.boxes)return;
  el.hidden=false;el.textContent=(r.complete?'100%':r.diamond?'Diamante conquistado':'Concluída')+' · '+r.best+'/'+r.boxes+' caixas · '+r.crystals.length+'/'+r.total+' cristais';
 }
-const campaignMap='campanha/mapa/?v=8#mundo-1';
+const campaignMap='campanha/mapa/?v=12#mundo-1';
 const isEmbeddedCampaign=()=>!!root.campaignRun&&root.parent!==root&&new URLSearchParams(location.search).get('embed')==='1';
 function navigateCampaignMap(){if(isEmbeddedCampaign())root.parent.postMessage({type:'caveaust:map',stage:root.campaignRun.id},location.origin);else location.replace(campaignMap);}
-function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=8'+(isEmbeddedCampaign()?'&embed=1':'');}
+function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=12'+(isEmbeddedCampaign()?'&embed=1':'');}
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});
@@ -731,7 +735,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){if(root.campaignRun)navigateCampaignMap();else location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){root.CaveAudio?.close();if(root.bayRun){if(root.campaignRun)navigateCampaignMap();else location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;
@@ -755,9 +759,10 @@ function open(point=null){
  if(root.bayRun&&!runtime.farol&&!runtime.boxes.length){
   const next=document.createElement('a');next.href='?jogar=farol';next.className='btn pri';next.textContent='Seguir para 1-2 →';next.style.marginLeft='12px';$('playWin').append(next)
  }
- $('playWin').hidden=true;hudAt=0;last=performance.now();keys=controls();oldFocus=document.activeElement;opened=true;$('playOverlay').hidden=false;$('playExit').focus();raf=requestAnimationFrame(loop);
+ $('playWin').hidden=true;hudAt=0;last=performance.now();keys=controls();oldFocus=document.activeElement;opened=true;$('playOverlay').hidden=false;root.CaveAudio?.open(!!root.campaignRun);$('playExit').focus();raf=requestAnimationFrame(loop);
 }
 function install(){
+ root.CaveAudio?.install($('playAudio'));
  showRecord(false);showRecord(true);
  const fs=$('playFullscreen');if(fs){let doc=document;try{if(isEmbeddedCampaign())doc=root.parent.document;}catch{}const sync=()=>{const active=!!doc.fullscreenElement;fs.setAttribute('aria-label',active?'Sair da tela cheia':'Ativar tela cheia');fs.title=active?'Sair da tela cheia':'Tela cheia';fs.textContent=active?'⛶ Sair':'⛶ Tela cheia';};doc.addEventListener('fullscreenchange',sync);sync();fs.onclick=async()=>{try{if(doc.fullscreenElement)await doc.exitFullscreen();else if(doc.documentElement.requestFullscreen)await doc.documentElement.requestFullscreen();else throw Error('unsupported');}catch{fs.title='Tela cheia indisponível neste navegador';}sync();};}
  $('zoomOut').onclick=()=>updateZoom(camZoom-.1);
