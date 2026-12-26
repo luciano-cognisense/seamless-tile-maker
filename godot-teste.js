@@ -153,7 +153,7 @@ func abrir(i: int) -> void:
  for objeto in fase.get_node("Objetos").get_children():
   if objeto.has_meta("mecanismo"):
    mecanismos.append(objeto)
-  if objeto is AnimatableBody2D and objeto.has_method("ativar"):
+  if objeto is AnimatableBody2D and (objeto.has_method("ativar") or objeto.has_method("definir_sinal")):
    elevadores.append(objeto)
   if objeto.get_meta("arte", "") == "enseada_siri" and objeto.has_meta("patrulha"):
    var rota: Dictionary = objeto.get_meta("patrulha").duplicate()
@@ -410,7 +410,7 @@ func impacto(pos: Vector2) -> void:
 func sincronizar_grades() -> void:
  var p := corpo.position / t
  for porta in mecanismos:
-  if porta.get_meta("mecanismo") != "cv_shutter":
+  if porta.get_meta("mecanismo") not in ["cv_shutter", "cv_moving"]:
    continue
   var sinal := false
   var permanente := false
@@ -425,6 +425,9 @@ func sincronizar_grades() -> void:
     tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0)))
    else:
     permanente = true
+  if porta.get_meta("mecanismo") == "cv_moving":
+   porta.definir_sinal(sinal)
+   continue
   porta.set_meta("tempo_grade", 0.0 if permanente else tempo)
   var ocupada := absf(p.x - centro.x) < 0.58 and p.y > centro.y - 2.53 and p.y - 0.78 < centro.y + 0.03
   if sinal:
@@ -519,6 +522,10 @@ func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, 
      continue
     var centro := o.position / t
     var tipo: String = o.get_meta("mecanismo")
+    if tipo == "cv_moving" and absf(pos.x - centro.x) <= 0.8 and anterior_y <= centro.y and pos.y >= centro.y:
+     impacto(pos)
+     morto = true
+     break
     if tipo == "cv_shutter" and absf(pos.x - centro.x) <= 0.32 and pos.y >= centro.y - 2.5 and pos.y <= centro.y:
      impacto(pos)
      morto = true

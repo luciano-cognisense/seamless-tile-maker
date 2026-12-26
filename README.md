@@ -22,6 +22,18 @@ No editor, selecione um **Interruptor de impacto** e escolha o comportamento:
 
 Grades do mesmo canal e trecho ficam abertas enquanto pelo menos um interruptor correspondente estiver ativo. Quando o sinal acaba, a colisão volta; se o protagonista estiver atravessando a grade, o fechamento espera até que ele libere a passagem. Os estados duram a tentativa atual e reiniciar a fase restaura as condições iniciais. A Oficina dos Pescadores tem exemplos dos três modos; o desafio temporizado usa 3,5 segundos. Os novos modos também estão no controlador de teste F5 e são registrados nos metadados das cenas exportadas.
 
+### Plataformas móveis
+
+Adicione **Plataforma móvel** na paleta de mecanismos e selecione-a para configurar:
+
+- **Eixo:** horizontal ou vertical.
+- **Deslocamento:** distância assinada de 0,5 a 12 tiles (positivo: direita/baixo; negativo: esquerda/cima).
+- **Ciclo completo:** 2 a 30 segundos, incluindo ida e volta, com aceleração e desaceleração suaves.
+- **Acionamento:** automático ou por canal. Quando o sinal do canal é desligado/expira, a plataforma congela no ponto atual; quando retorna, retoma o percurso sem reiniciar.
+- A vista de colisões exibe o caminho e a posição final. Percursos que excedem o mapa são limitados à área da fase; o inspetor avisa quando a rota cruza um bloco sólido. Projete rotas livres de obstáculos e com espaço para o jogador.
+
+O personagem é carregado pela plataforma, pode saltar e pode descer com ↓ + Espaço. A colisão é de sentido único. Os elevadores antigos conservam suas regras e objetos. O projeto Godot exporta um `AnimatableBody2D` com script próprio (`plataforma_movel.gd`); o controlador F5 fornece o sinal dos interruptores. A Oficina dos Pescadores inclui uma travessia horizontal acionada por impacto e uma plataforma vertical automática, com checkpoint antes do vão de água.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.

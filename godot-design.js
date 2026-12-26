@@ -37,6 +37,27 @@ func _physics_process(delta: float) -> void:
  if ativo:
   tempo += delta
   position = origem + Vector2.UP * percurso * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))`;
+const movingScript=`extends AnimatableBody2D
+## O percurso é um deslocamento em pixels. O período inclui ida e volta.
+@export var deslocamento := Vector2(384, 0)
+@export var periodo := 8.0
+@export var automatico := true
+var sinal := false
+var tempo := 0.0
+@onready var origem := position
+func definir_sinal(valor: bool) -> void:
+ sinal = valor
+func _physics_process(delta: float) -> void:
+ if automatico or sinal:
+  tempo = fposmod(tempo + delta, maxf(periodo, 0.1))
+  position = origem + deslocamento * (0.5 - 0.5 * cos(TAU * tempo / maxf(periodo, 0.1)))
+ queue_redraw()
+func _draw() -> void:
+ var u := float(get_node("../../frente").tile_set.tile_size.x)
+ var a := origem - position + Vector2(0, u * 0.16)
+ draw_line(a, a + deslocamento, Color("#263a46"), u * 0.065, true)
+ draw_line(a, a + deslocamento, Color("#d5b07e"), u * 0.022, true)
+`;
 function scene({patrols,tide,farol,lv,prefix,key,T,layers,map,order,water,par,lights,horizon,caveImage}){
  const res=[],subs=[],nodes=[],seen=new Map();
  function ref(type,file){
@@ -88,22 +109,23 @@ function scene({patrols,tide,farol,lv,prefix,key,T,layers,map,order,water,par,li
   const it=map.get(o.id),name=names[i],pickup=lv.gruta&&o.x>=lv.gruta.seam&&['cv_cristal','moeda','diamante'].includes(o.id);
   const z=pickup?4:({atras:-5,meio:0,frente:2})[o.z||it.z]??0;
   const floating=tide&&['enseada_barco','enseada_coral'].includes(o.id);
-  const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',body=lift||o.hit;
+  const art=ref('PackedScene','objetos/'+o.id+'.tscn'),lift=o.id==='cv_elevador',moving=o.id==='cv_moving',body=lift||moving||o.hit,route=moving?root.CaveTools.movingRoute(o,lv.cols,lv.rows,lv.gruta?.seam??lv.cols):null;
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
-  nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec(o.x*T,o.y*T),'z_index = '+z);
+  nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||moving||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec((route?.x0??o.x)*T,(route?.y0??o.y)*T),'z_index = '+z);
   if(patrols?.has(o))nodes.push('metadata/patrulha = '+q(patrols.get(o)));
-  if(['cv_stone','cv_target','cv_shutter','cv_caixa','cv_fragile'].includes(o.id))nodes.push('metadata/mecanismo = '+q(o.id),'metadata/canal = '+q(root.CaveTools.channel(o)));
+  if(['cv_stone','cv_target','cv_shutter','cv_caixa','cv_fragile','cv_moving'].includes(o.id))nodes.push('metadata/mecanismo = '+q(o.id),'metadata/canal = '+q(root.CaveTools.channel(o)));
   if(o.id==='cv_target')nodes.push('metadata/modo = '+q(root.CaveTools.mode(o)),'metadata/duracao = '+num(root.CaveTools.duration(o)));
   if(o.id==='cv_fragile')nodes.push('metadata/resistencia = '+root.CaveTools.strength(o));
   if(patrols?.get(o)?.kind&&!body)nodes.push("script = "+ref('Script','objetos/fauna.gd'),"tile = "+num(T));
-  if(o.f)nodes.push('scale = Vector2(-1, 1)');
+  if(o.f&&!moving)nodes.push('scale = Vector2(-1, 1)');
   if(body){
    if(lift){
     const gate=order.findIndex(a=>a.id==='comporta'&&a.uid&&a.uid===o.link);
     nodes.push('script = '+ref('Script','objetos/elevador.gd'),'percurso = '+num((o.travel||3)*T),'periodo = '+(o.period||8),'ativo = '+(gate<0));
     if(gate>=0)nodes.push('comporta = NodePath("../'+names[gate]+'")');
    }
-   const b=lift?{w:1.6,h:.15,x:0,y:.075,kind:'oneway'}:o.hit;
+   if(moving)nodes.push('script = '+ref('Script','objetos/plataforma_movel.gd'),'deslocamento = '+vec(route.dx*T,route.dy*T),'periodo = '+num(route.movePeriod),'automatico = '+(route.moveTrigger==='always'));
+   const b=lift||moving?{w:1.6,h:.15,x:0,y:.075,kind:'oneway'}:o.hit;
    subs.push('[sub_resource type="RectangleShape2D" id="rect'+i+'"]','size = '+vec(b.w*T,b.h*T));
    nodes.push('[node name="Visual" parent="Objetos/'+name+'" instance='+art+']','[node name="Colisao" type="CollisionShape2D" parent="Objetos/'+name+'"]','position = '+vec(b.x*T,b.y*T),'shape = SubResource("rect'+i+'")','one_way_collision = '+(b.kind==='oneway'));
   }
@@ -215,5 +237,5 @@ func _draw() -> void:
   draw_line(centro + Vector2.UP*tile*0.10, centro, Color.WHITE, tile*0.045)
   draw_circle(centro + Vector2.DOWN*tile*0.07, tile*0.024, Color.WHITE)
 `;
-root.CaveGodot={faunaScript,prefab,scene,text,liftScript,hoistScript};
+root.CaveGodot={faunaScript,prefab,scene,text,liftScript,hoistScript,movingScript};
 })(typeof window==='undefined'?globalThis:window);

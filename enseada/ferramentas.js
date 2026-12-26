@@ -1,15 +1,24 @@
 // Units: tiles and seconds. Independent tools, no change to the ore/pearl quest.
 (function(root){
 'use strict';
-const STONE='cv_stone',TARGET='cv_target',LOCK='cv_shutter',FRAGILE='cv_fragile';
-const ids=[STONE,TARGET,LOCK,FRAGILE],channel=o=>String(o.channel||'A').trim().slice(0,24)||'A';
+const STONE='cv_stone',TARGET='cv_target',LOCK='cv_shutter',FRAGILE='cv_fragile',MOVING='cv_moving';
+const ids=[STONE,TARGET,LOCK,FRAGILE,MOVING],channel=o=>String(o.channel||'A').trim().slice(0,24)||'A';
 const hit={kind:'solid',w:.64,h:2.5,x:0,y:-1.25};
 const fragileHit={kind:'solid',w:.65,h:1.25,x:0,y:-.625};
 const strength=o=>Math.max(1,Math.min(3,Math.round(Number(o.strength)||2)));
 const mode=o=>['timed','toggle'].includes(o.switchMode)?o.switchMode:'permanent';
 const duration=o=>Math.max(1,Math.min(30,Math.round((Number(o.duration)||4)*2)/2));
-function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{})}:{}}
-function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,sameSide=()=>true,region=()=>0}){
+const movingConfig=o=>{
+ const axis=o.moveAxis==='y'?'y':'x',n=Number(o.moveRange),range=Number.isFinite(n)&&n!==0?Math.sign(n)*Math.max(.5,Math.min(12,Math.round(Math.abs(n)*2)/2)):axis==='y'?-3:4;
+ return {moveAxis:axis,moveRange:range,movePeriod:Math.max(2,Math.min(30,Math.round((Number(o.movePeriod)||8)*2)/2)),moveTrigger:o.moveTrigger==='channel'?'channel':'always',channel:channel(o)};
+};
+function movingRoute(o,W,H,seam=W){
+ const c=movingConfig(o),inside=seam<W&&o.x>=seam,lo=inside?seam:0,hi=inside?W:seam,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const x=clamp(o.x,lo+.8,hi-.8),y=clamp(o.y,1,H-.15);
+ return {...c,x0:x,y0:y,dx:c.moveAxis==='x'?clamp(x+c.moveRange,lo+.8,hi-.8)-x:0,dy:c.moveAxis==='y'?clamp(y+c.moveRange,1,H-.15)-y:0};
+}
+function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{})}:{}}
+function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,moving=[],sameSide=()=>true,region=()=>0}){
  const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
  const fragile=objects.filter(o=>o.id===FRAGILE),damage=new Map(),impacts=[];
  const shots=[],active=new Set(),remaining=new Map(),pending=new Set(),gateTimers=new Map();
@@ -38,7 +47,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
   else{
    active.add(o);
    if(m==='timed')remaining.set(o,duration(o));
-   if(locks.some(g=>sameChannel(o,g)))s.discoveries.add('interruptor:'+channel(o));
+   if(objects.some(g=>[LOCK,MOVING].includes(g.id)&&sameChannel(o,g)))s.discoveries.add('interruptor:'+channel(o));
    tell(m==='timed'?'Passagem aberta por '+duration(o)+' s!':'Interruptor '+channel(o)+' ativado!');
   }
   syncGates();return true;
@@ -76,6 +85,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
     const h=dt/n,oldY=p.y;p.vy+=10*h;p.x+=p.vx*h;p.y+=p.vy*h;
     if(!sameSide(p.x)){dead=true;break}
     if(solid(Math.floor(p.x),Math.floor(p.y))||(p.y>oldY&&Math.floor(p.y)>Math.floor(oldY)&&platform(Math.floor(p.x),Math.floor(p.y)))){impact(p);dead=true;break}
+    if(moving.some(e=>e.moving&&p.x>=e.x-.8&&p.x<=e.x+.8&&oldY<=e.y&&p.y>=e.y)){impact(p);dead=true;break}
     const obstacle=bounds.find(b=>!s.used.has(b.source)&&p.x>=b.l&&p.x<=b.r&&(b.solid?p.y>=b.t&&p.y<=b.b:oldY<=b.t&&p.y>=b.t));
     if(obstacle){
      const o=obstacle.source;impact(p);
@@ -98,7 +108,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    if(dead)shots.splice(i,1);
   }
  }
- return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
+ return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,powered:o=>movingConfig(o).moveTrigger==='always'||targets.some(t=>active.has(t)&&sameChannel(t,o)),step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
 }
 function drawStone(g,x,y,r){
  g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
@@ -114,6 +124,14 @@ const art=[
   for(let y of [12,100]){g.fillStyle='#754329';g.fillRect(0,y,64,8);g.fillStyle='#f0c689';g.fillRect(0,y,64,2)}
   g.strokeStyle='#352a24';g.lineWidth=3;g.beginPath();g.moveTo(34,21);g.lineTo(25,42);g.lineTo(39,60);g.lineTo(26,75);g.lineTo(33,94);g.stroke();
   g.strokeStyle='#ffe3a3';g.lineWidth=1;g.stroke();
+ }}, 
+ {id:MOVING,nome:'Plataforma móvel',cat:'mecanismo',z:'frente',fw:154,fh:45,anc:[77,0],draw(g){
+  g.fillStyle='#3e2d26';g.fillRect(1,0,152,23);
+  const a=g.createLinearGradient(0,0,0,25);a.addColorStop(0,'#ffe0a0');a.addColorStop(.18,'#d8a05d');a.addColorStop(.9,'#9a5c37');g.fillStyle=a;g.fillRect(3,2,148,18);
+  for(let x=9;x<145;x+=21){g.fillStyle='#754729';g.fillRect(x,3,2,16);g.fillStyle='#f8cf8c';g.fillRect(x+2,3,1,16)}
+  g.fillStyle='#455862';g.fillRect(12,23,130,10);for(let x of [18,119]){g.fillStyle='#142b37';g.fillRect(x,28,17,14);g.fillStyle='#b9c6bf';g.fillRect(x+3,30,11,4)}
+  g.fillStyle='#213b45';g.fillRect(65,25,24,15);g.fillStyle='#72d8c9';g.fillRect(68,28,18,3);
+  g.fillStyle='#ffdf9a';g.fillRect(2,0,150,3);
  }}
 ];
 function draw(g,system,cam,y,t){
@@ -135,6 +153,6 @@ function draw(g,system,cam,y,t){
  for(const [o,time] of system.gateTimers)badge((o.x-cam)*t,(o.y-y-2.66)*t,Math.ceil(time)+' s',time<=1?'#ff977a':'#ffd176');
  for(const o of system.pending)badge((o.x-cam)*t,(o.y-y-2.66)*t,'AGUARDE','#ffd176');
 }
-const api={ids,channel,strength,mode,duration,details,create,art,draw};
+const api={ids,channel,strength,mode,duration,movingConfig,movingRoute,details,create,art,draw};
 root.CaveTools=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

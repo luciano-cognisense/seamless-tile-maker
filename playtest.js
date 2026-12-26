@@ -146,6 +146,10 @@ function create(phase,inventory=0){
   [{x:20.55,bottom:9,top:6,gate:0,width:1.6},{x:42.05,bottom:9,top:5,gate:1,width:1.6}]:
   decks.map(o=>({x:o.x,bottom:o.y,top:o.y-(o.travel||3),period:o.period||8,gate:o.link?gates.findIndex(g=>g.uid===o.link):-1,width:1.6}))
  ).map(e=>({...e,y:e.bottom,lastY:e.bottom}));
+ for(const o of objects.filter(o=>o.id==='cv_moving')){
+  const r=Tools.movingRoute(o,W,H,grotto?.seam??W);
+  elevators.push({...r,source:o,moving:true,width:1.6,x:r.x0,y:r.y0,lastX:r.x0,lastY:r.y0,clock:0,enabled:r.moveTrigger==='always'});
+ }
  const bounds=objects.filter(o=>o.hit).map(o=>{
   const b=o.hit,x=o.x+(o.f?-b.x:b.x),y=o.y+b.y;
   const base=y-b.h/2,boat=!!(bay&&tide?.ship(o.id)),delta=boat?tide.bob(o.x,0):0;
@@ -164,7 +168,7 @@ function create(phase,inventory=0){
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  const sameSide=x=>x>=0&&x<W&&(!grotto||(x<grotto.seam)===(s.x<grotto.seam));
- const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,sameSide,region:x=>grotto&&x>=grotto.seam?1:0});
+ const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,moving:elevators,sameSide,region:x=>grotto&&x>=grotto.seam?1:0});
  function respawn(){tools.clear();const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  // The inspector can keep the fatal frame for replay instead of showing
  // the checkpoint. Live play still respawns on the same tick.
@@ -196,7 +200,20 @@ function create(phase,inventory=0){
    if(e.source){Patrol.advance(e,s,dt);continue}e.x+=e.dir*1.3*dt;if(e.x>e.hi||e.x<e.lo){e.x=clamp(e.x,e.lo,e.hi);e.dir*=-1}}
   for(const e of elevators){
    e.lastY=e.y;
-   if(e.gate<0||lift.get(gates[e.gate])>=.95){e.started??=farol?0:s.time;const t=((s.time-e.started)%(e.period||8))/(e.period||8);e.y=e.bottom-(e.bottom-e.top)*(.5-.5*Math.cos(t*Math.PI*2));}
+   if(e.moving){
+    e.lastX=e.x;e.enabled=tools.powered(e.source);
+    if(e.enabled){
+     const clock=(e.clock+dt)%e.movePeriod,q=.5-.5*Math.cos(clock/e.movePeriod*Math.PI*2),x=e.x0+e.dx*q,y=e.y0+e.dy*q;
+     const px=s.x+x-e.x,py=s.y+y-e.y;
+     let blocked=false;
+     if(s.onLift===e){
+      for(let row=Math.floor(py-height+.025);row<=Math.floor(py-.025);row++)for(let col=Math.floor(px-half+.01);col<=Math.floor(px+half-.01);col++)if(solid(col,row))blocked=true;
+      if(bounds.some(b=>b.solid&&!s.used.has(b.source)&&px+half>b.l+.001&&px-half<b.r-.001&&py>b.t+.001&&py-height<b.b-.001))blocked=true;
+     }
+     if(!blocked){e.clock=clock;e.x=x;e.y=y}
+    }
+    if(s.onLift===e)s.x+=e.x-e.lastX;
+   }else if(e.gate<0||lift.get(gates[e.gate])>=.95){e.started??=farol?0:s.time;const t=((s.time-e.started)%(e.period||8))/(e.period||8);e.y=e.bottom-(e.bottom-e.top)*(.5-.5*Math.cos(t*Math.PI*2));}
    if(s.onLift===e)s.y+=e.y-e.lastY;
   }
   const dir=Number(!!keys.right)-Number(!!keys.left);if(dir)s.face=dir;
@@ -239,7 +256,7 @@ function create(phase,inventory=0){
    if(s.vy>=0&&(b.solid||(!climb&&!s.drop))&&s.y<=(b.boat?Math.max(b.t,b.prev):b.t)+.001&&ny>=b.t){ny=b.t;s.vy=0;s.ground=true}
    else if(s.vy<0&&b.solid&&s.y-height>=b.b-.001&&ny-height<=b.b){ny=b.b+height;s.vy=0}
   }
-  if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=e.y+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
+  if(s.vy>=0&&!s.drop)for(const e of elevators){if(Math.abs(s.x-e.x)<e.width/2+half&&s.y<=(e.moving?Math.max(e.lastY,e.y):e.y)+.10&&ny>=e.y-.015){ny=e.y;s.vy=0;s.ground=true;s.onLift=e}}
   const previousY=s.y;s.y=ny;if(s.ground){s.walk+=Math.abs(s.vx)*dt;s.air=bay}
   if(at('agua',Math.floor(s.x),Math.floor(s.y+.05))==='~'&&s.y>(farol?22.66:bay?7.66:10.15)||s.y>H+1){die(freezeOnDeath);return}
   for(const e of enemies){
@@ -491,7 +508,8 @@ function drawScene(g,L,runtime,view,image){
  const cam=view.x,camY=view.y,cv=g.canvas,s=runtime.s;
  const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
- L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:[...s.coins,...s.broken,...s.used],swaps,s.time);
+ const platformSources=runtime.elevators.filter(e=>e.moving).map(e=>e.source);
+ L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source),...platformSources]:[...s.coins,...s.broken,...s.used,...platformSources],swaps,s.time);
  if(runtime.gruta){
   const left=(runtime.gruta.seam-cam)*ts;
   if(s.x>=runtime.gruta.seam){
@@ -520,13 +538,23 @@ function drawScene(g,L,runtime,view,image){
    Grotto.portal(g,(p.x-cam)*ts,(p.y-camY)*ts,ts,s.time);
   }
  }
- if(!runtime.farol)for(const e of runtime.elevators){const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
+ if(!runtime.farol)for(const e of runtime.elevators){if(e.moving)continue;const x=(e.x-cam)*ts,y=e.y*ts-vy*zoom,top=e.top*ts-vy*zoom,bottom=e.bottom*ts-vy*zoom;if(x< -ts||x>cv.width+ts)continue;
   g.save();g.lineWidth=ts*.075;g.strokeStyle='#59452e';g.beginPath();g.moveTo(x-ts*.53,top-ts*.22);g.lineTo(x-ts*.53,bottom+ts*.35);g.moveTo(x+ts*.53,top-ts*.22);g.lineTo(x+ts*.53,bottom+ts*.35);g.stroke();
   g.lineWidth=ts*.026;g.strokeStyle='#cab385';g.beginPath();g.moveTo(x-ts*.48,top-ts*.22);g.lineTo(x-ts*.48,y+ts*.25);g.moveTo(x+ts*.58,top-ts*.22);g.lineTo(x+ts*.58,y+ts*.25);g.stroke();
   const im=image('lift');if(ready(im))g.drawImage(im,x-e.width*ts/2,y,e.width*ts,ts*.59);else{g.fillStyle='#ac7946';g.fillRect(x-e.width*ts/2,y,e.width*ts,ts*.24)}
   g.restore();
  }
 
+ for(const e of runtime.elevators)if(e.moving){
+  if(runtime.gruta&&(s.x<runtime.gruta.seam)!==(e.x0<runtime.gruta.seam))continue;
+  const x=(e.x-cam)*ts,y=(e.y-camY)*ts,ax=(e.x0-cam)*ts,ay=(e.y0-camY)*ts;
+  g.save();g.strokeStyle='#172b36b5';g.lineWidth=ts*.07;g.beginPath();g.moveTo(ax,ay+ts*.16);g.lineTo(ax+e.dx*ts,ay+e.dy*ts+ts*.16);g.stroke();
+  g.strokeStyle='#e1ba81b5';g.lineWidth=ts*.022;g.stroke();
+  const it=L.objMap().get(e.source.id);
+  if(it?.sheet)g.drawImage(it.sheet,0,0,it.fw,it.fh,x-it.anc[0]*zoom,y-it.anc[1]*zoom,it.fw*zoom,it.fh*zoom);
+  else {g.fillStyle='#c79558';g.fillRect(x-.8*ts,y,1.6*ts,.18*ts)}
+  g.fillStyle=e.enabled?'#6df3bc':'#ffbd69';g.beginPath();g.arc(x,y+ts*.31,ts*.045,0,Math.PI*2);g.fill();g.restore();
+ }
  for(const e of runtime.enemies)if(!e.dead){
  if(runtime.gruta&&(s.x<runtime.gruta.seam)!==(e.home<runtime.gruta.seam))continue;
  if(e.kind){
@@ -602,13 +630,14 @@ function loop(now){
   const score=(s.tools.has('stone')?'Pedras · F  |  ':'')+'Moedas: '+count('moeda')+(runtime.bay?' · Joias: '+count('diamante'):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;
   if($('playScore').textContent!==score)$('playScore').textContent=score;
  }
- const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
+ const movingNear=runtime.elevators.find(e=>e.moving&&Math.abs(e.x-s.x)<2.5&&Math.abs(e.y-s.y)<2.5);
+ const near=runtime.elevators.find(e=>!e.moving&&Math.abs(e.x-s.x)<1.8);
  const switchNear=runtime.tools.targets.find(o=>Tools.mode(o)!=='permanent'&&Math.abs(o.x-s.x)<4&&Math.abs(o.y-s.y)<1.6);
  const fragileNear=runtime.tools.fragile.find(o=>!s.used.has(o)&&Math.abs(o.x-s.x)<3.2&&Math.abs(o.y-s.y)<1.5);
  const guardNear=runtime.enemies.find(e=>!e.dead&&!e.kind&&e.hearing>0&&e.mode!=='still'&&Math.abs(e.x-s.x)<e.hearing+2&&Math.abs(e.y-s.y)<1.5);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
  const warning=runtime.enemies.find(e=>e.state==='warning'&&!e.dead&&(!runtime.gruta||(s.x<runtime.gruta.seam)===(e.home<runtime.gruta.seam)));
- const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para abrir a grade por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:movingNear?(movingNear.enabled?'Suba na plataforma móvel e acompanhe o percurso.':'Acerte o interruptor do canal '+movingNear.channel+' para mover a plataforma.'):switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para abrir a grade por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':
