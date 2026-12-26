@@ -685,6 +685,10 @@ function showRecord(farol){
  if(!r.boxes)return;
  el.hidden=false;el.textContent=(r.complete?'100%':r.diamond?'Diamante conquistado':'Concluída')+' · '+r.best+'/'+r.boxes+' caixas · '+r.crystals.length+'/'+r.total+' cristais';
 }
+const campaignMap='campanha/mapa/?v=3#mundo-1';
+const isEmbeddedCampaign=()=>!!root.campaignRun&&root.parent!==root&&new URLSearchParams(location.search).get('embed')==='1';
+function navigateCampaignMap(){if(isEmbeddedCampaign())root.parent.postMessage({type:'caveaust:map',stage:root.campaignRun.id},location.origin);else location.replace(campaignMap);}
+function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=3'+(isEmbeddedCampaign()?'&embed=1':'');}
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});
@@ -702,8 +706,9 @@ function finish(){
   $('playWin').replaceChildren(label,link);
  }else if(root.campaignRun&&!practice){
   const next=root.CaveCampaign.next(root.campaignRun.id);
-  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'campanha/mapa/?v=2#mundo-1';link.textContent=next?'Seguir para '+next.id+' →':'Voltar ao mapa';
-  const map=document.createElement('a');map.className='btn';map.href='campanha/mapa/?v=2#mundo-1';map.textContent='Mapa';
+  const link=document.createElement('a');link.className='btn pri';link.href=next?campaignNextUrl(next):campaignMap;link.textContent=next?'Seguir para '+next.id+' →':'Voltar ao mapa';
+  const map=document.createElement('a');map.className='btn';map.href=campaignMap;map.textContent='Mapa';
+  map.onclick=e=>{e.preventDefault();navigateCampaignMap();};if(!next)link.onclick=map.onclick;
   $('playWin').replaceChildren(label,link,...(next?[map]:[]));
  }else $('playWin').replaceChildren(label);
 }
@@ -725,7 +730,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(root.campaignRun?'campanha/mapa/?v=2#mundo-1':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){if(root.campaignRun)navigateCampaignMap();else location.replace(runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;
@@ -739,6 +744,8 @@ function open(point=null){
  practice=point;runtime=newRuntime();
  if(runtime.caveError){alert(runtime.caveError);return}
  $('playExit').textContent=root.campaignRun?'Mapa':root.bayRun?'Biblioteca':'Voltar ao editor';
+ $('playOverlay').classList.toggle('campaign-game',!!root.campaignRun);
+ const fs=$('playFullscreen');if(fs)fs.hidden=!root.campaignRun;
  document.querySelector('#playOverlay header strong').textContent=(practice?'Treino · ':'Caveaust · ')+L.cur().nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
  if(runtime.tools.stones.length||runtime.s.tools.has('stone'))document.querySelector('#playOverlay footer span').textContent+=' · F: arremessar · ↑/↓: mirar';
@@ -751,6 +758,7 @@ function open(point=null){
 }
 function install(){
  showRecord(false);showRecord(true);
+ const fs=$('playFullscreen');if(fs){let doc=document;try{if(isEmbeddedCampaign())doc=root.parent.document;}catch{}const sync=()=>{const active=!!doc.fullscreenElement;fs.setAttribute('aria-label',active?'Sair da tela cheia':'Ativar tela cheia');fs.title=active?'Sair da tela cheia':'Tela cheia';fs.textContent=active?'⛶ Sair':'⛶ Tela cheia';};doc.addEventListener('fullscreenchange',sync);sync();fs.onclick=async()=>{try{if(doc.fullscreenElement)await doc.exitFullscreen();else if(doc.documentElement.requestFullscreen)await doc.documentElement.requestFullscreen();else throw Error('unsupported');}catch{fs.title='Tela cheia indisponível neste navegador';}sync();};}
  $('zoomOut').onclick=()=>updateZoom(camZoom-.1);
  $('zoomIn').onclick=()=>updateZoom(camZoom+.1);
  $('zoomHome').onclick=()=>updateZoom(null);
