@@ -9,7 +9,7 @@ for(const p of [...map.worlds,...map.stages]) {
  assert(p.x>0&&p.x<100&&p.y>0&&p.y<100);
 }
 for(const stage of campaign.stages){
- assert.equal(map.playUrl(campaign,stage.id),'../../'+campaign.play(stage));
+ assert.equal(map.playUrl(campaign,stage.id),'../../'+campaign.play(stage)+'&map=2');
  assert(fs.existsSync(path.join(__dirname,'../campanha/mundo-1',stage.id+'.json')));
 }
 assert.equal(map.playUrl(campaign,'2-1'),null);

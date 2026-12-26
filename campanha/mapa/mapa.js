@@ -16,7 +16,7 @@ const stages=[
  {id:'1-4',x:83,y:53},{id:'1-5',x:90,y:26},{id:'1-6',x:66,y:26},
  {id:'1-7',x:48,y:29},{id:'1-8',x:16,y:36},{id:'1-chefe',x:22,y:15}
 ];
-function playUrl(campaign,id){const stage=campaign.find(id);return stage?'../../'+campaign.play(stage):null;}
+function playUrl(campaign,id){const stage=campaign.find(id);return stage?'../../'+campaign.play(stage)+'&map=2':null;}
 const worldUrl=id=>id===1?'#mundo-1':null;
 const pointUrl=(campaign,coast,id)=>coast?playUrl(campaign,id):worldUrl(id);
 if(typeof module!=='undefined'){module.exports={worlds,stages,playUrl,worldUrl,pointUrl};return;}
