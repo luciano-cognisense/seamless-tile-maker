@@ -702,8 +702,9 @@ function finish(){
   $('playWin').replaceChildren(label,link);
  }else if(root.campaignRun&&!practice){
   const next=root.CaveCampaign.next(root.campaignRun.id);
-  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'./#campanha';link.textContent=next?'Seguir para '+next.id+' →':'Voltar à campanha';
-  $('playWin').replaceChildren(label,link);
+  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'campanha/mapa/#mundo-1';link.textContent=next?'Seguir para '+next.id+' →':'Voltar ao mapa';
+  const map=document.createElement('a');map.className='btn';map.href='campanha/mapa/#mundo-1';map.textContent='Mapa';
+  $('playWin').replaceChildren(label,link,...(next?[map]:[]));
  }else $('playWin').replaceChildren(label);
 }
 function setup(){
@@ -724,7 +725,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(root.campaignRun?'./#campanha':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(root.campaignRun?'campanha/mapa/#mundo-1':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;
@@ -737,7 +738,7 @@ function open(point=null){
  const L=root.__lvl;if(!L?.K||!(L.K.cfg.world==='w3'||L.K.cfg.travessia)){alert('Abra a Travessia da Enseada ou uma fase do Mundo 3.');return}
  practice=point;runtime=newRuntime();
  if(runtime.caveError){alert(runtime.caveError);return}
- $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
+ $('playExit').textContent=root.campaignRun?'Mapa':root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent=(practice?'Treino · ':'Caveaust · ')+L.cur().nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
  if(runtime.tools.stones.length||runtime.s.tools.has('stone'))document.querySelector('#playOverlay footer span').textContent+=' · F: arremessar · ↑/↓: mirar';

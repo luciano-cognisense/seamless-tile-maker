@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102d38">
+<title>Mapa-múndi · Caveaust</title>
+<link rel="stylesheet" href="mapa.css?v=1">
+<script defer src="../mundo-1/catalogo.js?v=8"></script>
+<script defer src="mapa.js?v=1"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="../../#campanha" aria-label="Caveaust Studio">CAVE<span>AUST</span></a><span class="topline"></span><a class="studio" href="../../#campanha">Studio / Biblioteca ↗</a></header>
+<main>
+<div class="heading"><div><p class="kicker" id="kicker">A jornada começa aqui</p><h1 id="title">Mapa-múndi</h1></div><button id="back" class="secondary" hidden>← Mapa-múndi</button></div>
+<div class="map-frame" aria-label="Mapa de seleção">
+<div class="scroll" id="scroll"><div id="scene" class="scene"><img id="landscape" alt="" width="1500" height="844"><div id="markers" class="markers"></div></div></div>
+<div class="map-caption"><span id="caption">Selecione uma região</span><span id="hint">Deslize para explorar o mapa</span></div>
+</div>
+<section class="selection" aria-live="polite"><div class="selected"><p id="status" class="status"></p><h2 id="selected-title"></h2><p id="description"></p></div><a id="action" class="primary" hidden></a></section>
+<nav id="index" class="index" aria-label="Pontos do mapa"></nav>
+</main>
+<footer>Caveaust · Campanha em desenvolvimento</footer>
+</body>
+</html>

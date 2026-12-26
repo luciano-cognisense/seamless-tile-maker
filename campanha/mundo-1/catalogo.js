@@ -22,6 +22,7 @@ function mount(container,edit){
  const make=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt||'';if(cls)e.className=cls;return e;};
  const header=make('header');header.append(make('h2','Mundo 1 · Costa dos Pescadores'));
  const intro=make('p',stages.filter(s=>s.revision).length+' de '+stages.length+' fases disponíveis · primeira rodada de produção.','gallery-intro');
+ const map=make('a','Abrir mapa-múndi','btn pri');map.href='campanha/mapa/';const mapRow=make('div','','row');mapRow.style.cssText='padding:0 16px 12px';mapRow.append(map);
  const list=make('div');list.style.cssText='display:grid;gap:8px;padding:0 16px 16px';
  for(const s of stages){
   const row=make('div','','row');row.style.cssText='border-top:1px solid var(--line);padding:10px 0;justify-content:space-between;align-items:center';
@@ -35,7 +36,7 @@ function mount(container,edit){
   row.append(actions);list.append(row);
  }
  const doc=make('a','Planejamento do Mundo 1','btn sm');doc.href='docs/mundo-1-producao.md';doc.target='_blank';doc.rel='noopener';const footer=make('div','','row');footer.style.cssText='padding:0 16px 16px';footer.append(doc);
- container.replaceChildren(header,intro,list,footer);
+ container.replaceChildren(header,intro,mapRow,list,footer);
 }
 const API={stages,find,next,project,play,mount};
 if(typeof module!=='undefined')module.exports=API;else root.CaveCampaign=API;
