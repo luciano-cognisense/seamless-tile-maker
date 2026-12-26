@@ -21,7 +21,7 @@
    "#3d869b",
    "#165869"
   ],
-  "desc": "Cais da Correnteza — primeira rodada",
+  "desc": "Cais da Correnteza — rodada artística 02: Porto de carga",
   "A": {
    "mat": "import",
    "pal": {
@@ -99,14 +99,14 @@
    "rows": 10,
    "objetos": [
     {
-     "id": "enseada_carga",
+     "id": "m1c_armazem",
      "x": 2.6,
      "y": 6.1,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1c_guindaste",
      "x": 6.7,
      "y": 6.08,
      "z": "atras",
@@ -234,7 +234,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1c_guincho",
      "x": 20.8,
      "y": 5.1,
      "z": "atras",
@@ -333,7 +333,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1c_guindaste",
      "x": 44.3,
      "y": 5.1,
      "z": "atras",
@@ -515,7 +515,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1c_guincho",
      "x": 65.5,
      "y": 5.12,
      "z": "atras",
@@ -570,7 +570,7 @@
      "f": 0
     },
     {
-     "id": "enseada_casa",
+     "id": "m1c_vigia",
      "x": 80,
      "y": 6.12,
      "z": "atras",
@@ -697,70 +697,70 @@
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 4,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 13,
      "y": 9.6,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 23,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 32,
      "y": 9.6,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 40,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 49,
      "y": 9.6,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 59,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 69,
      "y": 9.6,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 78,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 84,
      "y": 9.6,
      "z": "atras",

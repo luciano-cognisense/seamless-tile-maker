@@ -8,7 +8,7 @@ const stages=[
  {id:'1-3',nome:'Oficina das Redes',descr:'Oficinas artesanais, depósito e reparos de barcos',revision:3,dim:'70 × 10',farol:false},
  {id:'1-4',nome:'Baía das Marés',descr:'Recifes, balsa artesanal e jatos de maré',revision:2,dim:'80 × 10',farol:false},
  {id:'1-5',nome:'Gruta das Marés',descr:'Galerias de calcário, mineração e câmara secreta',revision:3,dim:'76 × 12',farol:false},
- {id:'1-6',nome:'Cais da Correnteza',descr:'Comportas, balsa alternada e jato temporizado',revision:1,dim:'86 × 10',farol:false},
+ {id:'1-6',nome:'Cais da Correnteza',descr:'Porto de carga, guindastes, balsa e comportas',revision:2,dim:'86 × 10',farol:false},
  {id:'1-7',nome:'Encosta dos Ventos',descr:'Escalada, mecanismos E, OU e 2 de 3',revision:1,dim:'78 × 21',farol:false},
  {id:'1-8',nome:'Portão das Marés',descr:'Muralha, eclusa e selos das marés',revision:1,dim:'92 × 12',farol:false},
  {id:'1-chefe',nome:'Guardião das Marés',descr:'Arena com três padrões e núcleo vulnerável · revisão artística',revision:2,dim:'16 × 10',farol:false}
@@ -22,7 +22,7 @@ function mount(container,edit){
  const make=(tag,txt,cls)=>{const e=document.createElement(tag);e.textContent=txt||'';if(cls)e.className=cls;return e;};
  const header=make('header');header.append(make('h2','Mundo 1 · Costa dos Pescadores'));
  const intro=make('p',stages.filter(s=>s.revision).length+' de '+stages.length+' fases disponíveis · primeira rodada de produção.','gallery-intro');
- const map=make('a','Abrir mapa-múndi','btn pri');map.href='campanha/mapa/?v=8';const mapRow=make('div','','row');mapRow.style.cssText='padding:0 16px 12px';mapRow.append(map);
+ const map=make('a','Abrir mapa-múndi','btn pri');map.href='campanha/mapa/?v=9';const mapRow=make('div','','row');mapRow.style.cssText='padding:0 16px 12px';mapRow.append(map);
  const list=make('div');list.style.cssText='display:grid;gap:8px;padding:0 16px 16px';
  for(const s of stages){
   const row=make('div','','row');row.style.cssText='border-top:1px solid var(--line);padding:10px 0;justify-content:space-between;align-items:center';
