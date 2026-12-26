@@ -17,7 +17,9 @@ const stages=[
  {id:'1-7',x:48,y:29},{id:'1-8',x:16,y:36},{id:'1-chefe',x:22,y:15}
 ];
 function playUrl(campaign,id){const stage=campaign.find(id);return stage?'../../'+campaign.play(stage):null;}
-if(typeof module!=='undefined'){module.exports={worlds,stages,playUrl};return;}
+const worldUrl=id=>id===1?'#mundo-1':null;
+const pointUrl=(campaign,coast,id)=>coast?playUrl(campaign,id):worldUrl(id);
+if(typeof module!=='undefined'){module.exports={worlds,stages,playUrl,worldUrl,pointUrl};return;}
 const $=id=>document.getElementById(id),campaign=root.CaveCampaign;
 let coast=false,selected=1;
 function select(id,pan=false){
@@ -30,7 +32,7 @@ function select(id,pan=false){
  $('description').textContent=coast?info.descr.replace(' · revisão artística',''):info.description;
  action.hidden=!coast&&id!==1;
  if(!action.hidden){action.href=coast?playUrl(campaign,id):'#mundo-1';action.textContent=coast?'Jogar '+(id==='1-chefe'?'o chefe':id)+' →':'Explorar o mundo →';}
- for(const b of document.querySelectorAll('[data-point]'))b.setAttribute('aria-pressed',String(b.dataset.point===String(id)));
+ for(const b of document.querySelectorAll('[data-point]')){const here=b.dataset.point===String(id);b.classList.toggle('selected-point',here);if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',String(here));}
  if(pan){const sc=$('scroll'),scene=$('scene');const left=scene.clientWidth*point.x/100-sc.clientWidth/2;sc.scrollTo({left,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 }
 function render(){
@@ -38,7 +40,7 @@ function render(){
  $('title').textContent=coast?'Costa dos Pescadores':'Mapa-múndi';
  $('kicker').textContent=coast?'Mundo 1 · Costa dos Pescadores':'A jornada começa aqui';
  $('back').hidden=!coast;
- $('caption').textContent=coast?'8 fases e um chefe · seleção livre para testes':'8 regiões · selecione uma para explorar';
+ $('caption').textContent=coast?'Toque em uma fase para jogar · 8 fases + chefe':'Toque no mundo 1 para explorar · outras regiões planejadas';
  $('landscape').src=coast?'costa.webp':'mundo.webp';
  $('landscape').alt=coast?'Costa rochosa com vila de pescadores, farol, estaleiro, gruta, muralha e arena do Guardião':'Ilha de aventura com oito regiões, do litoral ao vulcão';
  $('scene').style.aspectRatio=coast?'1672 / 941':'var(--global-ratio, 1672 / 941)';
@@ -46,13 +48,14 @@ function render(){
  for(const p of coast?stages:worlds){
   const name=coast?campaign.find(p.id).nome:p.name;
   const label=coast?(p.id==='1-chefe'?'♛':p.id.split('-')[1]):String(p.id);
-  const b=document.createElement('button');b.className='marker'+(!coast&&p.id!==1?' planned':'')+(p.id==='1-chefe'?' boss':'')+(p.x>75?' edge':'');
-  b.style.setProperty('--x',p.x+'%');b.style.setProperty('--y',p.y+'%');b.type='button';b.textContent=label;b.dataset.point=p.id;b.setAttribute('aria-label',(coast?p.id:'Mundo '+p.id)+': '+name);
-  const tip=document.createElement('span');tip.className='tip';tip.textContent=name;b.append(tip);b.onclick=()=>select(p.id);markerList.append(b);
-  const item=document.createElement('button');item.type='button';item.dataset.point=p.id;item.textContent=(coast?(p.id==='1-chefe'?'Chefe':p.id):p.id)+' · '+name;item.onclick=()=>select(p.id,true);index.append(item);
+  const href=pointUrl(campaign,coast,p.id);
+  const b=document.createElement(href?'a':'button');if(href)b.href=href;else b.type='button';b.className='marker'+(!coast&&p.id!==1?' planned':'')+(p.id==='1-chefe'?' boss':'')+(p.x>75?' edge':'');
+  b.style.setProperty('--x',p.x+'%');b.style.setProperty('--y',p.y+'%');b.textContent=label;b.dataset.point=p.id;b.setAttribute('aria-label',(coast?p.id:'Mundo '+p.id)+': '+name+(href?(coast?' · Jogar':' · Explorar'):' · Planejado'));
+  const tip=document.createElement('span');tip.className='tip';tip.textContent=name;b.append(tip);if(!href)b.onclick=()=>select(p.id);markerList.append(b);
+  const item=document.createElement(href?'a':'button');if(href)item.href=href;else item.type='button';item.dataset.point=p.id;item.textContent=(coast?(p.id==='1-chefe'?'Chefe':p.id):p.id)+' · '+name;if(!href)item.onclick=()=>select(p.id,true);index.append(item);
  }
  select(coast?'1-1':1);$('scroll').scrollLeft=0;
 }
 $('back').onclick=()=>{location.hash='';};
-root.addEventListener('hashchange',render);render();
+root.addEventListener('hashchange',()=>{render();root.scrollTo(0,0);$('title').focus({preventScroll:true});});render();
 })(globalThis);

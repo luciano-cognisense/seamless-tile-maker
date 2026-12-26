@@ -13,6 +13,9 @@ for(const stage of campaign.stages){
  assert(fs.existsSync(path.join(__dirname,'../campanha/mundo-1',stage.id+'.json')));
 }
 assert.equal(map.playUrl(campaign,'2-1'),null);
+assert.equal(map.pointUrl(campaign,false,1),'#mundo-1');
+for(const w of map.worlds.slice(1)) assert.equal(map.pointUrl(campaign,false,w.id),null);
+for(const stage of campaign.stages) assert.equal(map.pointUrl(campaign,true,stage.id),map.playUrl(campaign,stage.id));
 for(const art of ['mundo.webp','costa.webp']){
  const b=fs.readFileSync(path.join(__dirname,'../campanha/mapa',art));
  assert.equal(b.toString('ascii',0,4),'RIFF');
