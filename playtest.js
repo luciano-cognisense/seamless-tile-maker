@@ -533,7 +533,8 @@ function drawScene(g,L,runtime,view,image){
   if(s.x>=runtime.gruta.seam){
    g.save();g.beginPath();g.rect(Math.max(0,left),0,cv.width-Math.max(0,left),cv.height);g.clip();
    const shade=g.createLinearGradient(0,0,0,cv.height);
-   shade.addColorStop(0,'rgba(7,19,31,.82)');shade.addColorStop(.55,'rgba(12,35,49,.23)');shade.addColorStop(1,'rgba(5,19,30,.55)');
+   const painted=L.K.cfg.slug==='m1_1_5';
+   shade.addColorStop(0,painted?'rgba(7,19,31,.46)':'rgba(7,19,31,.82)');shade.addColorStop(.55,painted?'rgba(12,35,49,.10)':'rgba(12,35,49,.23)');shade.addColorStop(1,painted?'rgba(5,19,30,.32)':'rgba(5,19,30,.55)');
    g.fillStyle=shade;g.fillRect(0,0,cv.width,cv.height);
    for(const o of runtime.coin)if(o.id==='cv_cristal'&&o.x>=runtime.gruta.seam&&!s.coins.has(o)){
     const x=(o.x-cam)*ts,y=(o.y-camY)*ts,r=ts*1.6;
@@ -685,10 +686,10 @@ function showRecord(farol){
  if(!r.boxes)return;
  el.hidden=false;el.textContent=(r.complete?'100%':r.diamond?'Diamante conquistado':'Concluída')+' · '+r.best+'/'+r.boxes+' caixas · '+r.crystals.length+'/'+r.total+' cristais';
 }
-const campaignMap='campanha/mapa/?v=7#mundo-1';
+const campaignMap='campanha/mapa/?v=8#mundo-1';
 const isEmbeddedCampaign=()=>!!root.campaignRun&&root.parent!==root&&new URLSearchParams(location.search).get('embed')==='1';
 function navigateCampaignMap(){if(isEmbeddedCampaign())root.parent.postMessage({type:'caveaust:map',stage:root.campaignRun.id},location.origin);else location.replace(campaignMap);}
-function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=7'+(isEmbeddedCampaign()?'&embed=1':'');}
+function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=8'+(isEmbeddedCampaign()?'&embed=1':'');}
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});

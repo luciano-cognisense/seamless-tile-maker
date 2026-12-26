@@ -21,7 +21,7 @@
    "#244b58",
    "#556d6d"
   ],
-  "desc": "Gruta das Marés — rodada artística 01",
+  "desc": "Gruta das Marés — rodada artística 02: Calcário e câmara secreta",
   "A": {
    "mat": "import",
    "pal": {
@@ -143,14 +143,46 @@
    },
    "objetos": [
     {
-     "id": "luz_gruta",
+     "id": "m1g_panorama",
+     "x": 66,
+     "y": 0,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-5-r2"
+    },
+    {
+     "id": "m1g_teto",
+     "x": 60.8,
+     "y": 2.4,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-5-r2"
+    },
+    {
+     "id": "m1g_teto",
+     "x": 69.8,
+     "y": 2.4,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-5-r2"
+    },
+    {
+     "id": "m1g_estalagmites",
+     "x": 58.7,
+     "y": 7.95,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-5-r2"
+    },
+    {
+     "id": "m1g_arco",
      "x": 7,
      "y": 2.6,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "luz_rocha",
+     "id": "m1f_rocha",
      "x": 2.6,
      "y": 8,
      "z": "atras",
@@ -164,7 +196,7 @@
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_minerais",
      "x": 10.3,
      "y": 7.8,
      "z": "atras",
@@ -234,7 +266,7 @@
      "f": 0
     },
     {
-     "id": "luz_gruta",
+     "id": "m1g_arco",
      "x": 21,
      "y": 2.8,
      "z": "atras",
@@ -248,7 +280,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1o_reparo",
      "x": 20,
      "y": 7.1,
      "z": "atras",
@@ -262,7 +294,7 @@
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_estalagmites",
      "x": 26.1,
      "y": 6.9,
      "z": "atras",
@@ -332,14 +364,14 @@
      "f": 0
     },
     {
-     "id": "luz_gruta",
+     "id": "m1g_arco",
      "x": 34,
      "y": 3,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_minerais",
      "x": 29.5,
      "y": 7.95,
      "z": "atras",
@@ -466,7 +498,7 @@
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_estalagmites",
      "x": 44,
      "y": 6.9,
      "z": "atras",
@@ -566,21 +598,21 @@
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_minerais",
      "x": 64,
      "y": 7.7,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_minerais",
      "x": 68.8,
      "y": 3.65,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "luz_cristal",
+     "id": "m1g_estalagmites",
      "x": 72,
      "y": 7.8,
      "z": "atras",
