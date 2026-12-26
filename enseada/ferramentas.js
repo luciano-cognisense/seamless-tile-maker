@@ -34,7 +34,7 @@ const receiver=o=>o.id===LOCK||(o.id===MOVING&&movingConfig(o).moveTrigger==='ch
 function hazardState(o,clock){const c=hazardConfig(o),cycle=c.hazardSafe+c.hazardWarn+c.hazardActive,t=((clock%cycle)+cycle)%cycle;
  return t<c.hazardSafe?{state:'safe',left:c.hazardSafe-t}:t<c.hazardSafe+c.hazardWarn?{state:'warning',left:c.hazardSafe+c.hazardWarn-t}:{state:'active',left:cycle-t}}
 function details(o){return ids.includes(o.id)?{...([TARGET,LOCK,PLATE].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit},...receiverConfig(o)}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{}),...(o.id===PLATE?plateConfig(o):{}),...(o.id===HAZARD?hazardConfig(o):{})}:{}}
-function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,moving=[],sameSide=()=>true,region=()=>0}){
+function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,moving=[],sameSide=()=>true,region=()=>0,targetHit=()=>false}){
  const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
  const plates=objects.filter(o=>o.id===PLATE),hazards=objects.filter(o=>o.id===HAZARD),pressedPlates=new Set(),hazardClocks=new Map(hazards.map(o=>[o,0]));
  const fragile=objects.filter(o=>o.id===FRAGILE),damage=new Map(),impacts=[];
@@ -144,7 +144,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
     }
     const target=targets.find(o=>(mode(o)!=='permanent'||!active.has(o))&&Math.hypot(p.x-o.x,p.y-o.y)<.32);
     if(target){
-     impact(p);activate(target);dead=true;break;
+     impact(p);if(!targetHit(target))activate(target);dead=true;break;
     }
     const box=boxes.find(o=>!s.broken.has(o)&&Math.abs(p.x-o.x)<.38&&Math.abs(p.y-(o.y-.35))<.4);
     if(box){impact(p);smash(box);dead=true;break}

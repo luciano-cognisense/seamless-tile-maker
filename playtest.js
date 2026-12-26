@@ -7,6 +7,7 @@ const Grotto=root.CaveGrotto||(typeof require==='function'?require('./enseada/gr
 const Bestiary=root.CaveBestiary||(typeof require==='function'?require('./enseada/bestiario.js'):null);
 const Patrol=root.CavePatrol||(typeof require==='function'?require('./enseada/patrulhas.js'):null);
 const Tools=root.CaveTools||(typeof require==='function'?require('./enseada/ferramentas.js'):null);
+const Guardiao=root.CaveGuardiao||(typeof require==='function'?require('./campanha/mundo-1/guardiao.js'):null);
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 // Quick taps can begin and end between two paints. Replay both edges at
 // physics cadence; a held key (including OS repeats) never generates a tap.
@@ -169,8 +170,9 @@ function create(phase,inventory=0){
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
  const sameSide=x=>x>=0&&x<W&&(!grotto||(x<grotto.seam)===(s.x<grotto.seam));
- const tools=Tools.create(objects,s,{solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,moving:elevators,sameSide,region:x=>grotto&&x>=grotto.seam?1:0});
- function respawn(){tools.clear();const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
+ const boss=Guardiao?.create(objects,s,W,tell);
+ const tools=Tools.create(objects,s,{targetHit:o=>boss?.hit(o)||false,solid,platform,bounds,boxes,enemies,smash,tell,distract:Patrol.distract,moving:elevators,sameSide,region:x=>grotto&&x>=grotto.seam?1:0});
+ function respawn(){tools.clear();if(boss){boss.reset();if(s.met)s.shield=1;}const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  // The inspector can keep the fatal frame for replay instead of showing
  // the checkpoint. Live play still respawns on the same tick.
  function die(freeze){
@@ -324,6 +326,14 @@ function create(phase,inventory=0){
    }
   }
   tools.step(dt,keys);
+  if(boss){
+   boss.step(dt);
+   if(boss.contact()&&!s.invulnerable){
+    s.hits++;s.lastHit={x:s.x,y:s.y,kind:'Guardião das Marés'};
+    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell('Nilo absorveu o impacto.')}
+    else{die(freezeOnDeath);return}
+   }
+  }
   if(tools.hazardContact()&&!s.invulnerable){
    s.hits++;s.lastHit={x:s.x,y:s.y,kind:'Jato de maré'};
    if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell('Nilo absorveu o impacto do jato.')}
@@ -338,7 +348,7 @@ function create(phase,inventory=0){
   for(const o of coin)if(Math.abs(o.x-s.x)<.58&&Math.abs(o.y-(s.y-.35))<.8)s.coins.add(o);
   if(checkpoint&&!s.checkpoint&&(bay?s.x>=checkpoint.c&&s.x<=checkpoint.c+5&&s.ground:Math.abs(s.x-checkpoint.c-.5)<.8)&&Math.abs(s.y-checkpoint.r-1)<1){s.checkpoint=true;s.message='Checkpoint ativado!'}
   if(keys.action){const gate=gates.find(o=>!s.opened.has(o)&&Math.abs(o.x-s.x)<1.8&&Math.abs(o.y-s.y)<2.6);if(gate){s.opened.add(gate);s.message='Comporta subindo — aguarde a passagem!';}}
-  if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
+  if((!bay||s.ground)&&Math.abs(s.x-end.c-.5)<.85&&Math.abs(s.y-end.r-1)<1){if(boss&&boss.hp>0){s.message='Derrote o Guardião antes de sair.';return}if(s.opened.size===gates.length){s.won=true;s.message='Fase concluída!'}else s.message='Acione todas as comportas antes de chegar ao final.'}
  }
  // The jump inspector reads the same collision predicates and moving bodies
  // as step(). Runs of adjacent tiles form one usable landing surface.
@@ -368,7 +378,7 @@ function create(phase,inventory=0){
    face:point.dir===-1?-1:1,vx:0,vy:0});
   return true;
  }
- return {tools,gruta:grotto,caveError,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {tools,boss,gruta:grotto,caveError,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 function stepCamera(r,old,dt,manual=null){
  const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
@@ -515,7 +525,9 @@ function drawScene(g,L,runtime,view,image){
  const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
  const platformSources=runtime.elevators.filter(e=>e.moving).map(e=>e.source);
+ if(runtime.boss){platformSources.push(runtime.boss.core);if(runtime.boss.hp>0)platformSources.push(...L.enc(L.cur()).objetos.filter(o=>o.id==='fim'));}
  L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source),...platformSources]:[...s.coins,...s.broken,...s.used,...platformSources],swaps,s.time);
+ if(runtime.boss)Guardiao.draw(g,runtime.boss,cam,camY,ts,s.time);
  if(runtime.gruta){
   const left=(runtime.gruta.seam-cam)*ts;
   if(s.x>=runtime.gruta.seam){
@@ -597,6 +609,7 @@ function drawScene(g,L,runtime,view,image){
  }
  if(s.buddy)token(s.shield?(Math.sin(s.time*15)>0?'nilo':'nilo2'):'rest',s.buddy.x,s.buddy.y+.074*Math.sin(s.time*5),s.shield?.71:.52,s.face);
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s,runtime.bay,image);
+ if(runtime.boss)Guardiao.drawAttacks(g,runtime.boss,cam,camY,ts,s.time);
  Tools.draw(g,runtime.tools,cam,camY,ts);
  if(s.mining)token('pick',s.x+.68*s.face,s.y-.86,.96,s.face,.6-s.mining*3.4);
  if(s.reward&&s.time-s.reward.t<2)token('pearl',s.reward.x,s.reward.y-.66-Math.min(1,s.time-s.reward.t),.93);
@@ -617,7 +630,11 @@ function loop(now){
  if(manualZoom===null&&Math.round(view.z*100)!==Math.round(camZoom*100))showZoom(view.z);
  drawScene(g,L,runtime,view,image);
  if(now>=hudAt||s.won){hudAt=now+100;const count=id=>[...s.coins].filter(o=>o.id===id).length+'/'+runtime.coin.filter(o=>o.id===id).length;
- if(runtime.bay&&runtime.boxes.length){
+ if(runtime.boss){
+  const score='Guardião: '+runtime.boss.hp+'/'+runtime.boss.maxHP+' · '+(s.tools.has('stone')?'Pedras prontas':'Recolha as pedras')+' · Retornos: '+s.deaths;
+  if($('playScore').textContent!==score)$('playScore').textContent=score;
+  if(s.won&&!summary)finish();
+ }else if(runtime.bay&&runtime.boxes.length){
   const values=[s.broken.size+'/'+runtime.boxes.length,count('cv_cristal'),count('moeda')];
   for(const [i,el] of [...$('playScore').querySelectorAll('b')].entries())if(el.textContent!==values[i])el.textContent=values[i];
   if(s.won&&!summary)finish();
@@ -648,7 +665,7 @@ function loop(now){
  const guardNear=runtime.enemies.find(e=>!e.dead&&!e.kind&&e.hearing>0&&e.mode!=='still'&&Math.abs(e.x-s.x)<e.hearing+2&&Math.abs(e.y-s.y)<1.5);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
  const warning=runtime.enemies.find(e=>e.state==='warning'&&!e.dead&&(!runtime.gruta||(s.x<runtime.gruta.seam)===(e.home<runtime.gruta.seam)));
- const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:hazardNear&&runtime.tools.hazardStatus(hazardNear).state==='warning'?'Atenção: o jato de maré vai subir!':plateNear?(Tools.plateConfig(plateNear).plateActor==='enemy'?'↓ + F: atraia o siri para a placa '+Tools.channel(plateNear)+'.':'Pise na placa '+Tools.channel(plateNear)+' para emitir o sinal.'):hazardNear&&Tools.receiver(hazardNear)&&runtime.tools.hazardStatus(hazardNear).state!=='disabled'?'Bloqueie o jato: '+condition(hazardNear):movingNear?(movingNear.enabled?'Suba na plataforma móvel e acompanhe o percurso.':condition(movingNear.source)):comboNear&&!runtime.tools.signal(comboNear).open?condition(comboNear):switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para ativar o sinal por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':Tools.mode(switchNear)==='permanent'?'F: acerte o interruptor '+Tools.channel(switchNear)+' para ativar o mecanismo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':runtime.boss?runtime.boss.hint():warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:hazardNear&&runtime.tools.hazardStatus(hazardNear).state==='warning'?'Atenção: o jato de maré vai subir!':plateNear?(Tools.plateConfig(plateNear).plateActor==='enemy'?'↓ + F: atraia o siri para a placa '+Tools.channel(plateNear)+'.':'Pise na placa '+Tools.channel(plateNear)+' para emitir o sinal.'):hazardNear&&Tools.receiver(hazardNear)&&runtime.tools.hazardStatus(hazardNear).state!=='disabled'?'Bloqueie o jato: '+condition(hazardNear):movingNear?(movingNear.enabled?'Suba na plataforma móvel e acompanhe o percurso.':condition(movingNear.source)):comboNear&&!runtime.tools.signal(comboNear).open?condition(comboNear):switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para ativar o sinal por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':Tools.mode(switchNear)==='permanent'?'F: acerte o interruptor '+Tools.channel(switchNear)+' para ativar o mecanismo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':
@@ -656,7 +673,7 @@ function loop(now){
    s.checkpoint?'Ponto de retorno ativado.':'Suba pelas falésias até a lanterna do farol.'
   ):near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):runtime.boxes.length?(s.checkpoint?(root.campaignRun?'Ponto de retorno ativado. Siga até a bandeira.':'Cais ativado. Siga até o farol.'):'Quebre todas as caixas marcadas para ganhar o diamante.'):s.message;
  if($('playMessage').textContent!==hint)$('playMessage').textContent=hint;$('playWin').hidden=!s.won;
- $('playProgress').value=s.won?100:100*clamp(runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:(runtime.gruta?(s.x>=runtime.gruta.seam?runtime.gruta.entrada.x:s.x)/runtime.gruta.seam:s.x/runtime.W),0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
+ $('playProgress').value=s.won?100:100*clamp(runtime.boss?(1-runtime.boss.hp/runtime.boss.maxHP)*.98:runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:(runtime.gruta?(s.x>=runtime.gruta.seam?runtime.gruta.entrada.x:s.x)/runtime.gruta.seam:s.x/runtime.W),0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
  const time=runtime.boxes.length?(s.checkpoint?'⚑ '+(runtime.farol?'Ponte':'Cais'):'') : Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0');if($('playTime').textContent!==time)$('playTime').textContent=time;}
  raf=requestAnimationFrame(loop);
 }
@@ -671,10 +688,10 @@ function showRecord(farol){
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});
- const earned=runtime.s.broken.size===runtime.boxes.length;
+ const earned=!runtime.boss&&runtime.s.broken.size===runtime.boxes.length;
  const label=document.createElement('span');
  const missing=runtime.boxes.length-runtime.s.broken.size;
- label.textContent=(summary.complete?'100% · ':root.campaignRun?'Fase '+root.campaignRun.id+' concluída · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
+ label.textContent=runtime.boss?'Guardião vencido! Mundo 1 concluído.':(summary.complete?'100% · ':root.campaignRun?'Fase '+root.campaignRun.id+' concluída · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
  if(earned){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
@@ -697,7 +714,7 @@ function setup(){
  $('cvGear').replaceChildren();$('cvGear').dataset.state='';
  $('playOverlay').classList.toggle('coast',runtime.bay);
  const action=document.querySelector('[data-play-key="action"]');
- action.hidden=false;document.querySelector('[data-play-key=throw]').hidden=!runtime.tools.stones.length&&!runtime.s.tools.has('stone');
+ action.hidden=!!runtime.boss;document.querySelector('[data-play-key=throw]').hidden=!runtime.tools.stones.length&&!runtime.s.tools.has('stone');
  action.textContent=runtime.bay?'Quebrar':'Acionar';
  if(runtime.boxes.length){
   for(const [id,name] of [['box','Caixas'],['crystal','Cristais'],['gold','Moedas']]){

@@ -10,8 +10,8 @@ const stages=[
  {id:'1-5',nome:'Gruta das Marés',descr:'Minério, picareta, placa e câmara secreta',revision:2,dim:'76 × 12',farol:false},
  {id:'1-6',nome:'Cais da Correnteza',descr:'Comportas, balsa alternada e jato temporizado',revision:1,dim:'86 × 10',farol:false},
  {id:'1-7',nome:'Encosta dos Ventos',descr:'Escalada, mecanismos E, OU e 2 de 3',revision:1,dim:'78 × 21',farol:false},
- {id:'1-8',nome:'Portão das Marés',descr:'Síntese do Mundo 1'},
- {id:'1-chefe',nome:'Guardião das Marés',descr:'Encontro final'}
+ {id:'1-8',nome:'Portão das Marés',descr:'Muralha, eclusa e selos das marés',revision:1,dim:'92 × 12',farol:false},
+ {id:'1-chefe',nome:'Guardião das Marés',descr:'Arena com três padrões e núcleo vulnerável',revision:1,dim:'16 × 10',farol:false}
 ];
 const find=id=>stages.find(s=>s.id===id&&s.revision)||null;
 const next=id=>{const i=stages.findIndex(s=>s.id===id);return i>=0?find(stages[i+1]?.id):null;};

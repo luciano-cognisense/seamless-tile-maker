@@ -93,3 +93,26 @@ Mantém o percurso e os resultados do blockout 01. 33 novas instâncias decorati
 - Os testes locais posicionam o protagonista em pisos válidos para exercitar cada interação. Não substituem a experiência humana de resolver o percurso completo.
 - Geradores: `node campanha/mundo-1/gerar-1-6.cjs` e `node campanha/mundo-1/gerar-1-7.cjs`; sobrescrevem os JSON correspondentes.
 - Próximo lote: 1-8 e chefe; depois revisitar arte, contraste, balanceamento e validação Godot do mundo inteiro.
+
+## R4 — Portão das Marés e Guardião das Marés (sequência completa)
+
+### 1-8 Portão das Marés · rodada artística 01
+92 × 12 tiles, seis setores: Arco dos Pescadores (pedras, barreira de dois impactos e vigia), Eclusa da Muralha (sinal de 5 s desativa jato; cristal alto), Ponte do Portão (plataforma horizontal e apoio baixo), Refúgio das Sentinelas (checkpoint, caixas e descanso), Selos das Marés (E de impacto temporizado de 8 s com placa de 6 s), Muralha do Guardião (último jato, patrulha, mirante e bandeira). Composição de fortaleza costeira, arcos, torres, maciços rochosos e madeira de trabalho. Caminhos alternativos por salto mantêm a fase recuperável sem dominar todos os sinais; as rotas opcionais deverão receber balanceamento humano. Sem mecânica nova. Câmera 94–104%.
+
+### Chefe · Guardião das Marés · protótipo funcional 01
+Arena de 16 × 10 tiles, tela única, automato original de calcário e bronze, com carapaça e pinças de siri, coroa evocando o farol e núcleo central. A arte do chefe é procedural provisória no runtime canvas, não uma sprite final. O cenário editável reaproveita os objetos e tiles do Studio. O núcleo é um objeto cv_target com canal reservado guardiao-nucleo; assim o editor preserva o identificador no JSON sem schema novo. O controlador em campanha/mundo-1/guardiao.js só se ativa na presença do núcleo. A única extensão do sistema de pedras é um callback opcional que intercepta o impacto no núcleo; os demais alvos e mecanismos mantêm seu comportamento.
+
+Três pontos de vida e padrões de jato progressivos:
+1. Um jato mirando a posição registrada do protagonista.
+2. Dois jatos em posições espelhadas.
+3. Três colunas em posições fixas, com corredores entre elas.
+
+Cada padrão anuncia a área de dano em laranja antes de ativar; ela não segue o jogador depois do aviso. Jatos duram 1,05 s; a abertura verde do núcleo dura 4,3 / 3,9 / 3,45 s. Uma pedra válida fecha imediatamente o núcleo, evitando atingir mais de um ponto de vida por abertura. Recomeço restaura HP e ciclo; Nilo pode absorver impacto. Chegar à bandeira antes da derrota do chefe não concede vitória; a bandeira aparece após o terceiro impacto. Após a vitória, a conclusão retorna à campanha. O chefe é jogável no runtime web; a exportação Godot do comportamento e da arte procedural não está implementada nesta rodada. O JSON pode ser editado, porém a arena exportada sem portar o controlador não representa o encontro completo.
+
+### QA R4
+- `node qa/validar-fase.cjs campanha/mundo-1/1-8.json --rota`: bandeira alcançada em 1318 quadros.
+- `node qa/validar-fase.cjs campanha/mundo-1/1-chefe.json`: estrutura aprovada. O solver de plataforma não é um agente de combate; a vitória é testada por roteiro de controle separado.
+- `node qa/mundo-1-final.cjs`: barreira, jato, checkpoint e circuito E de 1-8; núcleo protegido, dano e retorno; combate integral a partir do início com comandos reais (868 quadros, três padrões e zero mortes), liberação da saída após os três impactos.
+- Geradores: `node campanha/mundo-1/gerar-1-8.cjs` e `node campanha/mundo-1/gerar-1-chefe.cjs`.
+- Catálogo: oito fases e chefe acessíveis; transição de 1-7 para 1-8 e 1-8 para o chefe, sem bloqueio e sem persistência.
+- Próxima campanha: rodada artística 02, teste manual em teclado e toque, curvas de dificuldade, arte definitiva do guardião, portabilidade Godot e persistência/seleção de mundos.

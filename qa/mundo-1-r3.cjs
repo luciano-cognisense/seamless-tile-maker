@@ -4,7 +4,7 @@ const tick=(r,n,k={})=>{for(let i=0;i<n;i++)r.step(1/60,k)};
 const place=(r,x,y,dir=1)=>{const b=r.surfaces().find(b=>b.y===y&&x>=b.l&&x<b.r);assert.ok(b&&r.place({id:b.id,x,y,dir}));};
 const shoot=(r,ch,y,dir=1)=>{const t=r.tools.targets.find(o=>o.channel===ch);assert.ok(t);place(r,t.x-dir*1.12,y,dir);tick(r,1,{throw:true,down:true});tick(r,25);};
 const active=(r,ch)=>r.tools.active.has(r.tools.targets.find(t=>t.channel===ch));
-assert.equal(C.next('1-5').id,'1-6');assert.equal(C.next('1-6').id,'1-7');assert.equal(C.next('1-7'),null);assert.equal(C.stages.filter(s=>s.revision).length,7);
+assert.equal(C.next('1-5').id,'1-6');assert.equal(C.next('1-6').id,'1-7');assert.equal(C.next('1-7').id,'1-8');assert.ok(C.stages.filter(s=>s.revision).length>=7);
 {
  const r=P.create(phase('1-6')),s=r.s;place(r,4.2,6);tick(r,2);assert.ok(s.tools.has('stone'));
  shoot(r,'comporta',6);assert.ok(active(r,'comporta')&&s.used.has(r.tools.locks[0]));
