@@ -21,7 +21,7 @@
    "#167ad4",
    "#025693"
   ],
-  "desc": "Oficina das Redes — rodada artística 01",
+  "desc": "Oficina das Redes — rodada artística 02: Artesãos da Costa",
   "A": {
    "mat": "import",
    "pal": {
@@ -201,7 +201,7 @@
    ],
    "objetos": [
     {
-     "id": "enseada_mercado",
+     "id": "m1o_oficina",
      "x": 2.8,
      "y": 6.12,
      "z": "atras",
@@ -328,7 +328,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1o_varal",
      "x": 21,
      "y": 5.12,
      "z": "atras",
@@ -455,7 +455,7 @@
      "f": 0
     },
     {
-     "id": "enseada_casa",
+     "id": "m1o_deposito",
      "x": 33.2,
      "y": 6.12,
      "z": "atras",
@@ -577,7 +577,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1o_reparo",
      "x": 51,
      "y": 6.08,
      "z": "atras",
@@ -676,7 +676,7 @@
      "f": 0
     },
     {
-     "id": "enseada_casa",
+     "id": "m1v_casa",
      "x": 66.2,
      "y": 5.13,
      "z": "atras",
