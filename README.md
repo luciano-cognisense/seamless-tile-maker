@@ -34,6 +34,20 @@ Adicione **Plataforma móvel** na paleta de mecanismos e selecione-a para config
 
 O personagem é carregado pela plataforma, pode saltar e pode descer com ↓ + Espaço. A colisão é de sentido único. Os elevadores antigos conservam suas regras e objetos. O projeto Godot exporta um `AnimatableBody2D` com script próprio (`plataforma_movel.gd`); o controlador F5 fornece o sinal dos interruptores. A Oficina dos Pescadores inclui uma travessia horizontal acionada por impacto e uma plataforma vertical automática, com checkpoint antes do vão de água.
 
+### Mecanismos combinatórios
+
+[Experimente o circuito de combinações](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=combinacoes), um treino independente da campanha e do desafio de pedras.
+
+Selecione uma grade ou uma plataforma móvel acionada por canal. Em **Canais de entrada**, informe até seis nomes distintos, separados por vírgulas. Escolha a condição do receptor:
+
+- **OU:** basta um canal ativo.
+- **E:** todos os canais precisam estar ativos simultaneamente.
+- **N de M:** defina a quantidade mínima de canais ativos.
+
+Vários interruptores do mesmo canal produzem um único sinal (OU dentro do canal); a contagem considera canais distintos, não a quantidade de impactos. As regras podem misturar interruptores permanentes, alternados e temporizados. Se uma entrada expirar, a condição é reavaliada: grades fecham quando a passagem está livre e plataformas pausam no ponto atual. O contador do receptor indica o progresso da condição e, quando aplicável, o tempo até deixar de ser satisfeita. A vista de colisões mostra os vínculos do mecanismo selecionado; o inspetor indica canais sem emissores no trecho. Projetos anteriores mantêm a regra OU com seu canal original.
+
+O circuito possui uma grade E com um sinal permanente e um temporizado, uma plataforma que exige dois de três sinais e uma grade OU. A combinação também funciona na exportação F5 para Godot.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.

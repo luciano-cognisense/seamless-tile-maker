@@ -8,30 +8,49 @@ const fragileHit={kind:'solid',w:.65,h:1.25,x:0,y:-.625};
 const strength=o=>Math.max(1,Math.min(3,Math.round(Number(o.strength)||2)));
 const mode=o=>['timed','toggle'].includes(o.switchMode)?o.switchMode:'permanent';
 const duration=o=>Math.max(1,Math.min(30,Math.round((Number(o.duration)||4)*2)/2));
-const movingConfig=o=>{
+function receiverConfig(o){
+ const names=Array.isArray(o.signalChannels)?o.signalChannels.map(n=>String(n??'').trim().slice(0,24)).filter(Boolean):[];
+ const signalChannels=[...new Set(names)].slice(0,6);
+ if(!signalChannels.length)signalChannels.push(channel(o));
+ const signalMode=['all','count'].includes(o.signalMode)?o.signalMode:'any';
+ const signalCount=Math.max(1,Math.min(signalChannels.length,Math.round(Number(o.signalCount)||2)));
+ return {channel:signalChannels[0],signalChannels,signalMode,signalCount};
+}
+function movingConfig(o){
  const axis=o.moveAxis==='y'?'y':'x',n=Number(o.moveRange),range=Number.isFinite(n)&&n!==0?Math.sign(n)*Math.max(.5,Math.min(12,Math.round(Math.abs(n)*2)/2)):axis==='y'?-3:4;
- return {moveAxis:axis,moveRange:range,movePeriod:Math.max(2,Math.min(30,Math.round((Number(o.movePeriod)||8)*2)/2)),moveTrigger:o.moveTrigger==='channel'?'channel':'always',channel:channel(o)};
+ return {moveAxis:axis,moveRange:range,movePeriod:Math.max(2,Math.min(30,Math.round((Number(o.movePeriod)||8)*2)/2)),moveTrigger:o.moveTrigger==='channel'?'channel':'always',...receiverConfig(o)};
 };
 function movingRoute(o,W,H,seam=W){
  const c=movingConfig(o),inside=seam<W&&o.x>=seam,lo=inside?seam:0,hi=inside?W:seam,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const x=clamp(o.x,lo+.8,hi-.8),y=clamp(o.y,1,H-.15);
  return {...c,x0:x,y0:y,dx:c.moveAxis==='x'?clamp(x+c.moveRange,lo+.8,hi-.8)-x:0,dy:c.moveAxis==='y'?clamp(y+c.moveRange,1,H-.15)-y:0};
 }
-function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{})}:{}}
+function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit},...receiverConfig(o)}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{})}:{}}
 function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,moving=[],sameSide=()=>true,region=()=>0}){
  const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
  const fragile=objects.filter(o=>o.id===FRAGILE),damage=new Map(),impacts=[];
  const shots=[],active=new Set(),remaining=new Map(),pending=new Set(),gateTimers=new Map();
+ const receivers=objects.filter(o=>o.id===LOCK||(o.id===MOVING&&movingConfig(o).moveTrigger==='channel'));
  const gateBounds=new Map(bounds.filter(b=>b.source.id===LOCK).map(b=>[b.source,b]));
- const sameChannel=(a,b)=>channel(a)===channel(b)&&region(a.x)===region(b.x);
+ const linked=(a,b)=>receiverConfig(b).signalChannels.includes(channel(a))&&region(a.x)===region(b.x);
+ function signal(o){
+  const cfg=receiverConfig(o),required=cfg.signalMode==='all'?cfg.signalChannels.length:cfg.signalMode==='count'?cfg.signalCount:1;
+  const values=cfg.signalChannels.map(name=>{
+   const sources=targets.filter(t=>active.has(t)&&region(t.x)===region(o.x)&&channel(t)===name);
+   return sources.length?Math.max(...sources.map(t=>mode(t)==='timed'?(remaining.get(t)||0):Infinity)):0;
+  });
+  const count=values.filter(v=>v>0).length,open=count>=required;
+  return {...cfg,required,count,open,left:open?[...values].sort((a,b)=>b-a)[required-1]:0,values};
+ }
+ const combined=o=>receiverConfig(o).signalChannels.length>1;
+ const comboFor=t=>receivers.filter(r=>combined(r)&&linked(t,r));
  function syncGates(){
   for(const o of locks){
-   const sources=targets.filter(t=>active.has(t)&&sameChannel(t,o));
-   const open=sources.length>0,b=gateBounds.get(o);
+   const state=signal(o),open=state.open,b=gateBounds.get(o);
    const occupied=b&&s.x+.26>b.l&&s.x-.26<b.r&&s.y>b.t-.03&&s.y-.78<b.b+.03;
    if(open){
     s.used.add(o);pending.delete(o);
-    if(sources.every(t=>mode(t)==='timed'))gateTimers.set(o,Math.max(...sources.map(t=>remaining.get(t)||0)));else gateTimers.delete(o);
+    if(Number.isFinite(state.left))gateTimers.set(o,state.left);else gateTimers.delete(o);
    }else{
     gateTimers.delete(o);
     // Once an open gate's signal expires, never restore collision around the player.
@@ -47,10 +66,12 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
   else{
    active.add(o);
    if(m==='timed')remaining.set(o,duration(o));
-   if(objects.some(g=>[LOCK,MOVING].includes(g.id)&&sameChannel(o,g)))s.discoveries.add('interruptor:'+channel(o));
+   if(receivers.some(g=>linked(o,g)))s.discoveries.add('interruptor:'+channel(o));
    tell(m==='timed'?'Passagem aberta por '+duration(o)+' s!':'Interruptor '+channel(o)+' ativado!');
   }
-  syncGates();return true;
+  syncGates();
+  const combo=comboFor(o)[0];if(combo){const r=signal(combo);tell('Canal '+channel(o)+(active.has(o)?' ativo':' desligado')+' · '+(r.open?'Mecanismo liberado!':r.count+'/'+r.required+' sinais necessários.'))}
+  return true;
  }
  function updateTimers(dt){
   for(const [o,time] of remaining){
@@ -108,7 +129,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    if(dead)shots.splice(i,1);
   }
  }
- return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,powered:o=>movingConfig(o).moveTrigger==='always'||targets.some(t=>active.has(t)&&sameChannel(t,o)),step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
+ return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,signal,comboFor,powered:o=>movingConfig(o).moveTrigger==='always'||signal(o).open,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
 }
 function drawStone(g,x,y,r){
  g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
@@ -134,25 +155,32 @@ const art=[
   g.fillStyle='#ffdf9a';g.fillRect(2,0,150,3);
  }}
 ];
+function badge(g,x,y,t,text,color){
+ g.save();g.font='bold '+Math.max(11,t*.18)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#14262ee8';const w=g.measureText(text).width+t*.18;g.fillRect(x-w/2,y-t*.14,w,t*.28);g.fillStyle=color;g.fillText(text,x,y);g.restore();
+}
+function signalLabel(r){const label=r.signalMode==='all'?'E':r.signalMode==='count'?r.required+' de '+r.signalChannels.length:'OU';return label+' · '+Math.min(r.count,r.required)+'/'+r.required+(r.open&&Number.isFinite(r.left)?' · '+Math.ceil(r.left)+' s':'')}
+function drawReceiver(g,system,o,x,y,t){const r=system.signal(o);if(r.signalChannels.length>1)badge(g,x,y,t,signalLabel(r),r.open?'#6df3bc':'#ffd176')}
 function draw(g,system,cam,y,t){
  for(const p of system.shots){const x=(p.x-cam)*t,py=(p.y-y)*t;g.save();g.strokeStyle='#fff0c290';g.lineWidth=t*.035;g.beginPath();g.moveTo(x-p.vx*t*.04,py-p.vy*t*.04);g.lineTo(x,py);g.stroke();g.restore();drawStone(g,x,py,.115*t)}
  for(const p of system.impacts){g.save();g.strokeStyle='rgba(255,228,152,'+(1-p.age/.48)+')';g.lineWidth=t*.035;g.beginPath();g.arc((p.x-cam)*t,(p.y-y)*t,(.12+p.age*1.5)*t,0,Math.PI*2);g.stroke();g.restore()}
  for(const o of system.fragile){const n=system.damage.get(o)||0;if(!n||n>=strength(o))continue;g.save();g.strokeStyle='#fbdca2';g.lineWidth=t*.035;const x=(o.x-cam)*t,py=(o.y-y)*t;g.beginPath();g.moveTo(x-.24*t,py-.95*t);g.lineTo(x+.12*t,py-.75*t);g.lineTo(x-.17*t,py-.51*t);g.lineTo(x+.23*t,py-.24*t);g.stroke();g.restore()}
- function badge(x,y,text,color){
-  g.save();g.font='bold '+Math.max(11,t*.18)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#14262ee8';const w=g.measureText(text).width+t*.18;g.fillRect(x-w/2,y-t*.14,w,t*.28);g.fillStyle=color;g.fillText(text,x,y);g.restore();
- }
  for(const o of system.targets){
   const m=mode(o),x=(o.x-cam)*t,py=(o.y-y)*t,active=system.active.has(o),left=system.remaining.get(o);
   if(active){g.save();g.fillStyle='#54ebac';g.strokeStyle='#183d39';g.lineWidth=t*.045;g.beginPath();g.arc(x,py,.16*t,0,Math.PI*2);g.fill();g.stroke();g.restore()}
   if(m==='timed'){
    const color=left!=null&&left<=1?'#ff977a':'#ffd176';
    g.save();g.strokeStyle=color;g.lineWidth=t*.045;g.beginPath();g.arc(x,py,.38*t,-Math.PI/2,-Math.PI/2+Math.PI*2*(left==null?1:left/duration(o)));g.stroke();g.restore();
-   badge(x,py-.57*t,left==null?duration(o)+' s':Math.ceil(left)+' s',color);
-  }else if(m==='toggle')badge(x,py-.57*t,active?'LIG.':'DESL.','#71e4e4');
+   badge(g,x,py-.57*t,t,left==null?duration(o)+' s':Math.ceil(left)+' s',color);
+  }else if(m==='toggle')badge(g,x,py-.57*t,t,active?'LIG.':'DESL.','#71e4e4');
+  if(system.comboFor(o).length)badge(g,x,py-(m==='permanent'?.57:.92)*t,t,channel(o),active?'#6df3bc':'#a9e0e8');
  }
- for(const [o,time] of system.gateTimers)badge((o.x-cam)*t,(o.y-y-2.66)*t,Math.ceil(time)+' s',time<=1?'#ff977a':'#ffd176');
- for(const o of system.pending)badge((o.x-cam)*t,(o.y-y-2.66)*t,'AGUARDE','#ffd176');
+ for(const o of system.locks){
+  const x=(o.x-cam)*t,py=(o.y-y-2.66)*t,time=system.gateTimers.get(o);
+  if(system.pending.has(o))badge(g,x,py,t,'AGUARDE','#ffd176');
+  else if(receiverConfig(o).signalChannels.length>1)drawReceiver(g,system,o,x,py,t);
+  else if(time!=null)badge(g,x,py,t,Math.ceil(time)+' s',time<=1?'#ff977a':'#ffd176');
+ }
 }
-const api={ids,channel,strength,mode,duration,movingConfig,movingRoute,details,create,art,draw};
+const api={ids,channel,strength,mode,duration,receiverConfig,movingConfig,movingRoute,details,create,art,draw,drawReceiver,signalLabel};
 root.CaveTools=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

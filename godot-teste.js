@@ -407,28 +407,51 @@ func impacto(pos: Vector2) -> void:
    siri.espera = 0.0
    avisar("O siri está investigando o impacto!")
 
+func avaliar_sinais(receptor: Node2D) -> Dictionary:
+ var canais: Array = receptor.get_meta("canais", [receptor.get_meta("canal", "A")])
+ var regra: String = receptor.get_meta("regra", "any")
+ var necessarios := canais.size() if regra == "all" else (clampi(int(receptor.get_meta("quantidade", 2)), 1, canais.size()) if regra == "count" else 1)
+ var valores: Array[float] = []
+ var ativos_n := 0
+ for canal in canais:
+  var tempo := 0.0
+  for alvo in mecanismos:
+   if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("canal") != canal or (alvo.position.x / t < limite) != (receptor.position.x / t < limite) or not bool(alvo.get_meta("ativado", false)):
+    continue
+   tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0))) if alvo.get_meta("modo", "permanent") == "timed" else INF
+  valores.append(tempo)
+  if tempo > 0:
+   ativos_n += 1
+ valores.sort()
+ valores.reverse()
+ var sinal := ativos_n >= necessarios
+ var tempo_restante := valores[necessarios - 1] if sinal else 0.0
+ return {"sinal": sinal, "ativos": ativos_n, "necessarios": necessarios, "tempo": tempo_restante, "canais": canais, "regra": regra}
+
+func combinacao_do(alvo: Node2D) -> Node2D:
+ for receptor in mecanismos:
+  if receptor.get_meta("mecanismo") not in ["cv_shutter", "cv_moving"]:
+   continue
+  if receptor.get_meta("mecanismo") == "cv_moving" and receptor.automatico:
+   continue
+  var canais: Array = receptor.get_meta("canais", [receptor.get_meta("canal", "A")])
+  if canais.size() > 1 and canais.has(alvo.get_meta("canal")) and (alvo.position.x / t < limite) == (receptor.position.x / t < limite):
+   return receptor
+ return null
+
 func sincronizar_grades() -> void:
  var p := corpo.position / t
  for porta in mecanismos:
   if porta.get_meta("mecanismo") not in ["cv_shutter", "cv_moving"]:
    continue
-  var sinal := false
-  var permanente := false
-  var tempo := 0.0
-  var canal: String = porta.get_meta("canal")
+  var r := avaliar_sinais(porta)
+  var sinal: bool = r.sinal
   var centro := porta.position / t
-  for alvo in mecanismos:
-   if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("canal") != canal or (alvo.position.x / t < limite) != (centro.x < limite) or not bool(alvo.get_meta("ativado", false)):
-    continue
-   sinal = true
-   if alvo.get_meta("modo", "permanent") == "timed":
-    tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0)))
-   else:
-    permanente = true
+  porta.set_meta("estado_sinais", r)
   if porta.get_meta("mecanismo") == "cv_moving":
    porta.definir_sinal(sinal)
    continue
-  porta.set_meta("tempo_grade", 0.0 if permanente else tempo)
+  porta.set_meta("tempo_grade", r.tempo if is_finite(r.tempo) else 0.0)
   var ocupada := absf(p.x - centro.x) < 0.58 and p.y > centro.y - 2.53 and p.y - 0.78 < centro.y + 0.03
   if sinal:
    porta.set_meta("aguarde", false)
@@ -461,6 +484,10 @@ func ativar_interruptor(alvo: Node2D) -> void:
   else:
    avisar("Interruptor " + canal + " ativado!")
  sincronizar_grades()
+ var receptor := combinacao_do(alvo)
+ if receptor:
+  var r := avaliar_sinais(receptor)
+  avisar("Canal " + canal + (" · Mecanismo liberado!" if r.sinal else " · %d/%d sinais necessários." % [r.ativos, r.necessarios]))
 
 func atualizar_mecanismos(dt: float) -> void:
  for alvo in mecanismos:
@@ -634,11 +661,21 @@ func desenhar() -> void:
     etiqueta(centro - Vector2(0, t * 0.57), (str(ceili(tempo)) if ligado else str(total)) + " s", cor)
    elif modo == "toggle":
     etiqueta(centro - Vector2(0, t * 0.57), "LIG." if ligado else "DESL.", Color("#71e4e4"))
-  elif tipo == "cv_shutter":
+   if combinacao_do(o):
+    etiqueta(centro - Vector2(0, t * (0.57 if modo == "permanent" else 0.92)), str(o.get_meta("canal")), Color("#6df3bc") if ligado else Color("#a9e0e8"))
+  elif tipo in ["cv_shutter", "cv_moving"]:
+   var r: Dictionary = o.get_meta("estado_sinais", {})
+   var combinada: bool = not r.is_empty() and r.canais.size() > 1 and (tipo == "cv_shutter" or not o.automatico)
    var tempo := float(o.get_meta("tempo_grade", 0.0))
    if bool(o.get_meta("aguarde", false)):
     etiqueta(centro - Vector2(0, t * 2.66), "AGUARDE", Color("#ffd176"))
-   elif tempo > 0:
+   elif combinada:
+    var texto := ("E" if r.regra == "all" else ("%d de %d" % [r.necessarios, r.canais.size()] if r.regra == "count" else "OU")) + " · %d/%d" % [mini(r.ativos, r.necessarios), r.necessarios]
+    if r.sinal and is_finite(r.tempo):
+     texto += " · %d s" % ceili(r.tempo)
+    var altura := -2.66 if tipo == "cv_shutter" else 0.65
+    etiqueta(centro + Vector2(0, t * altura), texto, Color("#6df3bc") if r.sinal else Color("#ffd176"))
+   elif tipo == "cv_shutter" and tempo > 0:
     etiqueta(centro - Vector2(0, t * 2.66), str(ceili(tempo)) + " s", Color("#ff977a") if tempo <= 1 else Color("#ffd176"))
  for i in impactos:
   $Sinais.draw_arc(Vector2(i.p) * t, (0.12 + i.idade * 1.5) * t, 0, TAU, 24, Color(1, 0.89, 0.6, maxf(0, 1 - i.idade / 0.48)), 0.035 * t, true)
