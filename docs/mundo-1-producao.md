@@ -117,3 +117,15 @@ Cada padrão anuncia a área de dano em laranja antes de ativar; ela não segue 
 - Catálogo: oito fases e chefe acessíveis; transição de 1-7 para 1-8 e 1-8 para o chefe, sem bloqueio e sem persistência.
 - Próxima campanha: rodada artística 02, teste manual em teclado e toque, curvas de dificuldade, arte definitiva do guardião, portabilidade Godot e persistência/seleção de mundos.
 - Inspeção publicada: Portão e arena abriram com HUD e controles; o chefe mantém arte procedural provisória e silhueta própria. Ajuste de entrada: o primeiro ciclo só começa após coletar as pedras; teste de 600 quadros parado no início confirma ausência de dano e a luta integral segue aprovada em 879 quadros.
+
+## R5 — Início da segunda rodada artística
+### Guardião das Marés · arte 02
+Sprite original de bronze patinado, calcário, ornamentos marinhos, flores, pinças e torre-lanterna, gerado para o projeto e armazenado em `campanha/mundo-1/arte/guardiao-bronze.webp` (1300 × 839, WebP com canal alfa). O runtime carrega a imagem com fallback procedural; a arte é composta atrás do protagonista. O centro da válvula permanece no alvo original (x=8, y=6,34); o brilho verde, anel de tempo e impacto são efeitos sobrepostos, não alterações de hitbox. Squash visual discreto por estado, desaturação na derrota, jatos com filamentos de água e brilho mantêm os retângulos de aviso e os limites reais de dano.
+Na arena, arcos de pedra substituem os dois faroletes laterais repetidos; passarelas laterais ganham apoios decorativos. Nenhum tile de colisão, marcador, núcleo, regra ou tempo de batalha mudou. A arte do chefe ainda não é uma animação esquelética ou de sprites completa; o renderer web usa uma ilustração composta e efeitos por estado. Editor continua representando o núcleo como alvo e a arena como level editável; a sprite e lógica do chefe aguardam portabilidade Godot.
+QA: comparação de superfícies e camada de colisão antes/depois idênticas; `node qa/mundo-1-final.cjs` mantém combate integral em 879 quadros, três padrões, zero mortes.
+### Prioridades artísticas para os demais níveis
+1. 1-1/1-3/1-6: acentuar a identidade de vila, oficina e porto industrial, reduzindo repetição de guindastes, tecidos e casas; garantir contraste de alvos interativos.
+2. 1-2/1-7: variar silhuetas, estratificação rochosa e composição da subida; eliminar a repetição evidente dos maciços de pedra.
+3. 1-4: abrir áreas de mar e dar leitura distinta a recife, balsa e jatos, com espaço visual de antecipação.
+4. 1-5: aumentar a transição costa/gruta e contrastar iluminação fria versus exterior.
+5. 1-8: fortalecer identidade de fortificação antiga e transição para a arena. Revisar depois as nove fases em conjunto.

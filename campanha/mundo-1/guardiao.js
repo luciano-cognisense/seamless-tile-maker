@@ -37,7 +37,7 @@ function create(objects,s,W,tell){
  b.hint=()=>b.state==='defeated'?'Guardião vencido! Siga até a bandeira.':b.state==='intro'?'Recolha as pedras. Evite os jatos e acerte o núcleo quando brilhar verde.':b.state==='warning'?'Atenção · saia das zonas laranjas!':b.state==='attack'?'Jatos ativos · fique nas zonas seguras.':b.state==='vulnerable'?'Núcleo aberto! F / Arremessar · mire na luz verde ('+Math.ceil(b.left)+' s).':'Impacto confirmado · prepare-se.';
  return b;
 }
-function draw(g,b,cam,cy,t,time){
+function drawFallback(g,b,cam,cy,t,time){
  g.save();g.translate((b.core.x-cam)*t,(b.core.y-cy)*t);g.scale(t,t);
  const live=b.hp>0,open=b.state==='vulnerable',color=open?'#65ffd1':live?'#ffc067':'#718d87',pulse=.5+.5*Math.sin(time*8);
  // Original bronze-and-limestone tidal automaton: large shell, hinged claws,
@@ -80,6 +80,46 @@ function draw(g,b,cam,cy,t,time){
  for(let i=0;i<3;i++){g.fillStyle=i<b.hp?'#e9b15d':'#4d6767';g.fillRect(-1.24+i*.84,-4.35,.76,.17)}
  g.restore();
 }
+// Illustrated sprite, centred on the exact existing stone target. The sprite
+// contains a closed bronze valve at (0.5, 0.77) in normalized image space.
+// Physics, aim radii, floor and damage patterns are not affected by this layer.
+const portrait=typeof Image!=='undefined'&&typeof document!=='undefined'?new Image():null;
+if(portrait)portrait.src=new URL('arte/guardiao-bronze.webp?v=1',document.currentScript?.src||location.href).href;
+const ART=Object.freeze({width:5.55,height:5.55*839/1300,anchorX:.5,anchorY:775/1008,radius:.31});
+function draw(g,b,cam,cy,t,time){
+ if(!portrait?.complete||!portrait.naturalWidth){drawFallback(g,b,cam,cy,t,time);return}
+ const open=b.state==='vulnerable',live=b.hp>0,pulse=.5+.5*Math.sin(time*8);
+ const warning=b.state==='warning',attack=b.state==='attack';
+ g.save();g.translate((b.core.x-cam)*t,(b.core.y-cy)*t);g.scale(t,t);
+ // Contact shadow and restrained squash, anchored on the valve.
+ g.save();g.translate(0,.65);g.scale(2.75,.13);
+ const shade=g.createRadialGradient(0,0,0,0,0,1);shade.addColorStop(0,'#0a263c99');shade.addColorStop(1,'#0a263c00');
+ g.fillStyle=shade;g.fillRect(-1,-1,2,2);g.restore();
+ const squash=live?1+(warning?.016:attack?-.025:.008*Math.sin(time*2.5)): .97;
+ g.save();g.scale(1/squash,squash);
+ if(!live)g.filter='saturate(45%) brightness(80%)';
+ g.drawImage(portrait,-ART.width*ART.anchorX,-ART.height*ART.anchorY,ART.width,ART.height);
+ g.restore();
+ // Keep hitpoint, visual centre and feedback aligned even while the shell moves.
+ if(open){
+  const r=ART.radius,glow=g.createRadialGradient(0,0,0,0,0,r*2.3);
+  glow.addColorStop(0,'#9effe9cc');glow.addColorStop(.42,'#50f2ca80');glow.addColorStop(1,'#27dfc600');
+  g.fillStyle=glow;g.fillRect(-r*2.3,-r*2.3,r*4.6,r*4.6);
+  const lens=g.createRadialGradient(-.09,-.12,.02,0,0,r);
+  lens.addColorStop(0,'#effff0');lens.addColorStop(.32,'#84ffdc');lens.addColorStop(.8,'#19b8a7');lens.addColorStop(1,'#0d635d');
+  g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fillStyle=lens;g.fill();
+  g.strokeStyle='#e1fff2';g.lineWidth=.036;g.stroke();
+  g.beginPath();g.arc(0,0,r+.10,-Math.PI/2,-Math.PI/2+Math.PI*2*b.left/b.span);g.strokeStyle='#95ffe0';g.lineWidth=.035;g.stroke();
+ }else if(warning||attack){
+  g.save();g.globalAlpha=.55+.3*pulse;g.beginPath();g.arc(0,0,.39,0,Math.PI*2);g.strokeStyle=attack?'#ff7751':'#ffcb79';g.lineWidth=.035;g.stroke();g.restore();
+ }
+ if(b.flash){g.save();g.globalAlpha=b.flash/.4*.7;g.beginPath();g.arc(0,0,.33+(1-b.flash/.4)*.55,0,Math.PI*2);g.strokeStyle='#fff9dc';g.lineWidth=.065;g.stroke();g.restore()}
+ // The compact segmented indicator is mirrored in the accessible text HUD.
+ const hy=-ART.height*ART.anchorY-.25;
+ g.fillStyle='#162d36e8';g.fillRect(-1.22,hy,2.44,.23);
+ for(let i=0;i<3;i++){g.fillStyle=i<b.hp?'#f0b75e':'#486267';g.fillRect(-1.15+i*.78,hy+.055,.72,.12)}
+ g.restore();
+}
 function drawAttacks(g,b,cam,cy,t,time){
  if(!['warning','attack'].includes(b.state))return;
  for(const z of b.zones){
@@ -90,12 +130,22 @@ function drawAttacks(g,b,cam,cy,t,time){
    g.strokeStyle='#ffb953';g.lineWidth=t*.05;g.setLineDash([t*.16,t*.1]);g.strokeRect(-w/2,-h,w,h);g.setLineDash([]);
    g.fillStyle='#ffc46c';g.fillRect(-w/2,-t*.09,w,t*.09);g.font='bold '+t*.4+'px system-ui';g.textAlign='center';g.fillText('!',0,-h*.6);
   }else{
-   const gr=g.createLinearGradient(0,-h,0,0);gr.addColorStop(0,'#8ce9f0a0');gr.addColorStop(.28,'#d4ffff');gr.addColorStop(1,'#1989bcdd');
-   g.fillStyle=gr;g.fillRect(-w/2,-h,w,h);g.strokeStyle='#f1ffff';g.lineWidth=t*.04;
-   for(let i=0;i<6;i++){const p=(time*3+i/6)%1;g.beginPath();g.moveTo(-w/2+p*w,-h);g.lineTo(-w/2+p*w+w*.14,0);g.stroke()}
+   // The exact gameplay envelope remains visible while the water moves.
+   const gr=g.createLinearGradient(0,-h,0,0);gr.addColorStop(0,'#a9eff87a');gr.addColorStop(.45,'#6ad9edba');gr.addColorStop(1,'#147eacc9');
+   g.fillStyle=gr;g.fillRect(-w/2,-h,w,h);
+   g.save();g.beginPath();g.rect(-w/2,-h,w,h);g.clip();
+   for(let i=0;i<7;i++){
+    const q=(time*2.6+i/7)%1,xx=-w/2+w*(i+.5)/7;
+    g.beginPath();g.moveTo(xx,0);g.bezierCurveTo(xx+Math.sin(time*12+i)*w*.12,-h*.36,xx-w*.09,-h*.72,xx+w*.04,-h);
+    g.strokeStyle=i%2?'#c9faffbc':'#f7ffffdf';g.lineWidth=t*(.045+.05*q);g.stroke();
+    g.fillStyle='#efffffbd';g.beginPath();g.arc(xx+Math.sin(q*6+i)*w*.11,-h*q,t*(.04+.04*q),0,Math.PI*2);g.fill();
+   }
+   g.restore();
+   g.strokeStyle='#c9fdffce';g.lineWidth=t*.027;g.strokeRect(-w/2,-h,w,h);
+   g.fillStyle='#eefeffd9';g.fillRect(-w/2,-t*.07,w,t*.07);
   }
   g.restore();
  }
 }
-const api={create,draw,drawAttacks,CORE};if(typeof module!=='undefined')module.exports=api;else root.CaveGuardiao=api;
+const api={create,draw,drawAttacks,CORE,ART};if(typeof module!=='undefined')module.exports=api;else root.CaveGuardiao=api;
 })(globalThis);

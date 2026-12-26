@@ -21,7 +21,7 @@
    "#536581",
    "#233c50"
   ],
-  "desc": "Arena do antigo guardião de bronze e calcário",
+  "desc": "Arena do antigo guardião de bronze e calcário — rodada artística 02",
   "A": {
    "mat": "import",
    "pal": {
@@ -99,16 +99,30 @@
    "rows": 10,
    "objetos": [
     {
-     "id": "luz_torre",
-     "x": 1.25,
-     "y": 7.1,
+     "id": "enseada_arco",
+     "x": 0.9,
+     "y": 7.12,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "luz_torre",
-     "x": 14.7,
-     "y": 7.1,
+     "id": "enseada_arco",
+     "x": 15.15,
+     "y": 7.12,
+     "z": "atras",
+     "f": 1
+    },
+    {
+     "id": "enseada_amarra",
+     "x": 3.5,
+     "y": 7.06,
+     "z": "atras",
+     "f": 0
+    },
+    {
+     "id": "enseada_amarra",
+     "x": 12.5,
+     "y": 7.06,
      "z": "atras",
      "f": 1
     },
@@ -188,8 +202,8 @@
      "................",
      "................",
      "................",
-     "................",
-     "................",
+     "..||........||..",
+     "..||........||..",
      "................",
      "................",
      "................"
