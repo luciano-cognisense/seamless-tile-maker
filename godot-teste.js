@@ -115,6 +115,12 @@ var elevadores: Array[AnimatableBody2D] = []
 var siris: Array[Dictionary] = []
 var costa := false
 var ativos: Array[Node2D] = []
+var mecanismos: Array[Node2D] = []
+var disparos: Array[Dictionary] = []
+var pedras := false
+var intervalo := 0.0
+var mira := 1.0
+var f_seg := false
 
 func _ready() -> void:
  $Sinais.draw.connect(desenhar)
@@ -128,6 +134,11 @@ func abrir(i: int) -> void:
  elevadores.clear()
  siris.clear()
  ativos.clear()
+ mecanismos.clear()
+ disparos.clear()
+ pedras = false
+ intervalo = 0.0
+ mira = 1.0
  fim = false
  indice = posmod(i, fases.size())
  var pacote := load(fases[indice]) as PackedScene
@@ -138,6 +149,8 @@ func abrir(i: int) -> void:
  tamanho = Vector2(fase.get_meta("tamanho"))
  costa = fase.get_meta("costa", false)
  for objeto in fase.get_node("Objetos").get_children():
+  if objeto.has_meta("mecanismo"):
+   mecanismos.append(objeto)
   if objeto is AnimatableBody2D and objeto.has_method("ativar"):
    elevadores.append(objeto)
   if objeto.get_meta("arte", "") == "enseada_siri" and objeto.has_meta("patrulha"):
@@ -178,6 +191,8 @@ func pes(m: Node2D) -> Vector2:
  return m.global_position / t + Vector2.DOWN * 0.5
 
 func reposicionar(p: Vector2) -> void:
+ disparos.clear()
+ f_seg = Input.is_key_pressed(KEY_F)
  corpo.position = p * t
  corpo.velocity = Vector2.ZERO
  impulso = 0.0
@@ -370,6 +385,76 @@ func animar(dt: float) -> void:
  arte.scale = TAMANHO * t / arte.texture.get_size()
  arte.offset = -PE * arte.texture.get_size()
 
+func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, baixo: bool) -> void:
+ var p := corpo.position / t
+ if direcao != 0:
+  mira = signf(direcao)
+ for o in mecanismos:
+  if o.visible and o.get_meta("mecanismo") == "cv_stone":
+   var d := o.position / t - (p - Vector2(0, 0.35))
+   if absf(d.x) < 0.6 and absf(d.y) < 0.7:
+    pedras = true
+    o.hide()
+    avisar("Pedras encontradas! F para arremessar; ↑/↓ para mirar.")
+ intervalo = maxf(0, intervalo - dt)
+ if pedras and pressionado and not f_seg and intervalo <= 0:
+  intervalo = 0.38
+  disparos.append({"p": p - Vector2(0, 0.55), "v": Vector2(mira * 9, -6.0 if alto else (1.0 if baixo else -2.5)), "idade": 0.0})
+ f_seg = pressionado
+ var frente: TileMapLayer = fase.get_node("frente")
+ for i in range(disparos.size() - 1, -1, -1):
+  var d: Dictionary = disparos[i]
+  d.idade += dt
+  var morto: bool = d.idade > 1.2
+  var n := maxi(1, ceili(Vector2(d.v).length() * dt / 0.045))
+  for j in range(n):
+   if morto:
+    break
+   var h := dt / n
+   d.v.y += 10 * h
+   d.p += d.v * h
+   var pos: Vector2 = d.p
+   var dados := frente.get_cell_tile_data(frente.local_to_map(frente.to_local(pos * t)))
+   if pos.x < 0 or pos.x >= tamanho.x or (pos.x < limite) != (p.x < limite) or (dados and dados.get_custom_data("tipo") == "solid"):
+    morto = true
+    break
+   for o in mecanismos:
+    if not o.visible:
+     continue
+    var centro := o.position / t
+    var tipo: String = o.get_meta("mecanismo")
+    if tipo == "cv_shutter" and absf(pos.x - centro.x) <= 0.32 and pos.y >= centro.y - 2.5 and pos.y <= centro.y:
+     morto = true
+     break
+    if tipo == "cv_target" and not o.has_meta("ativado") and pos.distance_to(centro) < 0.32:
+     o.set_meta("ativado", true)
+     o.modulate = Color("#70ffc5")
+     var canal: String = o.get_meta("canal")
+     for porta in mecanismos:
+      if porta.get_meta("mecanismo") == "cv_shutter" and porta.get_meta("canal") == canal and (porta.position.x / t < limite) == (p.x < limite):
+       porta.hide()
+       porta.set_deferred("collision_layer", 0)
+     avisar("Interruptor " + canal + " ativado!")
+     morto = true
+     break
+    if tipo == "cv_caixa" and absf(pos.x - centro.x) < 0.38 and absf(pos.y - centro.y + 0.35) < 0.4:
+     o.hide()
+     if o is PhysicsBody2D:
+      o.set_deferred("collision_layer", 0)
+     avisar("Caixa quebrada!")
+     morto = true
+     break
+   if not morto:
+    for siri in siris:
+     if siri.no.visible and absf(pos.x - siri.x) < 0.42 and absf(pos.y - siri.y + 0.24) < 0.36:
+      siri.no.hide()
+      morto = true
+      avisar("Siri superado com pedra!")
+      break
+  if morto:
+   disparos.remove_at(i)
+ $Sinais.queue_redraw()
+
 func _physics_process(dt: float) -> void:
  var anterior := corpo.position / t
  var direita := Input.is_action_pressed("ui_right") or Input.is_key_pressed(KEY_D)
@@ -384,6 +469,8 @@ func _physics_process(dt: float) -> void:
   reposicionar(retorno)
   return
  patrulhar(dt, anterior)
+ if pedras or not mecanismos.is_empty():
+  atualizar_pedras(dt, float(direita) - float(esquerda), Input.is_key_pressed(KEY_F), Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W), Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S))
  if corpo.is_on_floor():
   for m in pontos:
    if ativos.has(m):
@@ -406,11 +493,15 @@ func _physics_process(dt: float) -> void:
  tempo_aviso -= dt
  var info := "%d/%d   %s   ·   %.0f%%" % [indice + 1, fases.size(), fase.get_meta("nome"), $Camera.fator * 100.0]
  var ajuda := "A/D  mover     Espaço  pular     ↓ + Espaço  descer     E  interagir     R  voltar     Home  reiniciar     H  ocultar"
+ if pedras:
+  ajuda += "     F arremessar · ↑/↓ mirar"
  if fases.size() > 1:
   ajuda += "     PgUp/PgDn  fases"
  visor.text = (aviso if tempo_aviso > 0 else info) + ("    ✓" if fim else "") + "\\n" + ajuda
 
 func desenhar() -> void:
+ for d in disparos:
+  $Sinais.draw_circle(Vector2(d.p) * t, 0.115 * t, Color("#d8c39c"))
  for m in pontos:
   var pos := pes(m) * t
   var cor := Color("#ff795c") if m.is_in_group("marcador_fim") else Color("#4abafa")

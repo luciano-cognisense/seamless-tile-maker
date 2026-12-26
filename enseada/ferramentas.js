@@ -1,0 +1,59 @@
+// Units: tiles and seconds. Independent tools, no change to the ore/pearl quest.
+(function(root){
+'use strict';
+const STONE='cv_stone',TARGET='cv_target',LOCK='cv_shutter';
+const ids=[STONE,TARGET,LOCK],channel=o=>String(o.channel||'A').trim().slice(0,24)||'A';
+const hit={kind:'solid',w:.64,h:2.5,x:0,y:-1.25};
+function details(o){return ids.includes(o.id)?{...(o.id!==STONE?{channel:channel(o)}:{}),...(o.id===LOCK?{hit:{...hit}}:{})}:{}}
+function create(objects,s,{solid,bounds,boxes,enemies,smash,tell,sameSide=()=>true}){
+ const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
+ const shots=[],active=new Set();
+ s.tools=new Set();s.throwHeld=false;s.throwCooldown=0;
+ function step(dt,keys){
+  for(const o of stones)if(!s.used.has(o)&&sameSide(o.x)&&Math.abs(s.x-o.x)<.6&&Math.abs(s.y-.35-o.y)<.7){
+   s.tools.add('stone');s.used.add(o);tell('Pedras encontradas! F ou Arremessar. ↑ mira alta; ↓ mira baixa.');
+  }
+  s.throwCooldown=Math.max(0,s.throwCooldown-dt);
+  const pressed=keys.throw&&!s.throwHeld;s.throwHeld=!!keys.throw;
+  if(pressed&&s.tools.has('stone')&&!s.throwCooldown){
+   s.throwCooldown=.38;shots.push({x:s.x,y:s.y-.55,vx:s.face*9,vy:keys.up?-6:keys.down?1:-2.5,age:0});
+  }
+  for(let i=shots.length-1;i>=0;i--){
+   const p=shots[i];p.age+=dt;let dead=p.age>1.2;
+   // Substeps prevent tunnelling at tile edges and narrow switches.
+   const n=Math.max(1,Math.ceil(Math.hypot(p.vx,p.vy)*dt/.045));
+   for(let j=0;j<n&&!dead;j++){
+    const h=dt/n;p.vy+=10*h;p.x+=p.vx*h;p.y+=p.vy*h;
+    if(!sameSide(p.x)||solid(Math.floor(p.x),Math.floor(p.y))||bounds.some(b=>b.solid&&!s.used.has(b.source)&&p.x>=b.l&&p.x<=b.r&&p.y>=b.t&&p.y<=b.b)){dead=true;break}
+    const target=targets.find(o=>!active.has(o)&&Math.hypot(p.x-o.x,p.y-o.y)<.32);
+    if(target){
+     active.add(target);
+     for(const o of locks)if(channel(o)===channel(target)&&sameSide(o.x)){s.used.add(o);s.discoveries.add('interruptor:'+channel(o))}
+     tell('Interruptor '+channel(target)+' ativado!');dead=true;break;
+    }
+    const box=boxes.find(o=>!s.broken.has(o)&&Math.abs(p.x-o.x)<.38&&Math.abs(p.y-(o.y-.35))<.4);
+    if(box){smash(box);dead=true;break}
+    const enemy=enemies.find(e=>!e.dead&&!e.kind&&Math.abs(p.x-e.x)<.42&&Math.abs(p.y-(e.y-.24))<.36);
+    if(enemy){enemy.dead=true;tell('Siri superado com pedra!');dead=true;break}
+   }
+   if(dead)shots.splice(i,1);
+  }
+ }
+ return {shots,active,targets,locks,stones,step,clear(){shots.length=0;s.throwHeld=false}};
+}
+function drawStone(g,x,y,r){
+ g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
+ const a=g.createLinearGradient(-.7,-.8,.8,.9);a.addColorStop(0,'#f1e2b5');a.addColorStop(.48,'#8d8a79');a.addColorStop(1,'#3c4851');g.fillStyle=a;g.fill();g.strokeStyle='#26343e';g.lineWidth=.12;g.stroke();g.beginPath();g.moveTo(-.6,-.28);g.lineTo(.05,-.6);g.lineTo(.52,-.28);g.strokeStyle='#fff4cf';g.lineWidth=.08;g.stroke();g.restore();
+}
+const art=[
+ {id:STONE,nome:'Pedras para arremessar',cat:'coletavel',z:'frente',fw:56,fh:42,anc:[28,21],draw(g){drawStone(g,17,25,13);drawStone(g,36,24,15);drawStone(g,29,12,10)}},
+ {id:TARGET,nome:'Interruptor de impacto',cat:'mecanismo',z:'frente',fw:64,fh:64,anc:[32,32],draw(g){g.translate(32,32);for(const [r,c] of [[29,'#172b37'],[25,'#e6bc6c'],[21,'#60492d'],[16,'#a74232'],[9,'#fff0a0']]){g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fillStyle=c;g.fill()}g.strokeStyle='#ffedd1';g.lineWidth=2;g.stroke();for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.fillStyle='#262d30';g.fillRect(-2,-26,4,4)}}},
+ {id:LOCK,nome:'Grade acionada por interruptor',cat:'mecanismo',z:'frente',fw:64,fh:240,anc:[32,240],draw(g){g.fillStyle='#142931d0';g.fillRect(2,1,60,239);for(let x=4;x<64;x+=14){const a=g.createLinearGradient(x,0,x+8,0);a.addColorStop(0,'#4d3325');a.addColorStop(.45,'#d6a45c');a.addColorStop(1,'#684432');g.fillStyle=a;g.fillRect(x,0,8,240)}for(let y of [3,77,155,230]){g.fillStyle='#9a6739';g.fillRect(0,y,64,10);g.fillStyle='#ffe1a1';g.fillRect(0,y,64,2);for(let x of [6,50]){g.fillStyle='#263b40';g.fillRect(x,y+3,5,5)}}}}
+];
+function draw(g,system,cam,y,t){
+ for(const p of system.shots){const x=(p.x-cam)*t,py=(p.y-y)*t;g.save();g.strokeStyle='#fff0c290';g.lineWidth=t*.035;g.beginPath();g.moveTo(x-p.vx*t*.04,py-p.vy*t*.04);g.lineTo(x,py);g.stroke();g.restore();drawStone(g,x,py,.115*t)}
+ for(const o of system.active){g.save();g.fillStyle='#54ebac';g.strokeStyle='#183d39';g.lineWidth=t*.045;g.beginPath();g.arc((o.x-cam)*t,(o.y-y)*t,.16*t,0,Math.PI*2);g.fill();g.stroke();g.restore()}
+}
+const api={ids,channel,details,create,art,draw};
+root.CaveTools=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof window==='undefined'?globalThis:window);

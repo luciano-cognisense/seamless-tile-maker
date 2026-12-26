@@ -6,6 +6,7 @@ const framingTools=root.CaveCamera||(typeof require==='function'?require('./ense
 const Grotto=root.CaveGrotto||(typeof require==='function'?require('./enseada/gruta.js'):null);
 const Bestiary=root.CaveBestiary||(typeof require==='function'?require('./enseada/bestiario.js'):null);
 const Patrol=root.CavePatrol||(typeof require==='function'?require('./enseada/patrulhas.js'):null);
+const Tools=root.CaveTools||(typeof require==='function'?require('./enseada/ferramentas.js'):null);
 const tide=root.Mare||(typeof require==='function'?require('./enseada/tide.js'):null);
 // Quick taps can begin and end between two paints. Replay both edges at
 // physics cadence; a held key (including OS repeats) never generates a tap.
@@ -73,6 +74,7 @@ function create(phase,inventory=0){
  const tiles=phase.camadas, W=phase.cols,H=phase.rows, objects=phase.objetos||[], markers=phase.marcadores||[];
  const grotto=Grotto.read(phase.gruta);
  const caveError=grotto?Grotto.error(phase,grotto):'';
+ objects.forEach(o=>{if(o.id==='cv_shutter'&&!o.hit)Object.assign(o,Tools.details(o))});
  const at=(l,x,y)=>tiles[l]?.[y]?.[x]||'.',solid=(x,y)=>'#RcQ'.includes(at('frente',x,y)),platform=(x,y)=>'=DU'.includes(at('frente',x,y));
  const mark=t=>markers.find(m=>m.tipo===t),start=mark('inicio')||{c:1,r:8},end=mark('fim')||{c:W-2,r:8},checkpoint=mark('checkpoint');
  const coin=objects.filter(o=>o.id==='moeda'||o.id==='diamante'||o.id==='cv_cristal'),gates=objects.filter(o=>o.id==='comporta');
@@ -161,7 +163,9 @@ function create(phase,inventory=0){
   }
  }
  const lift=new Map(gates.map(o=>[o,0]));s.stomps=0;s.hits=0;s.invulnerable=0;
- function respawn(){const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
+ const sameSide=x=>x>=0&&x<W&&(!grotto||(x<grotto.seam)===(s.x<grotto.seam));
+ const tools=Tools.create(objects,s,{solid,bounds,boxes,enemies,smash,tell,sameSide});
+ function respawn(){tools.clear();const m=s.checkpoint&&checkpoint?checkpoint:start;s.x=m.c+.5;s.y=m.r+1;s.vx=s.vy=0;s.ground=false;s.onLift=null;s.coyote=s.buffer=s.drop=0;s.climbing=false;s.air=false;s.buddy=null;s.boost=s.mining=0;s.tip=s.prompt="";s.deaths++;s.launch=s.dust=s.land=s.strike=0;s.boostAt=s.touch=null;s.hurt=.22;s.invulnerable=1.4;s.message='De volta ao ponto seguro.'}
  // The inspector can keep the fatal frame for replay instead of showing
  // the checkpoint. Live play still respawns on the same tick.
  function die(freeze){
@@ -273,6 +277,7 @@ function create(phase,inventory=0){
      s.strike=0;
      if(locked){tell('A picareta é necessária para entrar na gruta.');return}
      const target=inside?grotto.retorno:grotto.destino;
+     tools.clear();
      Object.assign(s,{x:target.x,y:target.y,vx:0,vy:0,ground:false,onLift:null,coyote:0,buffer:0,
       buddy:null,drop:0,climbing:false,boost:0,mining:0,land:0,dust:0,tip:'',prompt:''});
      if(!inside)s.discoveries.add('enseada:gruta');
@@ -300,6 +305,7 @@ function create(phase,inventory=0){
     if(s.heavy){s.touch=[s.x,s.y];s.dust=.24}
    }
   }
+  tools.step(dt,keys);
   for(const o of boxes)if(!s.broken.has(o)){
    const dx=(o.x-s.x)*s.face,dy=o.y-s.y;
    const punch=s.strike>.035&&dx>-.43&&dx<1.24&&dy>-.95&&dy<.53;
@@ -339,7 +345,7 @@ function create(phase,inventory=0){
    face:point.dir===-1?-1:1,vx:0,vy:0});
   return true;
  }
- return {gruta:grotto,caveError,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
+ return {tools,gruta:grotto,caveError,surfaces,place,half,runSpeed,farol,bay,framing,zones:framingTools.zones(phase.zonasCamera,W,H),startY:start.r+1,boxes,story,end,s,step,respawn,coin,gates,enemies,lift,elevators,W,H};
 }
 function stepCamera(r,old,dt,manual=null){
  const target=manual??framingTools.active(r.zones,r.s)?.camera.zoom??r.framing.zoom;
@@ -439,7 +445,7 @@ function showZoom(v){
 }
 
 let runtime=null,raf=0,keys=controls(),last=0,opened=false,oldFocus,hudAt=0;
-const codes={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyE:'action'};
+const codes={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'jump',KeyE:'action',KeyF:'throw'};
 const art={};
 function image(name){if(!art[name]){const im=new Image();im.src='playassets/'+name+'.webp';art[name]=im}return art[name]}
 function ready(im){return im.complete&&im.naturalWidth>0}
@@ -485,7 +491,7 @@ function drawScene(g,L,runtime,view,image){
  const cam=view.x,camY=view.y,cv=g.canvas,s=runtime.s;
  const ts=cv.width*view.z/16,zoom=ts/L.K.T,vy=camY*L.K.T;
  const swaps=runtime.gates.map(o=>({obj:o,img:image('gate'+Math.round(runtime.lift.get(o)*4))})).filter(o=>ready(o.img));
- L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:s.coins,swaps,s.time);
+ L.playRender(g,cv.width,cv.height,cam*L.K.T,vy,zoom,runtime.bay?[...s.coins,...s.broken,...s.used,...runtime.enemies.map(e=>e.source)]:[...s.coins,...s.broken,...s.used],swaps,s.time);
  if(runtime.gruta){
   const left=(runtime.gruta.seam-cam)*ts;
   if(s.x>=runtime.gruta.seam){
@@ -556,6 +562,7 @@ function drawScene(g,L,runtime,view,image){
  }
  if(s.buddy)token(s.shield?(Math.sin(s.time*15)>0?'nilo':'nilo2'):'rest',s.buddy.x,s.buddy.y+.074*Math.sin(s.time*5),s.shield?.71:.52,s.face);
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s,runtime.bay,image);
+ Tools.draw(g,runtime.tools,cam,camY,ts);
  if(s.mining)token('pick',s.x+.68*s.face,s.y-.86,.96,s.face,.6-s.mining*3.4);
  if(s.reward&&s.time-s.reward.t<2)token('pearl',s.reward.x,s.reward.y-.66-Math.min(1,s.time-s.reward.t),.93);
 
@@ -566,9 +573,10 @@ function loop(now){
  const dt=clamp((now-last)/1000||0,0,.25);last=Math.max(last,now);
  const steps=Math.max(1,Math.ceil(dt*60));if(dt>0)for(let i=0;i<steps;i++)runtime.step(dt/steps,keys.read());
  if(practice&&s.deaths){runtime=newRuntime();runtime.s.invulnerable=1.4;setup();keys=controls();raf=requestAnimationFrame(loop);return}
+ if(!practice&&root.bayRun&&!root.toolsRun&&s.tools.has('stone')&&!runtime.stoneSaved)try{localStorage.setItem('cv:tool:stone','1');runtime.stoneSaved=true}catch{}
  if(!practice&&runtime.bay&&s.inventory>sessionInventory){
   sessionInventory=s.inventory;
-  if(root.bayRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
+  if(root.bayRun&&!root.toolsRun)try{localStorage.setItem(adventureKey,String(Math.max(progress(),s.inventory)))}catch{storageFail=true}
  }
  view=stepCamera(runtime,view,dt,manualZoom);
  if(manualZoom===null&&Math.round(view.z*100)!==Math.round(camZoom*100))showZoom(view.z);
@@ -579,7 +587,7 @@ function loop(now){
   for(const [i,el] of [...$('playScore').querySelectorAll('b')].entries())if(el.textContent!==values[i])el.textContent=values[i];
   if(s.won&&!summary)finish();
   const hud=$('cvGear'),gear=['','ore','pick','pearl'][s.inventory];
-  const state=s.shield+':'+s.inventory+':'+s.met;
+  const state=s.shield+':'+s.inventory+':'+s.met+':'+s.tools.has('stone');
   if(hud.dataset.state!==state){
    hud.dataset.state=state;hud.replaceChildren();
    for(const [id,name] of [[s.met?(s.shield?'nilo':'rest'):'','Proteção de Nilo'],[gear,['','Minério','Picareta','Pérola da Enseada'][s.inventory]]])if(id){
@@ -587,10 +595,11 @@ function loop(now){
     if(id!==gear)hud.append(String(s.shield))
    }
   }
+  if(s.tools.has('stone')&&!hud.querySelector('.stoneGear')){const el=document.createElement('span');el.className='stoneGear';el.textContent='● Pedras · F';hud.append(el)}
   const act=document.querySelector('[data-play-key="action"]'),caption=s.prompt||'Quebrar';
   if(act.textContent!==caption)act.textContent=caption;
  }else{
-  const score='Moedas: '+count('moeda')+(runtime.bay?' · Joias: '+count('diamante'):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;
+  const score=(s.tools.has('stone')?'Pedras · F  |  ':'')+'Moedas: '+count('moeda')+(runtime.bay?' · Joias: '+count('diamante'):' · Comportas: '+s.opened.size+'/'+runtime.gates.length+' · Segredo: '+count('diamante'))+' · Retornos: '+s.deaths;
   if($('playScore').textContent!==score)$('playScore').textContent=score;
  }
  const near=runtime.elevators.find(e=>Math.abs(e.x-s.x)<1.8);
@@ -618,15 +627,15 @@ function showRecord(farol){
 }
 function finish(){
  const farol=runtime.farol;
- summary=record(runtime,root.bayRun?loadRecord(farol):{});
+ summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});
  const earned=runtime.s.broken.size===runtime.boxes.length;
  const label=document.createElement('span');
  const missing=runtime.boxes.length-runtime.s.broken.size;
- label.textContent=(summary.complete?'100% · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
+ label.textContent=(summary.complete?'100% · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
  if(earned){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
- if(root.bayRun&&!practice){
+ if(root.bayRun&&!root.toolsRun&&!practice){
   if(storageFail)label.append(' Não foi possível salvar o inventário.');
   try{localStorage.setItem('cv:goals:v1:'+farol,JSON.stringify(summary))}catch{label.append(' Registro não salvo.')}
   const link=document.createElement('a');link.href=farol?'?jogar=travessia':'?jogar=farol';link.className='btn pri';link.textContent=farol?(runtime.s.inventory===1?'Visitar o inventor em 1-1':'Revisitar 1-1'):'Seguir para 1-2 →';
@@ -641,7 +650,7 @@ function setup(){
  $('cvGear').replaceChildren();$('cvGear').dataset.state='';
  $('playOverlay').classList.toggle('coast',runtime.bay);
  const action=document.querySelector('[data-play-key="action"]');
- action.hidden=false;
+ action.hidden=false;document.querySelector('[data-play-key=throw]').hidden=!runtime.tools.stones.length&&!runtime.s.tools.has('stone');
  action.textContent=runtime.bay?'Quebrar':'Acionar';
  if(runtime.boxes.length){
   for(const [id,name] of [['box','Caixas'],['crystal','Cristais'],['gold','Moedas']]){
@@ -655,7 +664,8 @@ function close(){if(root.bayRun){location.replace(runtime.farol?'./#farol':'./#t
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;
- const r=create({...L.enc(L.cur()),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia},practice?(practice.inventory===2?2:0):progress());
+ const r=create({...L.enc(L.cur()),farol:!!L.K.cfg.farol,travessia:!!L.K.cfg.travessia},root.toolsRun?0:practice?(practice.inventory===2?2:0):progress());
+ if(!practice&&root.bayRun&&!root.toolsRun)try{if(localStorage.getItem('cv:tool:stone')==='1')r.s.tools.add('stone')}catch{}
  if(practice&&!r.place(practice))practice=null;
  return r;
 }
@@ -666,6 +676,7 @@ function open(point=null){
  $('playExit').textContent=root.bayRun?'Biblioteca':'Voltar ao editor';
  document.querySelector('#playOverlay header strong').textContent=(practice?'Treino · ':'Caveaust · ')+L.cur().nome;
  document.querySelector('#playOverlay footer span').textContent=runtime.bay?'Setas / WASD · Espaço 2×: pulo duplo · ↓ + espaço: descer · E: agir · Esc: sair':'Setas/WASD · Espaço: pular · ↓ + espaço: descer'+(runtime.boxes.length?' · E: quebrar':runtime.bay?'':' · E: acionar')+' · Esc: sair';
+ if(runtime.tools.stones.length||runtime.s.tools.has('stone'))document.querySelector('#playOverlay footer span').textContent+=' · F: arremessar · ↑/↓: mirar';
  setup();
  $('playWin').textContent=runtime.farol?'Você alcançou a lanterna do farol!':runtime.bay?'Você chegou à Ponta do Farol!':'Parabéns! A vila está conectada.';
  if(root.bayRun&&!runtime.farol&&!runtime.boxes.length){

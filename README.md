@@ -4,6 +4,12 @@
 
 A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure espaço para um salto alto, solte antes para um salto curto. Baixo + espaço permite descer de uma passarela. A bandeira azul é o ponto de retorno, a vermelha é a chegada.
 
+### Ferramentas do protagonista · pedras
+
+[Experimente o desafio de pedras](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=pedras) na Oficina dos Pescadores. Recolha as pedras, pressione **F** para arremessar, use **↑/↓** para alterar a mira. Os arremessos têm gravidade, intervalo entre disparos e podem quebrar caixas, atingir siris e abrir grades após acertar um interruptor. O desafio é independente das duas fases da campanha.
+
+No editor, insira **Pedras para arremessar**, **Interruptor de impacto** e **Grade acionada por interruptor** na paleta de objetos. Selecione o interruptor e a grade e atribua o mesmo **Canal do mecanismo**. Um interruptor abre todas as grades do mesmo canal no trecho; um canal diferente permanece fechado. O JSON guarda os vínculos e o projeto F5 inclui a interação. A versão atual usa pedras reutilizáveis, sem contagem de munição.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.
@@ -12,7 +18,7 @@ A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure esp
 
 Use **A/D** ou as setas para andar, **Espaço** para saltar e novamente no ar para o salto duplo. **↓ + Espaço** desce de passarelas. **E** usa passagens e aciona elevadores vinculados. **R** volta ao checkpoint, **Home** reinicia, **PgUp/PgDn** alternam fases e **H** oculta o painel.
 
-Os percursos da Enseada e do Farol foram verificados no Godot 4.8. O teste inclui barcos, elevadores, pisão nos siris e zonas de câmera. Para verificar a gruta trancada, desative **Picareta de Teste** no nó **Teste**. Dano, coleta, inventário e missões ficam fora desse modo.
+Os percursos da Enseada e do Farol foram verificados no Godot 4.8. O teste inclui barcos, elevadores, pisão nos siris e zonas de câmera. Para verificar a gruta trancada, desative **Picareta de Teste** no nó **Teste**. O teste inclui agora a coleta de pedras, arremessos e mecanismos por canal. Dano, coleta de outros itens, inventário completo e missões ficam fora desse modo.
 
 Para usar seu próprio controlador, escolha **Godot · Fases editáveis e objetos** e copie a pasta do mundo para `res://`. Guarde o JSON do Studio. As edições no Godot não são sincronizadas de volta ao navegador.
 
