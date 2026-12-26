@@ -77,3 +77,4 @@ Mantém o percurso e os resultados do blockout 01. 33 novas instâncias decorati
 - `node qa/mundo-1-r2.cjs`: catálogo, ciclo seguro/aviso/ativo e dano de jato, transporte horizontal, checkpoint; bloqueio de entrada sem ferramenta, coleta de minério, fabricação local, abertura e fechamento de grade por placa, mineração, entrada na câmara, cristal e retorno.
 - Geradores determinísticos: `node campanha/mundo-1/gerar-1-4.cjs` e `node campanha/mundo-1/gerar-1-5.cjs`. Regerar sobrescreve os mapas JSON.
 - Revisão humana, Godot e equilíbrio geral aguardam a rodada conjunta; próximo lote 1-6 e 1-7.
+- Revisão visual da abertura publicada: 1-4 abriu com composição de cais, água e jato legível; na 1-5, substituídos pisos de bloco A por maciços do bloco B até a base e acrescentados arcos de gruta decorativos nas galerias. A rota continua em 821 quadros e as provas da câmara continuam aprovadas. Revisão 2 da 1-5, sem mudança de objetivos.

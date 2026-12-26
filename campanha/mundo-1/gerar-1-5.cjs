@@ -5,7 +5,7 @@ const c=Object.fromEntries(['frente','fundo','agua'].map(k=>[k,Array.from({lengt
 const objetos=[],marcadores=[];
 const o=(id,x,y,z='frente',f=0,extra={})=>objetos.push({id,x,y,z,f,...extra});
 const art=(id,x,y,f=0)=>o(id,x,y,'atras',f);
-const floor=(a,b,y)=>{c.frente[y].fill('#',a,b);for(let r=y+1;r<rows;r++)c.fundo[r].fill('R',a,b)};
+const floor=(a,b,y)=>{for(let r=y;r<rows;r++)c.frente[r].fill('R',a,b)};
 const shelf=(a,b,y)=>c.frente[y].fill('=',a,b);
 const mark=(tipo,x,y)=>marcadores.push({tipo,c:x,r:y-1});
 const trail=(...pts)=>pts.forEach(([x,y])=>o('moeda',x,y));
@@ -14,15 +14,15 @@ const box=(x,y)=>o('cv_caixa',x,y);
 const rock=(a,b,y0,y1)=>{for(let y=y0;y<y1;y++)c.fundo[y].fill('R',a,b)};
 // A: the local ore is visible above the entry; rightward path is always open.
 floor(0,14,8);shelf(5,9,6);rock(0,3,0,5);rock(10,14,0,3);
-art('luz_rocha',2.6,8,0);art('enseada_folhas',4.2,8.12);art('luz_cristal',10.3,7.8);
+art('luz_gruta',7,2.6,0);art('luz_rocha',2.6,8,0);art('enseada_folhas',4.2,8.12);art('luz_cristal',10.3,7.8);
 mark('inicio',1,8);o('cv_nilo',3.1,7.15);o('cv_ore',7,5.35);box(10.6,8);
 trail([2.5,7.45],[4.3,7.45],[5.6,5.4],[8.3,5.4],[11.6,7.45],[13.3,7.45]);
 // B: mining workbench; approachable from either direction.
-floor(15,27,7);rock(15,27,0,3);art('luz_pedra',15.8,7.04);art('enseada_guincho',20,7.1,1);art('luz_caixa',23.8,7.06);art('luz_cristal',26.1,6.9);
+floor(15,27,7);rock(15,27,0,3);art('luz_gruta',21,2.8,1);art('luz_pedra',15.8,7.04);art('enseada_guincho',20,7.1,1);art('luz_caixa',23.8,7.06);art('luz_cristal',26.1,6.9);
 o('cv_inventor',19.0,7);box(24.2,7);shelf(22,26,4);gem(24,3.34);
 trail([14.5,6.2],[15.5,6.45],[17.2,6.45],[20.8,6.45],[25.6,6.45],[26.5,6.45]);
 // C: pressure plate opens a short optional niche; high route skips the gate.
-floor(28,42,8);rock(28,42,0,3);shelf(31,37,5);art('luz_cristal',29.5,7.95);art('luz_pedra',39.5,8.08,1);
+floor(28,42,8);rock(28,42,0,3);shelf(31,37,5);art('luz_gruta',34,3,0);art('luz_cristal',29.5,7.95);art('luz_pedra',39.5,8.08,1);
 o('cv_plate',30,8,'frente',0,{channel:'nicho',plateActor:'player',plateHold:6});
 o('cv_shutter',34.5,8,'frente',0,{channel:'nicho',signalChannels:['nicho'],signalMode:'any',signalCount:1,hit:{kind:'solid',w:.64,h:2.5,x:0,y:-1.25}});
 box(36.5,8);o('enseada_siri',39.6,8.08,'frente',0,{patrol:{mode:'patrol',radius:1.1,speed:1.1,pause:.6}});
