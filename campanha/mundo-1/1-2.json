@@ -21,7 +21,7 @@
    "#4664a2",
    "#de7062"
   ],
-  "desc": "Caminho do Farol — rodada artística 01",
+  "desc": "Caminho do Farol — rodada artística 02: Falésias ao poente",
   "A": {
    "mat": "import",
    "pal": {
@@ -308,7 +308,7 @@
    ],
    "objetos": [
     {
-     "id": "luz_rocha",
+     "id": "m1f_rocha",
      "x": 2.5,
      "y": 21,
      "z": "meio",
@@ -336,7 +336,7 @@
      "f": 0
     },
     {
-     "id": "luz_ponta",
+     "id": "m1f_ponta",
      "x": 8,
      "y": 20,
      "z": "meio",
@@ -537,7 +537,7 @@
      "f": 0
     },
     {
-     "id": "luz_gruta",
+     "id": "m1f_gruta",
      "x": 32,
      "y": 14,
      "z": "atras",
@@ -656,7 +656,7 @@
      "f": 0
     },
     {
-     "id": "luz_ponta",
+     "id": "m1f_ponta",
      "x": 37,
      "y": 14,
      "z": "meio",
@@ -808,7 +808,7 @@
      "g": "lift_51"
     },
     {
-     "id": "luz_rocha",
+     "id": "m1f_rocha",
      "x": 55.5,
      "y": 11,
      "z": "meio",
@@ -885,7 +885,7 @@
      "f": 0
     },
     {
-     "id": "luz_ponta",
+     "id": "m1f_ponta",
      "x": 62,
      "y": 12,
      "z": "meio",
@@ -913,7 +913,7 @@
      "f": 1
     },
     {
-     "id": "luz_sala",
+     "id": "m1f_sala",
      "x": 67,
      "y": 12,
      "z": "atras",

@@ -16,7 +16,7 @@
  ]);
  // Retain the local colour of distant scenery while compressing its value
  // range. Keep water FX, traversable boats, decks and tiles in natural light.
- const setDressing=/^(m1v_(casa|redes|mercado|farol)|enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
+ const setDressing=/^(m1f_(rocha|ponta|gruta|sala)|m1v_(casa|redes|mercado|farol)|enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
  function atmosphere(canvas,far,dusk=false){
   const g=canvas.getContext('2d'),img=g.getImageData(0,0,canvas.width,canvas.height),d=img.data;
   // Restore warm lit surfaces, with a cool fill in the shadows. Leave the
@@ -76,7 +76,7 @@
  // Feather only the lower crop. The playable lip and the sprite pivot stay fixed.
  function coastEdge(it){
   const reef=it.id==='enseada_recife';
-  const cliff=it.id==='luz_rocha'||it.id==='luz_ponta'||it.id==='luz_gruta';
+  const cliff=/(luz|m1f)_(rocha|ponta|gruta)$/.test(it.id);
   const base=it.id==='luz_pedra'||it.id==='luz_base';
   if(!reef&&!cliff&&!base)return;
   const g=it.sheet.getContext('2d'),w=it.fw,h=it.fh;
@@ -109,7 +109,7 @@
   const style=styles.get(it.id);
   if(!style){
    if(setDressing.test(it.id)){
-    atmosphere(it.sheet,false,it.id.startsWith('luz_'));
+    atmosphere(it.sheet,false,it.id.startsWith('luz_')||it.id.startsWith('m1f_'));
     coastEdge(it);
    }
    return;
