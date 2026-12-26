@@ -21,7 +21,7 @@
    "#596e8f",
    "#285268"
   ],
-  "desc": "Portão das Marés — primeira rodada",
+  "desc": "Portão das Marés — rodada artística 02: Fortaleza das Marés",
   "A": {
    "mat": "import",
    "pal": {
@@ -99,14 +99,38 @@
    "rows": 12,
    "objetos": [
     {
-     "id": "luz_torre",
+     "id": "m1p_muralha",
+     "x": 13.8,
+     "y": 7.08,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-8-r2"
+    },
+    {
+     "id": "m1p_muralha",
+     "x": 29.3,
+     "y": 6.08,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-8-r2"
+    },
+    {
+     "id": "m1p_muralha",
+     "x": 65.1,
+     "y": 5.08,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-8-r2"
+    },
+    {
+     "id": "m1p_torre",
      "x": 2.3,
      "y": 7.12,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_arco",
+     "id": "m1p_arco",
      "x": 5,
      "y": 7.15,
      "z": "atras",
@@ -213,14 +237,14 @@
      "f": 0
     },
     {
-     "id": "luz_pedra",
+     "id": "m1p_muralha",
      "x": 19,
      "y": 6.04,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1p_eclusa",
      "x": 22.3,
      "y": 6.12,
      "z": "atras",
@@ -328,7 +352,7 @@
      "f": 0
     },
     {
-     "id": "luz_torre",
+     "id": "m1p_torre",
      "x": 45.5,
      "y": 6.1,
      "z": "atras",
@@ -412,7 +436,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1p_eclusa",
      "x": 59.2,
      "y": 5.12,
      "z": "atras",
@@ -516,7 +540,7 @@
      "f": 0
     },
     {
-     "id": "luz_pedra",
+     "id": "m1p_muralha",
      "x": 70.4,
      "y": 6.1,
      "z": "atras",
@@ -572,14 +596,14 @@
      "f": 0
     },
     {
-     "id": "luz_torre",
+     "id": "m1p_torre",
      "x": 81,
      "y": 5.1,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_arco",
+     "id": "m1p_arco",
      "x": 88.2,
      "y": 5.15,
      "z": "atras",

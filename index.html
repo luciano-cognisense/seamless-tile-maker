@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script src="campanha/mundo-1/catalogo.js?v=17"></script>
+<script src="campanha/mundo-1/catalogo.js?v=18"></script>
 <script>window.campaignRun=window.CaveCampaign?.find(new URLSearchParams(location.search).get('jogar'));window.farolRun=!!window.campaignRun?.farol||new URLSearchParams(location.search).get('jogar')==='farol';window.caveRun=new URLSearchParams(location.search).get('jogar')==='gruta';window.comboRun=new URLSearchParams(location.search).get('jogar')==='combinacoes';window.envRun=new URLSearchParams(location.search).get('jogar')==='ambiente';window.toolsRun=!!window.campaignRun||window.envRun||window.comboRun||new URLSearchParams(location.search).get('jogar')==='pedras';window.faunaRun=new URLSearchParams(location.search).get('jogar')==='fauna';window.bayRun=window.toolsRun||window.faunaRun||window.caveRun||window.farolRun||new URLSearchParams(location.search).get('jogar')==='travessia';if(window.bayRun)document.documentElement.classList.add('bay-run')</script>
 <style>.bay-run body>:not(#playOverlay):not(#bayWait){display:none!important}.bay-run body{background:#101c20}#bayWait{position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:white;font:18px system-ui;background:#101c20;z-index:9999}</style>
 <meta charset="utf-8">
@@ -170,7 +170,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <link rel="stylesheet" href="studio.css?v=15">
 <script src="enseada/bestiario.js?v=2"></script><script src="enseada/fauna.js?v=1"></script><script src="enseada/gruta.js?v=1"></script><script src="enseada/patrulhas.js?v=2"></script><script src="enseada/oficina.js?v=1"></script><script src="enseada/construcao.js?v=1"></script><script src="enseada/ferramentas.js?v=9"></script><script src="godot-design.js?v=13"></script><script src="godot-teste.js?v=8"></script></head>
 <body>
-<header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div><a class="btn pri" href="campanha/mapa/?v=10" style="margin-left:auto;white-space:nowrap;text-decoration:none">Mapa-múndi</a></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
+<header id="studioTop"><div class="brand"><div class="logo" aria-hidden="true">C</div><div><h1>Caveaust Studio</h1><small>Editor de fases</small></div><a class="btn pri" href="campanha/mapa/?v=11" style="margin-left:auto;white-space:nowrap;text-decoration:none">Mapa-múndi</a></div><nav id="flowNav" aria-label="Áreas de trabalho"></nav></header>
 <div class="app">
 <aside class="side">
   <div id="sideExp" hidden><div class="sec" style="border-top:0"><h3>Pronto para exportar</h3><p class="hint">Confira o resumo ao lado e baixe o projeto completo. Você pode voltar a qualquer etapa; tudo é salvo automaticamente.</p></div></div>
@@ -535,7 +535,7 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 
 <main class="main" id="mainGallery" hidden>
 <section class="studio-hero"><div><p class="eyebrow">CAVEAUST STUDIO · GODOT 4.3+</p><h1>Editor de fases</h1><p>Desenhe o percurso com tiles. Posicione construções inteiras e defina onde o personagem pode pisar.</p></div><div class="row"><button id="studioResume" class="btn pri">Continuar edição</button><button id="studioOpen" class="btn">Abrir JSON</button><button id="studioRestore" class="btn" hidden>Restaurar projeto anterior</button></div></section>
-<div class="gallery-filters"><h2>Biblioteca de cenas</h2><button class="btn on" data-world="all">Todos</button><button class="btn" data-world="w1">Mundo 1 · Costa</button><button class="btn" data-world="w2">Mundo 2 · Porto</button><button class="btn" data-world="w3">Mundo 3 · Águas</button><button class="btn" data-world="other">Mundos 4 a 8</button></div><section id="coverCampaign11" class="card"><header><h2>Mundo 1 · 1-1 — Travessia da Enseada</h2></header><p class="gallery-intro">Campanha de produção · blockout 01 · 74 × 10 tiles · seis setores. Píeres, barcos, duas rotas altas e um checkpoint.</p><div class="row" style="padding:0 16px 16px"><a class="btn pri" href="campanha/mapa/?v=10">Abrir mapa-múndi</a><a class="btn" href="?jogar=1-1" target="_blank" rel="noopener">Jogar nova 1-1</a><button class="btn" id="campaign11Edit">Editar nova 1-1</button><a class="btn" href="campanha/mundo-1/1-1.json" download>Projeto JSON</a><a href="docs/mundo-1-producao.md" target="_blank" rel="noopener">Planejamento</a></div></section><section id="coverFarol" class="card">
+<div class="gallery-filters"><h2>Biblioteca de cenas</h2><button class="btn on" data-world="all">Todos</button><button class="btn" data-world="w1">Mundo 1 · Costa</button><button class="btn" data-world="w2">Mundo 2 · Porto</button><button class="btn" data-world="w3">Mundo 3 · Águas</button><button class="btn" data-world="other">Mundos 4 a 8</button></div><section id="coverCampaign11" class="card"><header><h2>Mundo 1 · 1-1 — Travessia da Enseada</h2></header><p class="gallery-intro">Campanha de produção · blockout 01 · 74 × 10 tiles · seis setores. Píeres, barcos, duas rotas altas e um checkpoint.</p><div class="row" style="padding:0 16px 16px"><a class="btn pri" href="campanha/mapa/?v=11">Abrir mapa-múndi</a><a class="btn" href="?jogar=1-1" target="_blank" rel="noopener">Jogar nova 1-1</a><button class="btn" id="campaign11Edit">Editar nova 1-1</button><a class="btn" href="campanha/mundo-1/1-1.json" download>Projeto JSON</a><a href="docs/mundo-1-producao.md" target="_blank" rel="noopener">Planejamento</a></div></section><section id="coverFarol" class="card">
 <div class="bayPreview"><a id="farolShot" href="exemplos/farol-0.webp" target="_blank" rel="noopener"><img src="exemplos/farol-0.webp" alt="Vila do Poente" width="1536" height="864"></a>
 <div class="bayStrip" role="group" aria-label="Trechos do Caminho do Farol"></div></div>
 <div class="bayInfo"><div><span>Mundo 1 · Costa dos Pescadores · 1-2</span><h2>O Caminho do Farol</h2><p aria-live="polite" id="farolCaption">Vila do Poente</p><p class="stageRecord" id="recordFarol" hidden></p></div>
@@ -746,11 +746,12 @@ input[type=number]{width:60px;background:var(--panel2);border:1px solid var(--li
 <script src="campanha/mundo-1/arte/gruta/pack.js?v=1"></script>
 <script src="campanha/mundo-1/arte/cais/pack.js?v=1"></script>
 <script src="campanha/mundo-1/arte/encosta/pack.js?v=1"></script>
+<script src="campanha/mundo-1/arte/portao/pack.js?v=1"></script>
 <script src="enseada/mare.js"></script>
 <script src="enseada/farol.js"></script>
 <script src="enseada/objetivos.js?v=3"></script>
 <script src="enseada/camera.js?v=2"></script>
-<script src="enseada/contraste.js?v=11"></script>
+<script src="enseada/contraste.js?v=12"></script>
 <script src="enseada/luz.js?v=2"></script>
 <script src="enseada/tide.js"></script>
 <script>
@@ -2496,19 +2497,19 @@ function layerCanvas(sp,hz,s,seed,idx){
  g.globalCompositeOperation='source-over';
  return{canvas:c,sp}}
 function getParallax(lv=cur()){
- const p=getPar(),K0=K,key=[themeKey(),K0.cfg.slug,!!BGI['w1:encosta'],K0.cfg.enseada,K0.cfg.travessia,K0.cfg.farol,!!BGI['w1:baia'],p.seed,K0.T,K0.cfg.bg.join(),coastScene(),harborScene(),lv.marAberto].join('|');
+ const p=getPar(),K0=K,scenic=K0.cfg.slug==='m1_1_7'?'encosta':K0.cfg.slug==='m1_1_8'?'portao':'',key=[themeKey(),K0.cfg.slug,!!BGI['w1:'+scenic],K0.cfg.enseada,K0.cfg.travessia,K0.cfg.farol,!!BGI['w1:baia'],p.seed,K0.T,K0.cfg.bg.join(),coastScene(),harborScene(),lv.marAberto].join('|');
  if(PAR&&PAR.key===key)return PAR;
- // The rising cliff route uses a wide, softly contrasted private panorama.
- // Mirror a single painted span so horizontal repetition has no hard seam.
- if(K0.cfg.slug==='m1_1_7'&&themeKey()==='w1'&&BGI['w1:encosta']){
-  const im=BGI['w1:encosta'],canvas=document.createElement('canvas');
-  canvas.height=Math.round(K0.T*5.4);
+ // Stage panoramas for the hillside and fortress. Mirror a painted span
+ // for seamless horizontal repetition while keeping the art behind gameplay.
+ if(scenic&&themeKey()==='w1'&&BGI['w1:'+scenic]){
+  const im=BGI['w1:'+scenic],canvas=document.createElement('canvas');
+  canvas.height=Math.round(K0.T*(scenic==='encosta'?5.4:8.8));
   const span=Math.round(canvas.height*im.naturalWidth/im.naturalHeight);
   canvas.width=span*2;
   const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
   g.drawImage(im,0,0,span,canvas.height);
   g.save();g.translate(canvas.width,0);g.scale(-1,1);g.drawImage(im,0,0,span,canvas.height);g.restore();
-  PAR={key,layers:[{canvas,sp:{t:'img',name:'encosta',top:1,sp:.23,sy:.23}}]};return PAR
+  PAR={key,layers:[{canvas,sp:{t:'img',name:scenic,top:1,sp:.23,sy:.23}}]};return PAR
  }
  if(K0.cfg.farol&&BGI['w1:poente']){
   const canvas=document.createElement('canvas');
@@ -2601,6 +2602,7 @@ function objItems(){
  if(K.cfg.world==='w1'&&window.CostaGruta)for(const d of window.CostaGruta.itens){out.push(buildImg(d,s,window.CostaGruta));hdIds.add(d.id)}
  if(K.cfg.world==='w1'&&window.CostaCais)for(const d of window.CostaCais.itens){out.push(buildImg(d,s,window.CostaCais));hdIds.add(d.id)}
  if(K.cfg.world==='w1'&&window.CostaEncosta)for(const d of window.CostaEncosta.itens){out.push(buildImg(d,s,window.CostaEncosta));hdIds.add(d.id)}
+ if(K.cfg.world==='w1'&&window.CostaPortao)for(const d of window.CostaPortao.itens){out.push(buildImg(d,s,window.CostaPortao));hdIds.add(d.id)}
  if(K.cfg.world==='w1'&&window.__mare)for(const d of window.__mare.itens){
   if(!K.cfg.travessia&&d.cat==='coletavel')continue;
   out.push(buildImg(d,s,window.__mare));hdIds.add(d.id);
@@ -3209,8 +3211,9 @@ async function parallaxFiles(prefix,lv=cur()){
  f.push({name:`${prefix}/${folder}/fundo.gd`,data:enc8.encode(gd)});return f}
 async function nativeFiles(prefix){
  const G=window.CaveGodot,files=[],used=new Set(),map=objMap();
- if(K.cfg.slug==='m1_1_7'&&themeKey()==='w1'&&getPar().on&&!BGI['w1:encosta']&&window.CostaEncosta){
-  const im=new Image();im.src=window.CostaEncosta.panorama;await im.decode();BGI['w1:encosta']=im;PAR=null;
+ const scenic=K.cfg.slug==='m1_1_7'?'encosta':K.cfg.slug==='m1_1_8'?'portao':'',scenicPack=scenic==='encosta'?window.CostaEncosta:scenic==='portao'?window.CostaPortao:null;
+ if(scenicPack&&themeKey()==='w1'&&getPar().on&&!BGI['w1:'+scenic]){
+  const im=new Image();im.src=scenicPack.panorama;await im.decode();BGI['w1:'+scenic]=im;PAR=null;
  }
  if(K.cfg.enseada&&coastScene()&&getPar().on&&!BGI['w1:enseada']){
   const im=new Image();im.src=window.__bgHD.w1.enseada;await im.decode();BGI['w1:enseada']=im;PAR=null;
