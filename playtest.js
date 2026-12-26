@@ -91,6 +91,7 @@ function create(phase,inventory=0){
  }
  // 0: exploring, 1: ore, 2: crafted pick, 3: pearl recovered.
  const story=objects.filter(o=>['cv_nilo','cv_ore','cv_inventor','cv_geode'].includes(o.id));
+ const localQuest=['cv_ore','cv_inventor','cv_geode'].every(id=>story.some(o=>o.id===id));
  Object.assign(s,{discoveries:new Set(),inventory,air:false,boost:0,shield:0,met:false,used:new Set(),mining:0,tip:'',prompt:'',buddy:null});
  if(inventory>=3&&!farol)s.discoveries.add('enseada:pearl');
  if(inventory>=1)for(const o of story)if(o.id==='cv_ore'||(o.id==='cv_geode'&&inventory>=3))s.used.add(o);
@@ -105,9 +106,9 @@ function create(phase,inventory=0){
     tell(s.shield===1?'Nilo protege você de um golpe. Evite cair no mar.':'Nilo pode absorver dois golpes.');
    }
    if(o.id==='cv_ore'){
-    if(dx<3.2&&dy<5.3)s.tip='Use o pulo duplo para alcançar o minério sobre a ponte.';
+    if(dx<3.2&&dy<5.3)s.tip=localQuest?'Use o pulo duplo para alcançar o minério.':'Use o pulo duplo para alcançar o minério sobre a ponte.';
     if(dx<.64&&Math.abs(o.y-s.y+.72)<.66){
-     s.used.add(o);s.inventory=1;tell('Minério encontrado! Leve-o ao inventor no mercado da fase 1-1.');
+     s.used.add(o);s.inventory=1;tell(localQuest?'Minério encontrado! Leve-o ao inventor na próxima galeria.':'Minério encontrado! Leve-o ao inventor no mercado da fase 1-1.');
     }
    }
    if(!s.ground||dy>.6||dx>1.39)continue;
@@ -116,15 +117,15 @@ function create(phase,inventory=0){
     s.prompt=s.inventory===1?'Fabricar':'Falar';
     if(action){
      s.strike=0;
-     if(s.inventory===1){s.inventory=2;tell('Picareta pronta! Procure a rocha rachada sob a Ponte dos Ventos.')}
-     else tell(['Traga o minério que flutua sobre a ponte suspensa da fase 1-2.', '', 'Use a picareta no cais inferior da Ponte dos Ventos.','A pérola voltou à Enseada. Obrigado!'][s.inventory]);
+     if(s.inventory===1){s.inventory=2;tell(localQuest?'Picareta pronta! Procure a rocha rachada na galeria adiante.':'Picareta pronta! Procure a rocha rachada sob a Ponte dos Ventos.')}
+     else tell((localQuest?['O minério está na plataforma da entrada.', '', 'Use a picareta na rocha rachada adiante.','Você descobriu a pérola!']:['Traga o minério que flutua sobre a ponte suspensa da fase 1-2.', '', 'Use a picareta no cais inferior da Ponte dos Ventos.','A pérola voltou à Enseada. Obrigado!'])[s.inventory]);
     }
    }
    if(o.id==='cv_geode'){
-    s.tip=s.inventory>=2?'E para usar a picareta.':'Rocha rachada · O inventor do mercado pode ajudar.';
+    s.tip=s.inventory>=2?'E para usar a picareta.':localQuest?'Rocha rachada · O inventor da galeria pode ajudar.':'Rocha rachada · O inventor do mercado pode ajudar.';
     s.prompt=s.inventory>=2?'Escavar':'Examinar';
     if(action){
-     if(s.inventory<2){s.strike=0;tell('É preciso uma picareta. Fale com o inventor no mercado.')}
+     if(s.inventory<2){s.strike=0;tell(localQuest?'É preciso uma picareta. Volte à bancada do inventor.':'É preciso uma picareta. Fale com o inventor no mercado.')}
      else {
       s.face=o.x<s.x?-1:1;s.mining=.38;s.strike=.24;s.used.add(o);
       s.bursts.push({x:o.x,y:o.y-.48,t:s.time});
@@ -653,7 +654,7 @@ function loop(now){
    near?'Espere a plataforma subir antes de saltar.':
    s.x>25&&s.x<29&&s.y<16?'↓ + espaço: desça para explorar a gruta.':
    s.checkpoint?'Ponto de retorno ativado.':'Suba pelas falésias até a lanterna do farol.'
-  ):near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):runtime.boxes.length?(s.checkpoint?'Cais ativado. Siga até o farol.':'Quebre todas as caixas marcadas para ganhar o diamante.'):s.message;
+  ):near&&!s.won?(runtime.lift.get(runtime.gates[near.gate])<.95?'Acione a comporta para mover o elevador.':'Suba no elevador para explorar o caminho alto.'):runtime.boxes.length?(s.checkpoint?(root.campaignRun?'Ponto de retorno ativado. Siga até a bandeira.':'Cais ativado. Siga até o farol.'):'Quebre todas as caixas marcadas para ganhar o diamante.'):s.message;
  if($('playMessage').textContent!==hint)$('playMessage').textContent=hint;$('playWin').hidden=!s.won;
  $('playProgress').value=s.won?100:100*clamp(runtime.farol?(Math.min(64,s.x)+clamp(12-s.y,0,8))/73:(runtime.gruta?(s.x>=runtime.gruta.seam?runtime.gruta.entrada.x:s.x)/runtime.gruta.seam:s.x/runtime.W),0,1);$('playProgress').setAttribute('aria-valuetext',Math.round($('playProgress').value)+'% do caminho');
  const time=runtime.boxes.length?(s.checkpoint?'⚑ '+(runtime.farol?'Ponte':'Cais'):'') : Math.floor(s.time/60)+':'+String(Math.floor(s.time%60)).padStart(2,'0');if($('playTime').textContent!==time)$('playTime').textContent=time;}

@@ -63,3 +63,17 @@ Mantém o percurso e os resultados do blockout 01. 33 novas instâncias decorati
 - `node qa/mundo-1-r1.cjs`: colisão idêntica antes/depois da arte da 1-1; catálogo; grade permanente, transporte vertical e plataforma horizontal na 1-2; quebra de barreiras de 1 e 2 impactos, distração sem matar o vigia e checkpoint na 1-3.
 - Critérios ainda pendentes na rodada conjunta: teste humano integral, toque/teclado, inspeção artística de todos os setores, exportação F5 em Godot, revisitação, persistência e chefe. Não são fases finais.
 - Próximo lote: 1-4 e 1-5, depois 1-6/1-7 e 1-8/chefe. Manter identidade e introduzir uma habilidade de cada vez.
+
+## R2 — Baía das Marés e Gruta das Marés
+
+### 1-4 Baía das Marés · rodada artística 01
+80 × 10 tiles, cinco setores. Píer dos Jatos: primeiro ciclo de jato com piso de espera amplo; Recife da Espuma: barco flutuante e abrigo rochoso; Travessia da Balsa: plataforma horizontal automática com percurso de 6 tiles em 7 s, sem canal; Ilhas das Marés: dois jatos com durações distintas e mirante opcional; Abrigo da Costa: retorno às estruturas de madeira e bandeira. Composição aberta, poucos edifícios, água, recifes, espuma e sinais marítimos. Dois cristais, cinco caixas, três jatos, um checkpoint, dois barcos. Câmera 92–102% nas zonas de maior atenção. Sem requisitos de ferramenta para a saída.
+
+### 1-5 Gruta das Marés · rodada artística 01
+76 × 12 tiles, sendo 56 de rota principal e 20 de câmara secreta. Cinco setores: Veio de Calcário (minério em plataforma baixa), Bancada do Inventor (fabricação), Galeria das Placas (placa do protagonista, retenção de 6 s, grade, caixa e atalho alto), Rocha da Pérola (geodo e entrada opcional), Câmara Secreta (plataformas ascendentes, cristal, caixa e portal de volta). Fundo de rocha, paleta fria, objetos de calcário e cristais do kit existente; a câmara usa a iluminação de gruta existente. A missão do minério/picareta/pérola é autocontida nesta fase; o caminho até a bandeira nunca exige escavação. O runtime ajusta exclusivamente falas da missão quando os três objetos estão no mesmo mapa, sem alterar os protótipos anteriores. Não implementa persistência entre fases. Câmera 93–104%.
+
+### QA R2
+- `node qa/validar-fase.cjs campanha/mundo-1/1-4.json campanha/mundo-1/1-5.json --rota`: bandeiras alcançadas em 1064 e 821 quadros. A rota automatizada não garante domínio de todas as mecânicas.
+- `node qa/mundo-1-r2.cjs`: catálogo, ciclo seguro/aviso/ativo e dano de jato, transporte horizontal, checkpoint; bloqueio de entrada sem ferramenta, coleta de minério, fabricação local, abertura e fechamento de grade por placa, mineração, entrada na câmara, cristal e retorno.
+- Geradores determinísticos: `node campanha/mundo-1/gerar-1-4.cjs` e `node campanha/mundo-1/gerar-1-5.cjs`. Regerar sobrescreve os mapas JSON.
+- Revisão humana, Godot e equilíbrio geral aguardam a rodada conjunta; próximo lote 1-6 e 1-7.
