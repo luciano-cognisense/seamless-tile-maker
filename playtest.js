@@ -610,7 +610,7 @@ function drawScene(g,L,runtime,view,image){
  if(s.buddy)token(s.shield?(Math.sin(s.time*15)>0?'nilo':'nilo2'):'rest',s.buddy.x,s.buddy.y+.074*Math.sin(s.time*5),s.shield?.71:.52,s.face);
  drawHero(g,(s.x-cam)*ts,s.y*ts-vy*zoom,ts,s,runtime.bay,image);
  if(runtime.boss)Guardiao.drawAttacks(g,runtime.boss,cam,camY,ts,s.time);
- Tools.draw(g,runtime.tools,cam,camY,ts);
+ Tools.draw(g,runtime.tools,cam,camY,ts,L.K.cfg.slug==='m1_1_4',s.time);
  if(s.mining)token('pick',s.x+.68*s.face,s.y-.86,.96,s.face,.6-s.mining*3.4);
  if(s.reward&&s.time-s.reward.t<2)token('pearl',s.reward.x,s.reward.y-.66-Math.min(1,s.time-s.reward.t),.93);
 
@@ -685,10 +685,10 @@ function showRecord(farol){
  if(!r.boxes)return;
  el.hidden=false;el.textContent=(r.complete?'100%':r.diamond?'Diamante conquistado':'Concluída')+' · '+r.best+'/'+r.boxes+' caixas · '+r.crystals.length+'/'+r.total+' cristais';
 }
-const campaignMap='campanha/mapa/?v=6#mundo-1';
+const campaignMap='campanha/mapa/?v=7#mundo-1';
 const isEmbeddedCampaign=()=>!!root.campaignRun&&root.parent!==root&&new URLSearchParams(location.search).get('embed')==='1';
 function navigateCampaignMap(){if(isEmbeddedCampaign())root.parent.postMessage({type:'caveaust:map',stage:root.campaignRun.id},location.origin);else location.replace(campaignMap);}
-function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=6'+(isEmbeddedCampaign()?'&embed=1':'');}
+function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=7'+(isEmbeddedCampaign()?'&embed=1':'');}
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});

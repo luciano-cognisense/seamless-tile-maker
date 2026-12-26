@@ -21,7 +21,7 @@
    "#62b8d3",
    "#287da7"
   ],
-  "desc": "Baía das Marés — rodada artística 01",
+  "desc": "Baía das Marés — rodada artística 02: Recifes e travessias",
   "A": {
    "mat": "import",
    "pal": {
@@ -137,7 +137,7 @@
    },
    "objetos": [
     {
-     "id": "enseada_mercado",
+     "id": "m1v_mercado",
      "x": 2.5,
      "y": 6.1,
      "z": "atras",
@@ -250,7 +250,7 @@
      "g": "mare_17.2"
     },
     {
-     "id": "enseada_costa",
+     "id": "m1b_ilhota",
      "x": 23,
      "y": 9.6,
      "z": "atras",
@@ -345,7 +345,7 @@
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1o_reparo",
      "x": 42,
      "y": 5.1,
      "z": "atras",
@@ -590,7 +590,7 @@
      "f": 0
     },
     {
-     "id": "enseada_casa",
+     "id": "m1v_casa",
      "x": 77,
      "y": 6.1,
      "z": "atras",
@@ -674,28 +674,28 @@
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 4,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 12,
      "y": 9.649999999999999,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 21,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 26,
      "y": 9.649999999999999,
      "z": "atras",
@@ -709,14 +709,14 @@
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 39,
      "y": 9.649999999999999,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 46,
      "y": 9.2,
      "z": "atras",
@@ -730,21 +730,21 @@
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 63,
      "y": 9.2,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_a",
      "x": 71,
      "y": 9.649999999999999,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "enseada_recife",
+     "id": "m1b_recife_b",
      "x": 78,
      "y": 9.2,
      "z": "atras",

@@ -187,7 +187,28 @@ function badge(g,x,y,t,text,color){
 }
 function signalLabel(r){const label=r.signalMode==='all'?'E':r.signalMode==='count'?r.required+' de '+r.signalChannels.length:'OU';return label+' · '+Math.min(r.count,r.required)+'/'+r.required+(r.open&&Number.isFinite(r.left)?' · '+Math.ceil(r.left)+' s':'')}
 function drawReceiver(g,system,o,x,y,t){const r=system.signal(o);if(r.signalChannels.length>1)badge(g,x,y,t,signalLabel(r),r.open?'#6df3bc':'#ffd176')}
-function draw(g,system,cam,y,t){
+// Bay-only water rendering. Every active pixel is clipped to the same
+// rectangular hazard used by physics. The timed state remains unchanged.
+function drawBayJet(g,x,py,w,h,t,time){
+ g.save();g.beginPath();g.rect(x-w/2,py-h,w,h);g.clip();
+ const base=g.createLinearGradient(0,py,0,py-h);
+ base.addColorStop(0,'#d8ffffe8');base.addColorStop(.18,'#44cce8db');base.addColorStop(.72,'#80e8f5a8');base.addColorStop(1,'#d4ffff55');
+ g.fillStyle=base;g.fillRect(x-w/2,py-h,w,h);
+ for(let i=0;i<8;i++){
+  const u=(i+.5)/8,xx=x-w/2+w*u,phase=time*4+i*1.7;
+  const shift=Math.sin(phase)*w*.046;
+  g.strokeStyle=i%2?'#eaffffb8':'#167dba88';g.lineWidth=Math.max(1,t*(i%2?.035:.055));g.lineCap='round';
+  g.beginPath();g.moveTo(xx,py);g.bezierCurveTo(xx+shift,py-h*.37,xx-shift,py-h*.7,xx+shift,py-h);g.stroke();
+ }
+ for(let i=0;i<15;i++){
+  const u=(i*0.6180339)%1,v=(time*.85+i*.193)%1,xx=x-w/2+w*u,yy=py-h*v;
+  g.fillStyle=i%3?'#dbffffbd':'#ffffffdc';g.beginPath();g.ellipse(xx,yy,t*(.019+i%3*.007),t*.036,0,0,Math.PI*2);g.fill();
+ }
+ g.fillStyle='#e9ffffc7';for(let i=0;i<9;i++){g.beginPath();g.ellipse(x-w/2+w*(i+.5)/9,py-t*.025,t*.10,t*(.04+.012*Math.sin(time*6+i)),0,0,Math.PI*2);g.fill()}
+ g.strokeStyle='#c5f9ffd9';g.lineWidth=t*.028;g.strokeRect(x-w/2,py-h,w,h);
+ g.restore();
+}
+function draw(g,system,cam,y,t,bayArt=false,time=0){
  for(const p of system.shots){const x=(p.x-cam)*t,py=(p.y-y)*t;g.save();g.strokeStyle='#fff0c290';g.lineWidth=t*.035;g.beginPath();g.moveTo(x-p.vx*t*.04,py-p.vy*t*.04);g.lineTo(x,py);g.stroke();g.restore();drawStone(g,x,py,.115*t)}
  for(const p of system.impacts){g.save();g.strokeStyle='rgba(255,228,152,'+(1-p.age/.48)+')';g.lineWidth=t*.035;g.beginPath();g.arc((p.x-cam)*t,(p.y-y)*t,(.12+p.age*1.5)*t,0,Math.PI*2);g.stroke();g.restore()}
  for(const o of system.fragile){const n=system.damage.get(o)||0;if(!n||n>=strength(o))continue;g.save();g.strokeStyle='#fbdca2';g.lineWidth=t*.035;const x=(o.x-cam)*t,py=(o.y-y)*t;g.beginPath();g.moveTo(x-.24*t,py-.95*t);g.lineTo(x+.12*t,py-.75*t);g.lineTo(x-.17*t,py-.51*t);g.lineTo(x+.23*t,py-.24*t);g.stroke();g.restore()}
@@ -205,7 +226,7 @@ function draw(g,system,cam,y,t){
   g.save();g.fillStyle=live?'#6df3bc':'#c9a66a';g.fillRect(x-.42*t,py-.035*t,.84*t,.065*t);g.restore();badge(g,x,py-.28*t,t,channel(o)+(left!=null?' · '+Math.ceil(left)+' s':''),live?'#6df3bc':'#ffd176');
  }
  for(const o of system.hazards){const c=hazardConfig(o),r=system.hazardStatus(o),x=(o.x-cam)*t,py=(o.y-y)*t,w=c.hazardWidth*t,h=c.hazardHeight*t;
-  g.save();if(r.state==='active'){const grad=g.createLinearGradient(0,py,0,py-h);grad.addColorStop(0,'#c8faffcc');grad.addColorStop(.45,'#45d4f3bb');grad.addColorStop(1,'#8ee9ff33');g.fillStyle=grad;g.fillRect(x-w/2,py-h,w,h);g.strokeStyle='#c6f9ff';g.lineWidth=t*.045;for(let i=1;i<6;i++){const xx=x-w/2+w*i/6;g.beginPath();g.moveTo(xx,py);g.lineTo(xx+.03*t,py-h*(.8+.16*Math.sin(i)));g.stroke()}}
+  g.save();if(r.state==='active'&&bayArt)drawBayJet(g,x,py,w,h,t,time);else if(r.state==='active'){const grad=g.createLinearGradient(0,py,0,py-h);grad.addColorStop(0,'#c8faffcc');grad.addColorStop(.45,'#45d4f3bb');grad.addColorStop(1,'#8ee9ff33');g.fillStyle=grad;g.fillRect(x-w/2,py-h,w,h);g.strokeStyle='#c6f9ff';g.lineWidth=t*.045;for(let i=1;i<6;i++){const xx=x-w/2+w*i/6;g.beginPath();g.moveTo(xx,py);g.lineTo(xx+.03*t,py-h*(.8+.16*Math.sin(i)));g.stroke()}}
   else if(r.state==='warning'){g.fillStyle='#ffd17688';g.fillRect(x-w/2,py-.12*t,w,.12*t);g.strokeStyle='#ffd176';g.setLineDash([t*.13,t*.10]);g.strokeRect(x-w/2,py-h,w,h)}
   g.restore();badge(g,x,py-h-.15*t,t,r.state==='disabled'?'BLOQUEADO':r.state==='warning'?'ATENÇÃO':r.state==='active'?'JATO':Math.ceil(r.left)+' s',r.state==='disabled'?'#6df3bc':r.state==='safe'?'#a9e0e8':'#ffd176');
  }
