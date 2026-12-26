@@ -1,6 +1,6 @@
 # Caveaust Studio · Seamless Tile Maker
 
-[Editor de fases](https://luciano-cognisense.github.io/seamless-tile-maker/#travessia) · [Jogar a Travessia da Enseada](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=travessia) · [Projeto Godot](https://luciano-cognisense.github.io/seamless-tile-maker/enseada/Travessia_Godot.zip)
+[Editor de fases](https://luciano-cognisense.github.io/seamless-tile-maker/#travessia) · [Jogar a Travessia da Enseada](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=travessia) · [Projeto Godot anterior](https://luciano-cognisense.github.io/seamless-tile-maker/enseada/Travessia_Godot.zip)
 
 A fase 1 do Mundo 1 tem seis trechos. Use as setas ou A/D para andar. Segure espaço para um salto alto, solte antes para um salto curto. Baixo + espaço permite descer de uma passarela. A bandeira azul é o ponto de retorno, a vermelha é a chegada.
 
@@ -47,6 +47,15 @@ Selecione uma grade ou uma plataforma móvel acionada por canal. Em **Canais de 
 Vários interruptores do mesmo canal produzem um único sinal (OU dentro do canal); a contagem considera canais distintos, não a quantidade de impactos. As regras podem misturar interruptores permanentes, alternados e temporizados. Se uma entrada expirar, a condição é reavaliada: grades fecham quando a passagem está livre e plataformas pausam no ponto atual. O contador do receptor indica o progresso da condição e, quando aplicável, o tempo até deixar de ser satisfeita. A vista de colisões mostra os vínculos do mecanismo selecionado; o inspetor indica canais sem emissores no trecho. Projetos anteriores mantêm a regra OU com seu canal original.
 
 O circuito possui uma grade E com um sinal permanente e um temporizado, uma plataforma que exige dois de três sinais e uma grade OU. A combinação também funciona na exportação F5 para Godot.
+
+### Campanha · integração dos mecanismos
+
+- **1-1 — Travessia da Enseada:** pedras logo no início, barreira de dois impactos junto à caixa do deque elevado, plataforma horizontal acionada por `regata` e plataforma vertical com condição E (`vento-sul` permanente + `vento-norte` temporizado por 10 s).
+- **1-2 — O Caminho do Farol:** pedras no início, grade da alcova com condição 2 de 3 (`gruta-A` permanente, `gruta-B` alternado, `gruta-C` temporizado por 6 s), e plataforma horizontal com condição OU (`cais-esquerda` permanente ou `cais-direita` temporizado por 8 s).
+- O terreno, as caixas, cristais, moedas, elevadores originais, picareta e progressão da gruta foram preservados. As rotas principais continuam sem novas exigências de sinal; os mecanismos incentivam a exploração de percursos alternativos e recompensas.
+- O protótipo da gruta inclui os mesmos mecanismos da parte exterior. O teste `node experiments/w1_visual/campanha.cjs` verifica os mecanismos nos mapas reais.
+
+O pacote ZIP estático da biblioteca é de uma versão anterior. Para usar as mecânicas atuais no Godot, abra cada fase em **Editar fase** e gere o ZIP F5 pelo exportador.
 
 ### Testar a fase que você está editando no Godot
 

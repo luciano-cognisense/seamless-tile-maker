@@ -43,7 +43,8 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
   return {...cfg,required,count,open,left:open?[...values].sort((a,b)=>b-a)[required-1]:0,values};
  }
  const combined=o=>receiverConfig(o).signalChannels.length>1;
- const comboFor=t=>receivers.filter(r=>combined(r)&&linked(t,r));
+ const linksFor=t=>receivers.filter(r=>linked(t,r));
+ const comboFor=t=>linksFor(t).filter(combined);
  function syncGates(){
   for(const o of locks){
    const state=signal(o),open=state.open,b=gateBounds.get(o);
@@ -67,7 +68,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    active.add(o);
    if(m==='timed')remaining.set(o,duration(o));
    if(receivers.some(g=>linked(o,g)))s.discoveries.add('interruptor:'+channel(o));
-   tell(m==='timed'?'Passagem aberta por '+duration(o)+' s!':'Interruptor '+channel(o)+' ativado!');
+   tell(m==='timed'?'Sinal ativo por '+duration(o)+' s!':'Interruptor '+channel(o)+' ativado!');
   }
   syncGates();
   const combo=comboFor(o)[0];if(combo){const r=signal(combo);tell('Canal '+channel(o)+(active.has(o)?' ativo':' desligado')+' · '+(r.open?'Mecanismo liberado!':r.count+'/'+r.required+' sinais necessários.'))}
@@ -129,7 +130,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    if(dead)shots.splice(i,1);
   }
  }
- return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,signal,comboFor,powered:o=>movingConfig(o).moveTrigger==='always'||signal(o).open,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
+ return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,signal,linksFor,comboFor,powered:o=>movingConfig(o).moveTrigger==='always'||signal(o).open,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
 }
 function drawStone(g,x,y,r){
  g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
@@ -172,7 +173,7 @@ function draw(g,system,cam,y,t){
    g.save();g.strokeStyle=color;g.lineWidth=t*.045;g.beginPath();g.arc(x,py,.38*t,-Math.PI/2,-Math.PI/2+Math.PI*2*(left==null?1:left/duration(o)));g.stroke();g.restore();
    badge(g,x,py-.57*t,t,left==null?duration(o)+' s':Math.ceil(left)+' s',color);
   }else if(m==='toggle')badge(g,x,py-.57*t,t,active?'LIG.':'DESL.','#71e4e4');
-  if(system.comboFor(o).length)badge(g,x,py-(m==='permanent'?.57:.92)*t,t,channel(o),active?'#6df3bc':'#a9e0e8');
+  if(system.linksFor(o).length)badge(g,x,py-(m==='permanent'?.57:.92)*t,t,channel(o),active?'#6df3bc':'#a9e0e8');
  }
  for(const o of system.locks){
   const x=(o.x-cam)*t,py=(o.y-y-2.66)*t,time=system.gateTimers.get(o);

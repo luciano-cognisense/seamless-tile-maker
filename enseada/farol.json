@@ -94,7 +94,7 @@
  "atual": 0,
  "fases": [
   {
-   "designVersion": 2,
+   "designVersion": 3,
    "zonasCamera": [
     {
      "nome": "Lanterna do Farol",
@@ -1054,6 +1054,103 @@
      "y": 8,
      "z": "frente",
      "f": 0
+    },
+    {
+     "id": "cv_stone",
+     "x": 2.05,
+     "y": 20.55,
+     "z": "frente",
+     "f": 0
+    },
+    {
+     "id": "cv_target",
+     "x": 26.55,
+     "y": 16.35,
+     "z": "frente",
+     "f": 0,
+     "channel": "gruta-A",
+     "switchMode": "permanent",
+     "duration": 4
+    },
+    {
+     "id": "cv_target",
+     "x": 28.35,
+     "y": 16.35,
+     "z": "frente",
+     "f": 0,
+     "channel": "gruta-B",
+     "switchMode": "toggle",
+     "duration": 4
+    },
+    {
+     "id": "cv_target",
+     "x": 30.3,
+     "y": 17.35,
+     "z": "frente",
+     "f": 0,
+     "channel": "gruta-C",
+     "switchMode": "timed",
+     "duration": 6
+    },
+    {
+     "id": "cv_shutter",
+     "x": 31.75,
+     "y": 18,
+     "z": "frente",
+     "f": 0,
+     "channel": "gruta-A",
+     "signalChannels": [
+      "gruta-A",
+      "gruta-B",
+      "gruta-C"
+     ],
+     "signalMode": "count",
+     "signalCount": 2,
+     "hit": {
+      "kind": "solid",
+      "w": 0.64,
+      "h": 2.5,
+      "x": 0,
+      "y": -1.25
+     }
+    },
+    {
+     "id": "cv_target",
+     "x": 54.2,
+     "y": 10.35,
+     "z": "frente",
+     "f": 0,
+     "channel": "cais-esquerda",
+     "switchMode": "permanent",
+     "duration": 4
+    },
+    {
+     "id": "cv_target",
+     "x": 61.7,
+     "y": 11.35,
+     "z": "frente",
+     "f": 0,
+     "channel": "cais-direita",
+     "switchMode": "timed",
+     "duration": 8
+    },
+    {
+     "id": "cv_moving",
+     "x": 57.6,
+     "y": 10.1,
+     "z": "frente",
+     "f": 0,
+     "moveAxis": "x",
+     "moveRange": 4,
+     "movePeriod": 7,
+     "moveTrigger": "channel",
+     "channel": "cais-esquerda",
+     "signalChannels": [
+      "cais-esquerda",
+      "cais-direita"
+     ],
+     "signalMode": "any",
+     "signalCount": 1
     }
    ]
   }

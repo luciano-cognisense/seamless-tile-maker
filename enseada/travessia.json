@@ -93,7 +93,7 @@
   "atual": 0,
   "fases": [
     {
-      "designVersion": 2,
+      "designVersion": 3,
       "zonasCamera": [
         {
           "nome": "Mercado da Maré",
@@ -1601,6 +1601,93 @@
           "y": 5,
           "z": "frente",
           "f": 0
+        },
+        {
+          "id": "cv_stone",
+          "x": 2.05,
+          "y": 5.6,
+          "z": "frente",
+          "f": 0
+        },
+        {
+          "id": "cv_fragile",
+          "x": 21.1,
+          "y": 4,
+          "z": "frente",
+          "f": 0,
+          "strength": 2,
+          "hit": {
+            "kind": "solid",
+            "w": 0.65,
+            "h": 1.25,
+            "x": 0,
+            "y": -0.625
+          }
+        },
+        {
+          "id": "cv_target",
+          "x": 31.3,
+          "y": 5.35,
+          "z": "frente",
+          "f": 0,
+          "channel": "regata",
+          "switchMode": "permanent",
+          "duration": 4
+        },
+        {
+          "id": "cv_moving",
+          "x": 33.5,
+          "y": 5.5,
+          "z": "frente",
+          "f": 0,
+          "moveAxis": "x",
+          "moveRange": 11,
+          "movePeriod": 10,
+          "moveTrigger": "channel",
+          "channel": "regata",
+          "signalChannels": [
+            "regata"
+          ],
+          "signalMode": "any",
+          "signalCount": 1
+        },
+        {
+          "id": "cv_target",
+          "x": 64.5,
+          "y": 4.35,
+          "z": "frente",
+          "f": 0,
+          "channel": "vento-sul",
+          "switchMode": "permanent",
+          "duration": 4
+        },
+        {
+          "id": "cv_target",
+          "x": 68.45,
+          "y": 6.35,
+          "z": "frente",
+          "f": 0,
+          "channel": "vento-norte",
+          "switchMode": "timed",
+          "duration": 10
+        },
+        {
+          "id": "cv_moving",
+          "x": 70.5,
+          "y": 6.65,
+          "z": "frente",
+          "f": 0,
+          "moveAxis": "y",
+          "moveRange": -3.5,
+          "movePeriod": 7,
+          "moveTrigger": "channel",
+          "channel": "vento-sul",
+          "signalChannels": [
+            "vento-sul",
+            "vento-norte"
+          ],
+          "signalMode": "all",
+          "signalCount": 1
         }
       ]
     }
