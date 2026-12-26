@@ -129,3 +129,8 @@ QA: comparação de superfícies e camada de colisão antes/depois idênticas; `
 3. 1-4: abrir áreas de mar e dar leitura distinta a recife, balsa e jatos, com espaço visual de antecipação.
 4. 1-5: aumentar a transição costa/gruta e contrastar iluminação fria versus exterior.
 5. 1-8: fortalecer identidade de fortificação antiga e transição para a arena. Revisar depois as nove fases em conjunto.
+
+## R6 — rodada artística 02 · 1-1 Travessia da Enseada
+Quatro construções originais em WebP com transparência e pivô de base (casa dos pescadores, abrigo de redes, mercado e farol), coerentes com os marcos de Costa dos Pescadores no mapa mundial. Cada marco substitui uma instância decorativa existente na vila, cais, mercado e chegada; o abrigo de redes fica atrás do percurso. O varal e mirante conservam os objetos menores do kit e a geometria original. As novas artes estão no catálogo do editor para reutilização e consumidas pela mesma renderização e exportador de objetos; a exportação Godot não foi executada nesta rodada.
+A gradação de cenário utiliza CostaContrast, preservando a distinção dos elementos jogáveis. Revisão 3 da fase. Reproduzir com `node campanha/mundo-1/gerar-1-1.cjs`, `node campanha/mundo-1/arte-1-1.cjs`, `node campanha/mundo-1/arte-1-1-r2.cjs`.
+QA: quatro sprites validados; comparação direta com a revisão anterior confirma camadas, marcadores, sectores, câmera e superfícies idênticos. `node qa/mundo-1-arte-r2.cjs`, `node qa/mundo-1-1.cjs`, `node qa/mundo-1-r1.cjs`, `node qa/world-map.cjs` e `node qa/validar-fase.cjs campanha/mundo-1/1-1.json --rota` aprovados. Rota automática permanece em 942 quadros. Próxima revisão: 1-2 Caminho do Farol.

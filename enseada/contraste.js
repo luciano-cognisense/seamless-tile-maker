@@ -16,7 +16,7 @@
  ]);
  // Retain the local colour of distant scenery while compressing its value
  // range. Keep water FX, traversable boats, decks and tiles in natural light.
- const setDressing=/^(enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
+ const setDressing=/^(m1v_(casa|redes|mercado|farol)|enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
  function atmosphere(canvas,far,dusk=false){
   const g=canvas.getContext('2d'),img=g.getImageData(0,0,canvas.width,canvas.height),d=img.data;
   // Restore warm lit surfaces, with a cool fill in the shadows. Leave the

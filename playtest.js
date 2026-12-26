@@ -685,10 +685,10 @@ function showRecord(farol){
  if(!r.boxes)return;
  el.hidden=false;el.textContent=(r.complete?'100%':r.diamond?'Diamante conquistado':'Concluída')+' · '+r.best+'/'+r.boxes+' caixas · '+r.crystals.length+'/'+r.total+' cristais';
 }
-const campaignMap='campanha/mapa/?v=3#mundo-1';
+const campaignMap='campanha/mapa/?v=4#mundo-1';
 const isEmbeddedCampaign=()=>!!root.campaignRun&&root.parent!==root&&new URLSearchParams(location.search).get('embed')==='1';
 function navigateCampaignMap(){if(isEmbeddedCampaign())root.parent.postMessage({type:'caveaust:map',stage:root.campaignRun.id},location.origin);else location.replace(campaignMap);}
-function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=3'+(isEmbeddedCampaign()?'&embed=1':'');}
+function campaignNextUrl(next){return root.CaveCampaign.play(next)+'&map=4'+(isEmbeddedCampaign()?'&embed=1':'');}
 function finish(){
  const farol=runtime.farol;
  summary=record(runtime,root.bayRun&&!root.toolsRun?loadRecord(farol):{});

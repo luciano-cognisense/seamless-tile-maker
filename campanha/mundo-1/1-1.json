@@ -21,7 +21,7 @@
    "#167ad4",
    "#025693"
   ],
-  "desc": "Travessia da Enseada — rodada artística 01",
+  "desc": "Travessia da Enseada — rodada artística 02: Vila dos Pescadores",
   "A": {
    "mat": "import",
    "pal": {
@@ -206,7 +206,7 @@
    ],
    "objetos": [
     {
-     "id": "enseada_casa",
+     "id": "m1v_casa",
      "x": 3.1,
      "y": 6.12,
      "z": "atras",
@@ -297,10 +297,10 @@
      "f": 0
     },
     {
-     "id": "enseada_rede",
+     "id": "m1v_redes",
      "x": 16,
      "y": 5.17,
-     "z": "meio",
+     "z": "atras",
      "f": 0
     },
     {
@@ -509,7 +509,7 @@
      "f": 0
     },
     {
-     "id": "enseada_mercado",
+     "id": "m1v_mercado",
      "x": 43,
      "y": 6.14,
      "z": "atras",
@@ -728,7 +728,7 @@
      "f": 0
     },
     {
-     "id": "enseada_farol",
+     "id": "m1v_farol",
      "x": 71.9,
      "y": 6.09,
      "z": "atras",
