@@ -21,7 +21,7 @@
    "#9ab9d6",
    "#386c82"
   ],
-  "desc": "Encosta dos Ventos — primeira rodada",
+  "desc": "Encosta dos Ventos — rodada artística 02: Mirantes e moinhos",
   "A": {
    "mat": "import",
    "pal": {
@@ -99,14 +99,14 @@
    "rows": 21,
    "objetos": [
     {
-     "id": "luz_casa",
+     "id": "m1e_casa",
      "x": 3.4,
      "y": 16.08,
      "z": "atras",
      "f": 1
     },
     {
-     "id": "luz_jardim",
+     "id": "m1e_cipreste",
      "x": 5.8,
      "y": 16.1,
      "z": "atras",
@@ -238,14 +238,14 @@
      "f": 0
     },
     {
-     "id": "luz_pedra",
+     "id": "m1e_cipreste",
      "x": 19.5,
      "y": 14.04,
      "z": "atras",
      "f": 0
     },
     {
-     "id": "enseada_guincho",
+     "id": "m1e_mirante",
      "x": 22,
      "y": 14.08,
      "z": "atras",
@@ -304,7 +304,7 @@
      "duration": 6
     },
     {
-     "id": "luz_jardim",
+     "id": "m1e_cipreste",
      "x": 40.8,
      "y": 12.08,
      "z": "atras",
@@ -318,7 +318,7 @@
      "f": 0
     },
     {
-     "id": "luz_torre",
+     "id": "m1e_moinho",
      "x": 45.5,
      "y": 12.1,
      "z": "atras",
@@ -416,7 +416,7 @@
      "f": 0
     },
     {
-     "id": "luz_pedra",
+     "id": "m1e_cipreste",
      "x": 50.2,
      "y": 10.08,
      "z": "atras",
@@ -430,7 +430,7 @@
      "f": 0
     },
     {
-     "id": "enseada_rede",
+     "id": "m1e_mirante",
      "x": 60.6,
      "y": 7.17,
      "z": "atras",
@@ -580,7 +580,7 @@
      "f": 0
     },
     {
-     "id": "enseada_folhas",
+     "id": "m1e_cipreste",
      "x": 66.7,
      "y": 8.1,
      "z": "atras",
@@ -594,7 +594,7 @@
      "f": 0
     },
     {
-     "id": "luz_torre",
+     "id": "m1e_moinho",
      "x": 74.8,
      "y": 6.06,
      "z": "atras",

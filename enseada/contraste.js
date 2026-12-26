@@ -16,7 +16,7 @@
  ]);
  // Retain the local colour of distant scenery while compressing its value
  // range. Keep water FX, traversable boats, decks and tiles in natural light.
- const setDressing=/^(m1c_(armazem|guindaste|guincho|vigia)|m1g_(arco|teto|minerais|estalagmites)|m1b_(recife_a|recife_b|ilhota)|m1o_(oficina|varal|deposito|reparo)|m1f_(rocha|ponta|gruta|sala)|m1v_(casa|redes|mercado|farol)|enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
+ const setDressing=/^(m1e_(casa|cipreste|mirante|moinho)|m1c_(armazem|guindaste|guincho|vigia)|m1g_(arco|teto|minerais|estalagmites)|m1b_(recife_a|recife_b|ilhota)|m1o_(oficina|varal|deposito|reparo)|m1f_(rocha|ponta|gruta|sala)|m1v_(casa|redes|mercado|farol)|enseada_(casa|mercado|carga|peixes|costa|arco|farol|guincho|folhas|palma|festao|flutuador|rede|amarra|cunho|recife)|luz_(grua|casa|jardim|gruta|cristal|lanterna|sala|base|rocha|pedra|ponta))$/;
  function atmosphere(canvas,far,dusk=false){
   const g=canvas.getContext('2d'),img=g.getImageData(0,0,canvas.width,canvas.height),d=img.data;
   // Restore warm lit surfaces, with a cool fill in the shadows. Leave the
