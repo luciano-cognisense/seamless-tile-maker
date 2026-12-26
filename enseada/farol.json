@@ -94,7 +94,7 @@
  "atual": 0,
  "fases": [
   {
-   "designVersion": 3,
+   "designVersion": 4,
    "zonasCamera": [
     {
      "nome": "Lanterna do Farol",
@@ -1151,6 +1151,33 @@
      ],
      "signalMode": "any",
      "signalCount": 1
+    },
+    {
+     "id": "cv_plate",
+     "x": 10.75,
+     "y": 20,
+     "z": "frente",
+     "f": 0,
+     "channel": "mare-calma",
+     "plateActor": "player",
+     "plateHold": 6
+    },
+    {
+     "id": "cv_hazard",
+     "x": 12.5,
+     "y": 20,
+     "z": "frente",
+     "f": 0,
+     "hazardWidth": 1.25,
+     "hazardHeight": 1.5,
+     "hazardSafe": 4,
+     "hazardWarn": 1,
+     "hazardActive": 1.25,
+     "hazardTrigger": "channel",
+     "channel": "mare-calma",
+     "signalChannels": [
+      "mare-calma"
+     ]
     }
    ]
   }

@@ -113,9 +113,11 @@ function scene({patrols,tide,farol,lv,prefix,key,T,layers,map,order,water,par,li
   const group=o.g?' groups=['+q('montagem_'+o.g)+']':'';
   nodes.push('[node name="'+name+'" '+(body?'type="'+(lift||moving||floating?'AnimatableBody2D':'StaticBody2D')+'"':'instance='+art)+' parent="Objetos"'+group+']','position = '+vec((route?.x0??o.x)*T,(route?.y0??o.y)*T),'z_index = '+z);
   if(patrols?.has(o))nodes.push('metadata/patrulha = '+q(patrols.get(o)));
-  if(['cv_stone','cv_target','cv_shutter','cv_caixa','cv_fragile','cv_moving'].includes(o.id))nodes.push('metadata/mecanismo = '+q(o.id),'metadata/canal = '+q(root.CaveTools.channel(o)));
-  if(['cv_shutter','cv_moving'].includes(o.id)){const c=root.CaveTools.receiverConfig(o);nodes.push('metadata/canais = '+q(c.signalChannels),'metadata/regra = '+q(c.signalMode),'metadata/quantidade = '+c.signalCount);}
+  if(['cv_stone','cv_target','cv_shutter','cv_caixa','cv_fragile','cv_moving','cv_plate','cv_hazard'].includes(o.id))nodes.push('metadata/mecanismo = '+q(o.id),'metadata/canal = '+q(root.CaveTools.channel(o)));
+  if(['cv_shutter','cv_moving','cv_hazard'].includes(o.id)){const c=root.CaveTools.receiverConfig(o);nodes.push('metadata/canais = '+q(c.signalChannels),'metadata/regra = '+q(c.signalMode),'metadata/quantidade = '+c.signalCount);}
   if(o.id==='cv_target')nodes.push('metadata/modo = '+q(root.CaveTools.mode(o)),'metadata/duracao = '+num(root.CaveTools.duration(o)));
+  if(o.id==='cv_plate'){const c=root.CaveTools.plateConfig(o);nodes.push('metadata/ator = '+q(c.plateActor),'metadata/retencao = '+num(c.plateHold));}
+  if(o.id==='cv_hazard'){const c=root.CaveTools.hazardConfig(o);nodes.push('metadata/jato = '+q(c));}
   if(o.id==='cv_fragile')nodes.push('metadata/resistencia = '+root.CaveTools.strength(o));
   if(patrols?.get(o)?.kind&&!body)nodes.push("script = "+ref('Script','objetos/fauna.gd'),"tile = "+num(T));
   if(o.f&&!moving)nodes.push('scale = Vector2(-1, 1)');

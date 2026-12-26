@@ -1,8 +1,8 @@
 // Units: tiles and seconds. Independent tools, no change to the ore/pearl quest.
 (function(root){
 'use strict';
-const STONE='cv_stone',TARGET='cv_target',LOCK='cv_shutter',FRAGILE='cv_fragile',MOVING='cv_moving';
-const ids=[STONE,TARGET,LOCK,FRAGILE,MOVING],channel=o=>String(o.channel||'A').trim().slice(0,24)||'A';
+const STONE='cv_stone',TARGET='cv_target',LOCK='cv_shutter',FRAGILE='cv_fragile',MOVING='cv_moving',PLATE='cv_plate',HAZARD='cv_hazard';
+const ids=[STONE,TARGET,LOCK,FRAGILE,MOVING,PLATE,HAZARD],channel=o=>String(o.channel||'A').trim().slice(0,24)||'A';
 const hit={kind:'solid',w:.64,h:2.5,x:0,y:-1.25};
 const fragileHit={kind:'solid',w:.65,h:1.25,x:0,y:-.625};
 const strength=o=>Math.max(1,Math.min(3,Math.round(Number(o.strength)||2)));
@@ -25,19 +25,28 @@ function movingRoute(o,W,H,seam=W){
  const x=clamp(o.x,lo+.8,hi-.8),y=clamp(o.y,1,H-.15);
  return {...c,x0:x,y0:y,dx:c.moveAxis==='x'?clamp(x+c.moveRange,lo+.8,hi-.8)-x:0,dy:c.moveAxis==='y'?clamp(y+c.moveRange,1,H-.15)-y:0};
 }
-function details(o){return ids.includes(o.id)?{...([TARGET,LOCK].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit},...receiverConfig(o)}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{})}:{}}
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const number=(v,d,a,b)=>Number.isFinite(Number(v))?clamp(Number(v),a,b):d;
+const emitter=o=>[TARGET,PLATE].includes(o.id);
+const plateConfig=o=>({plateActor:['player','enemy'].includes(o.plateActor)?o.plateActor:'both',plateHold:number(o.plateHold,0,0,8)});
+function hazardConfig(o){return {hazardWidth:number(o.hazardWidth,1.25,.75,4),hazardHeight:number(o.hazardHeight,1.8,.5,3),hazardSafe:number(o.hazardSafe,3,1,12),hazardWarn:number(o.hazardWarn,1,.6,4),hazardActive:number(o.hazardActive,1.5,.5,5),hazardTrigger:o.hazardTrigger==='channel'?'channel':'always',...receiverConfig(o)}}
+const receiver=o=>o.id===LOCK||(o.id===MOVING&&movingConfig(o).moveTrigger==='channel')||(o.id===HAZARD&&hazardConfig(o).hazardTrigger==='channel');
+function hazardState(o,clock){const c=hazardConfig(o),cycle=c.hazardSafe+c.hazardWarn+c.hazardActive,t=((clock%cycle)+cycle)%cycle;
+ return t<c.hazardSafe?{state:'safe',left:c.hazardSafe-t}:t<c.hazardSafe+c.hazardWarn?{state:'warning',left:c.hazardSafe+c.hazardWarn-t}:{state:'active',left:cycle-t}}
+function details(o){return ids.includes(o.id)?{...([TARGET,LOCK,PLATE].includes(o.id)?{channel:channel(o)}:{}),...(o.id===TARGET?{switchMode:mode(o),duration:duration(o)}:{}),...(o.id===LOCK?{hit:{...hit},...receiverConfig(o)}:{}),...(o.id===FRAGILE?{hit:{...fragileHit},strength:strength(o)}:{}),...(o.id===MOVING?movingConfig(o):{}),...(o.id===PLATE?plateConfig(o):{}),...(o.id===HAZARD?hazardConfig(o):{})}:{}}
 function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,tell,distract=()=>false,moving=[],sameSide=()=>true,region=()=>0}){
  const targets=objects.filter(o=>o.id===TARGET),locks=objects.filter(o=>o.id===LOCK),stones=objects.filter(o=>o.id===STONE);
+ const plates=objects.filter(o=>o.id===PLATE),hazards=objects.filter(o=>o.id===HAZARD),pressedPlates=new Set(),hazardClocks=new Map(hazards.map(o=>[o,0]));
  const fragile=objects.filter(o=>o.id===FRAGILE),damage=new Map(),impacts=[];
  const shots=[],active=new Set(),remaining=new Map(),pending=new Set(),gateTimers=new Map();
- const receivers=objects.filter(o=>o.id===LOCK||(o.id===MOVING&&movingConfig(o).moveTrigger==='channel'));
+ const receivers=objects.filter(receiver);
  const gateBounds=new Map(bounds.filter(b=>b.source.id===LOCK).map(b=>[b.source,b]));
  const linked=(a,b)=>receiverConfig(b).signalChannels.includes(channel(a))&&region(a.x)===region(b.x);
  function signal(o){
   const cfg=receiverConfig(o),required=cfg.signalMode==='all'?cfg.signalChannels.length:cfg.signalMode==='count'?cfg.signalCount:1;
   const values=cfg.signalChannels.map(name=>{
-   const sources=targets.filter(t=>active.has(t)&&region(t.x)===region(o.x)&&channel(t)===name);
-   return sources.length?Math.max(...sources.map(t=>mode(t)==='timed'?(remaining.get(t)||0):Infinity)):0;
+   const sources=[...targets,...plates].filter(t=>active.has(t)&&region(t.x)===region(o.x)&&channel(t)===name);
+   return sources.length?Math.max(...sources.map(t=>mode(t)==='timed'||(t.id===PLATE&&!pressedPlates.has(t))?(remaining.get(t)||0):Infinity)):0;
   });
   const count=values.filter(v=>v>0).length,open=count>=required;
   return {...cfg,required,count,open,left:open?[...values].sort((a,b)=>b-a)[required-1]:0,values};
@@ -82,6 +91,21 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
   }
   syncGates();
  }
+ function updatePlates(){
+  for(const o of plates){
+   const c=plateConfig(o),on=(x,y)=>region(x)===region(o.x)&&Math.abs(x-o.x)<.55&&Math.abs(y-o.y)<.16;
+   const pressed=(c.plateActor!=='enemy'&&s.ground&&on(s.x,s.y))||(c.plateActor!=='player'&&enemies.some(e=>!e.dead&&!e.kind&&on(e.x,e.y)));
+   if(pressed){pressedPlates.add(o);active.add(o);remaining.delete(o)}
+   else if(pressedPlates.delete(o)){if(c.plateHold>0)remaining.set(o,c.plateHold);else active.delete(o)}
+  }
+  syncGates();
+ }
+ function hazardStatus(o){return hazardConfig(o).hazardTrigger==='channel'&&signal(o).open?{state:'disabled',left:Infinity}:hazardState(o,hazardClocks.get(o)||0)}
+ function updateHazards(dt){for(const o of hazards){
+  if(hazardConfig(o).hazardTrigger==='channel'&&signal(o).open)hazardClocks.set(o,0);
+  else {const c=hazardConfig(o);hazardClocks.set(o,((hazardClocks.get(o)||0)+dt)%(c.hazardSafe+c.hazardWarn+c.hazardActive))}
+ }}
+ function hazardContact(){return hazards.find(o=>{const c=hazardConfig(o);return sameSide(o.x)&&hazardStatus(o).state==='active'&&Math.abs(s.x-o.x)<c.hazardWidth/2+.23&&s.y>o.y-c.hazardHeight&&s.y-.78<o.y})}
  function impact(p){
   impacts.push({x:p.x,y:p.y,age:0});let heard=false;
   for(const e of enemies)if(sameSide(e.x)&&distract(e,p.x,p.y))heard=true;
@@ -89,7 +113,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
  }
  s.tools=new Set();s.throwHeld=false;s.throwCooldown=0;
  function step(dt,keys){
-  updateTimers(dt);
+  updateTimers(dt);updatePlates();updateHazards(dt);
   for(let i=impacts.length-1;i>=0;i--){impacts[i].age+=dt;if(impacts[i].age>.48)impacts.splice(i,1)}
   for(const o of stones)if(!s.used.has(o)&&sameSide(o.x)&&Math.abs(s.x-o.x)<.6&&Math.abs(s.y-.35-o.y)<.7){
    s.tools.add('stone');s.used.add(o);tell('Pedras encontradas! F ou Arremessar. ↑ mira alta; ↓ mira baixa.');
@@ -130,7 +154,7 @@ function create(objects,s,{solid,platform=()=>false,bounds,boxes,enemies,smash,t
    if(dead)shots.splice(i,1);
   }
  }
- return {shots,active,targets,locks,stones,fragile,damage,impacts,remaining,pending,gateTimers,signal,linksFor,comboFor,powered:o=>movingConfig(o).moveTrigger==='always'||signal(o).open,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
+ return {shots,active,targets,locks,stones,plates,hazards,pressedPlates,hazardStatus,hazardContact,fragile,damage,impacts,remaining,pending,gateTimers,signal,linksFor,comboFor,powered:o=>movingConfig(o).moveTrigger==='always'||signal(o).open,step,clear(){shots.length=0;impacts.length=0;s.throwHeld=false}};
 }
 function drawStone(g,x,y,r){
  g.save();g.translate(x,y);g.scale(r,r);g.beginPath();g.moveTo(-.92,.2);g.lineTo(-.6,-.7);g.lineTo(.23,-.94);g.lineTo(.91,-.2);g.lineTo(.62,.8);g.lineTo(-.24,.94);g.closePath();
@@ -147,6 +171,8 @@ const art=[
   g.strokeStyle='#352a24';g.lineWidth=3;g.beginPath();g.moveTo(34,21);g.lineTo(25,42);g.lineTo(39,60);g.lineTo(26,75);g.lineTo(33,94);g.stroke();
   g.strokeStyle='#ffe3a3';g.lineWidth=1;g.stroke();
  }}, 
+ {id:PLATE,nome:'Placa de pressão',cat:'mecanismo',z:'frente',fw:106,fh:24,anc:[53,8],draw(g){g.fillStyle='#243740';g.fillRect(0,8,106,16);g.fillStyle='#b08748';g.fillRect(2,6,102,8);g.fillStyle='#f4d18b';g.fillRect(7,3,92,5);g.fillStyle='#345f63';g.fillRect(36,1,34,5)}},
+ {id:HAZARD,nome:'Jato de maré temporizado',cat:'mecanismo',z:'frente',fw:120,fh:36,anc:[60,10],draw(g){g.fillStyle='#233c46';g.fillRect(1,8,118,28);g.fillStyle='#b99b68';g.fillRect(4,5,112,12);for(let x=10;x<112;x+=15){g.fillStyle='#3a5358';g.fillRect(x,7,9,6)}g.fillStyle='#93e3ef';g.fillRect(48,1,24,4)}},
  {id:MOVING,nome:'Plataforma móvel',cat:'mecanismo',z:'frente',fw:154,fh:45,anc:[77,0],draw(g){
   g.fillStyle='#3e2d26';g.fillRect(1,0,152,23);
   const a=g.createLinearGradient(0,0,0,25);a.addColorStop(0,'#ffe0a0');a.addColorStop(.18,'#d8a05d');a.addColorStop(.9,'#9a5c37');g.fillStyle=a;g.fillRect(3,2,148,18);
@@ -175,6 +201,14 @@ function draw(g,system,cam,y,t){
   }else if(m==='toggle')badge(g,x,py-.57*t,t,active?'LIG.':'DESL.','#71e4e4');
   if(system.linksFor(o).length)badge(g,x,py-(m==='permanent'?.57:.92)*t,t,channel(o),active?'#6df3bc':'#a9e0e8');
  }
+ for(const o of system.plates){const x=(o.x-cam)*t,py=(o.y-y)*t,live=system.active.has(o),left=system.remaining.get(o);
+  g.save();g.fillStyle=live?'#6df3bc':'#c9a66a';g.fillRect(x-.42*t,py-.035*t,.84*t,.065*t);g.restore();badge(g,x,py-.28*t,t,channel(o)+(left!=null?' · '+Math.ceil(left)+' s':''),live?'#6df3bc':'#ffd176');
+ }
+ for(const o of system.hazards){const c=hazardConfig(o),r=system.hazardStatus(o),x=(o.x-cam)*t,py=(o.y-y)*t,w=c.hazardWidth*t,h=c.hazardHeight*t;
+  g.save();if(r.state==='active'){const grad=g.createLinearGradient(0,py,0,py-h);grad.addColorStop(0,'#c8faffcc');grad.addColorStop(.45,'#45d4f3bb');grad.addColorStop(1,'#8ee9ff33');g.fillStyle=grad;g.fillRect(x-w/2,py-h,w,h);g.strokeStyle='#c6f9ff';g.lineWidth=t*.045;for(let i=1;i<6;i++){const xx=x-w/2+w*i/6;g.beginPath();g.moveTo(xx,py);g.lineTo(xx+.03*t,py-h*(.8+.16*Math.sin(i)));g.stroke()}}
+  else if(r.state==='warning'){g.fillStyle='#ffd17688';g.fillRect(x-w/2,py-.12*t,w,.12*t);g.strokeStyle='#ffd176';g.setLineDash([t*.13,t*.10]);g.strokeRect(x-w/2,py-h,w,h)}
+  g.restore();badge(g,x,py-h-.15*t,t,r.state==='disabled'?'BLOQUEADO':r.state==='warning'?'ATENÇÃO':r.state==='active'?'JATO':Math.ceil(r.left)+' s',r.state==='disabled'?'#6df3bc':r.state==='safe'?'#a9e0e8':'#ffd176');
+ }
  for(const o of system.locks){
   const x=(o.x-cam)*t,py=(o.y-y-2.66)*t,time=system.gateTimers.get(o);
   if(system.pending.has(o))badge(g,x,py,t,'AGUARDE','#ffd176');
@@ -182,6 +216,6 @@ function draw(g,system,cam,y,t){
   else if(time!=null)badge(g,x,py,t,Math.ceil(time)+' s',time<=1?'#ff977a':'#ffd176');
  }
 }
-const api={ids,channel,strength,mode,duration,receiverConfig,movingConfig,movingRoute,details,create,art,draw,drawReceiver,signalLabel};
+const api={ids,channel,emitter,receiver,plateConfig,hazardConfig,hazardState,strength,mode,duration,receiverConfig,movingConfig,movingRoute,details,create,art,draw,drawReceiver,signalLabel};
 root.CaveTools=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof window==='undefined'?globalThis:window);

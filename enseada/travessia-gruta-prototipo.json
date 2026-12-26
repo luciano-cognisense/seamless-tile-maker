@@ -93,7 +93,7 @@
   "atual": 0,
   "fases": [
     {
-      "designVersion": 3,
+      "designVersion": 4,
       "zonasCamera": [
         {
           "nome": "Mercado da Maré",
@@ -1719,6 +1719,33 @@
           ],
           "signalMode": "all",
           "signalCount": 1
+        },
+        {
+          "id": "cv_plate",
+          "x": 22.05,
+          "y": 6,
+          "z": "frente",
+          "f": 0,
+          "channel": "vigia",
+          "plateActor": "enemy",
+          "plateHold": 8
+        },
+        {
+          "id": "cv_hazard",
+          "x": 25.4,
+          "y": 3,
+          "z": "frente",
+          "f": 0,
+          "hazardWidth": 1.25,
+          "hazardHeight": 1.65,
+          "hazardSafe": 4,
+          "hazardWarn": 1,
+          "hazardActive": 1.5,
+          "hazardTrigger": "channel",
+          "channel": "vigia",
+          "signalChannels": [
+            "vigia"
+          ]
         }
       ],
       "gruta": {

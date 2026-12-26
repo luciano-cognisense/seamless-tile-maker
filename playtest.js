@@ -323,6 +323,11 @@ function create(phase,inventory=0){
    }
   }
   tools.step(dt,keys);
+  if(tools.hazardContact()&&!s.invulnerable){
+   s.hits++;s.lastHit={x:s.x,y:s.y,kind:'Jato de maré'};
+   if(s.shield>0){s.shield--;s.hurt=.23;s.invulnerable=1.5;tell('Nilo absorveu o impacto do jato.')}
+   else{die(freezeOnDeath);tell('Aguarde o jato terminar ou desative o mecanismo.');return}
+  }
   for(const o of boxes)if(!s.broken.has(o)){
    const dx=(o.x-s.x)*s.face,dy=o.y-s.y;
    const punch=s.strike>.035&&dx>-.43&&dx<1.24&&dy>-.95&&dy<.53;
@@ -637,10 +642,12 @@ function loop(now){
  const condition=o=>{const r=runtime.tools.signal(o);return (r.signalMode==='all'?'Ative todos os canais: ':r.signalMode==='count'?'Ative '+r.required+' de '+r.signalChannels.length+' canais: ':'Ative qualquer canal: ')+r.signalChannels.join(' / ')+' · '+Math.min(r.count,r.required)+'/'+r.required+'.'};
  const switchNear=runtime.tools.targets.find(o=>(Tools.mode(o)!=='permanent'||!runtime.tools.active.has(o))&&Math.abs(o.x-s.x)<4&&Math.abs(o.y-s.y)<1.6);
  const fragileNear=runtime.tools.fragile.find(o=>!s.used.has(o)&&Math.abs(o.x-s.x)<3.2&&Math.abs(o.y-s.y)<1.5);
+ const plateNear=runtime.tools.plates.find(o=>Math.abs(o.x-s.x)<2.5&&Math.abs(o.y-s.y)<1.6);
+ const hazardNear=runtime.tools.hazards.find(o=>Math.abs(o.x-s.x)<3.3&&Math.abs(o.y-s.y)<3.2);
  const guardNear=runtime.enemies.find(e=>!e.dead&&!e.kind&&e.hearing>0&&e.mode!=='still'&&Math.abs(e.x-s.x)<e.hearing+2&&Math.abs(e.y-s.y)<1.5);
  const byBox=runtime.boxes.some(o=>!s.broken.has(o)&&Math.abs(o.x-s.x)<2.1&&Math.abs(o.y-s.y)<1.2);
  const warning=runtime.enemies.find(e=>e.state==='warning'&&!e.dead&&(!runtime.gruta||(s.x<runtime.gruta.seam)===(e.home<runtime.gruta.seam)));
- const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:movingNear?(movingNear.enabled?'Suba na plataforma móvel e acompanhe o percurso.':condition(movingNear.source)):comboNear&&!runtime.tools.signal(comboNear).open?condition(comboNear):switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para ativar o sinal por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':Tools.mode(switchNear)==='permanent'?'F: acerte o interruptor '+Tools.channel(switchNear)+' para ativar o mecanismo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
+ const hint=s.won?'':warning?(warning.kind==='fish'?'O peixe vai saltar!':'O papagaio-do-mar vai mergulhar!'):s.notice>s.time?s.message:s.tip?s.tip:hazardNear&&runtime.tools.hazardStatus(hazardNear).state==='warning'?'Atenção: o jato de maré vai subir!':plateNear?(Tools.plateConfig(plateNear).plateActor==='enemy'?'↓ + F: atraia o siri para a placa '+Tools.channel(plateNear)+'.':'Pise na placa '+Tools.channel(plateNear)+' para emitir o sinal.'):hazardNear&&Tools.receiver(hazardNear)&&runtime.tools.hazardStatus(hazardNear).state!=='disabled'?'Bloqueie o jato: '+condition(hazardNear):movingNear?(movingNear.enabled?'Suba na plataforma móvel e acompanhe o percurso.':condition(movingNear.source)):comboNear&&!runtime.tools.signal(comboNear).open?condition(comboNear):switchNear&&s.tools.has('stone')?(Tools.mode(switchNear)==='timed'?'Acerte o interruptor para ativar o sinal por '+Tools.duration(switchNear)+' s. Novo impacto reinicia o tempo.':Tools.mode(switchNear)==='permanent'?'F: acerte o interruptor '+Tools.channel(switchNear)+' para ativar o mecanismo.':'Cada impacto alterna o interruptor entre ligado e desligado.'):fragileNear?(s.tools.has('stone')?'F: arremesse contra a madeira rachada. '+(runtime.tools.damage.get(fragileNear)||0)+'/'+Tools.strength(fragileNear)+' impactos.':'A barreira precisa de pedras.'):guardNear&&s.tools.has('stone')?'↓ + F: lance uma pedra no piso para distrair o siri. O contato ainda causa dano.':byBox?'Pule sobre a caixa ou use E / Quebrar de frente para ela.':
  s.broken.size&&s.broken.size===runtime.boxes.length?'Chegue à saída para receber o diamante.':runtime.farol&&!s.won?(
    s.x>63?'Alterne os saltos entre as galerias até a luz.':
    near?'Espere a plataforma subir antes de saltar.':

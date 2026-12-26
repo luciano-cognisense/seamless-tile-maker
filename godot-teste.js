@@ -416,9 +416,9 @@ func avaliar_sinais(receptor: Node2D) -> Dictionary:
  for canal in canais:
   var tempo := 0.0
   for alvo in mecanismos:
-   if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("canal") != canal or (alvo.position.x / t < limite) != (receptor.position.x / t < limite) or not bool(alvo.get_meta("ativado", false)):
+   if alvo.get_meta("mecanismo") not in ["cv_target", "cv_plate"] or alvo.get_meta("canal") != canal or (alvo.position.x / t < limite) != (receptor.position.x / t < limite) or not bool(alvo.get_meta("ativado", false)):
     continue
-   tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0))) if alvo.get_meta("modo", "permanent") == "timed" else INF
+   tempo = maxf(tempo, float(alvo.get_meta("restante", 0.0))) if alvo.get_meta("modo", "permanent") == "timed" or (alvo.get_meta("mecanismo") == "cv_plate" and not bool(alvo.get_meta("pressionado", false))) else INF
   valores.append(tempo)
   if tempo > 0:
    ativos_n += 1
@@ -490,6 +490,27 @@ func ativar_interruptor(alvo: Node2D) -> void:
   avisar("Canal " + canal + (" · Mecanismo liberado!" if r.sinal else " · %d/%d sinais necessários." % [r.ativos, r.necessarios]))
 
 func atualizar_mecanismos(dt: float) -> void:
+ var p := corpo.position / t
+ for alvo in mecanismos:
+  if alvo.get_meta("mecanismo") != "cv_plate":
+   continue
+  var centro := alvo.position / t
+  var ator: String = alvo.get_meta("ator", "both")
+  var pressionado := ator != "enemy" and corpo.is_on_floor() and absf(p.x - centro.x) < 0.55 and absf(p.y - centro.y) < 0.16
+  if ator != "player":
+   for siri in siris:
+    if siri.no.visible and absf(float(siri.x) - centro.x) < 0.55 and absf(float(siri.y) - centro.y) < 0.16:
+     pressionado = true
+  var anterior := bool(alvo.get_meta("pressionado", false))
+  alvo.set_meta("pressionado", pressionado)
+  if pressionado:
+   alvo.set_meta("ativado", true)
+   alvo.set_meta("restante", 0.0)
+  else:
+   var restante := float(alvo.get_meta("retencao", 0.0)) if anterior else maxf(0, float(alvo.get_meta("restante", 0.0)) - dt)
+   alvo.set_meta("restante", restante)
+   alvo.set_meta("ativado", restante > 0.000001)
+  alvo.modulate = Color("#70ffc5") if bool(alvo.get_meta("ativado", false)) else Color.WHITE
  for alvo in mecanismos:
   if alvo.get_meta("mecanismo") != "cv_target" or alvo.get_meta("modo", "permanent") != "timed" or not bool(alvo.get_meta("ativado", false)):
    continue
@@ -500,6 +521,26 @@ func atualizar_mecanismos(dt: float) -> void:
    alvo.modulate = Color.WHITE
   alvo.set_meta("restante", tempo)
  sincronizar_grades()
+ for jato in mecanismos:
+  if jato.get_meta("mecanismo") != "cv_hazard":
+   continue
+  var c: Dictionary = jato.get_meta("jato")
+  var bloqueado: bool = c.hazardTrigger == "channel" and avaliar_sinais(jato).sinal
+  var tempo := 0.0 if bloqueado else fposmod(float(jato.get_meta("relogio", 0.0)) + dt, float(c.hazardSafe + c.hazardWarn + c.hazardActive))
+  jato.set_meta("relogio", tempo)
+  var estado := "disabled" if bloqueado else ("safe" if tempo < float(c.hazardSafe) else ("warning" if tempo < float(c.hazardSafe + c.hazardWarn) else "active"))
+  jato.set_meta("estado_jato", estado)
+
+func toque_jato() -> bool:
+ var p := corpo.position / t
+ for o in mecanismos:
+  if o.get_meta("mecanismo") != "cv_hazard" or o.get_meta("estado_jato", "safe") != "active":
+   continue
+  var c: Dictionary = o.get_meta("jato")
+  var centro := o.position / t
+  if (p.x < limite) == (centro.x < limite) and absf(p.x - centro.x) < float(c.hazardWidth) / 2 + 0.23 and p.y > centro.y - float(c.hazardHeight) and p.y - 0.78 < centro.y:
+   return true
+ return false
 
 func atualizar_pedras(dt: float, direcao: float, pressionado: bool, alto: bool, baixo: bool) -> void:
  atualizar_mecanismos(dt)
@@ -611,6 +652,10 @@ func _physics_process(dt: float) -> void:
  patrulhar(dt, anterior)
  if pedras or not mecanismos.is_empty():
   atualizar_pedras(dt, float(direita) - float(esquerda), Input.is_key_pressed(KEY_F), Input.is_action_pressed("ui_up") or Input.is_key_pressed(KEY_W), Input.is_action_pressed("ui_down") or Input.is_key_pressed(KEY_S))
+ if toque_jato():
+  reposicionar(retorno)
+  avisar("Aguarde o jato terminar ou desative o mecanismo.")
+  return
  if corpo.is_on_floor():
   for m in pontos:
    if ativos.has(m):
@@ -663,6 +708,22 @@ func desenhar() -> void:
     etiqueta(centro - Vector2(0, t * 0.57), "LIG." if ligado else "DESL.", Color("#71e4e4"))
    if combinacao_do(o):
     etiqueta(centro - Vector2(0, t * (0.57 if modo == "permanent" else 0.92)), str(o.get_meta("canal")), Color("#6df3bc") if ligado else Color("#a9e0e8"))
+  elif tipo == "cv_plate":
+   var ligado := bool(o.get_meta("ativado", false))
+   etiqueta(centro - Vector2(0, t * 0.28), str(o.get_meta("canal")), Color("#6df3bc") if ligado else Color("#ffd176"))
+  elif tipo == "cv_hazard":
+   var c: Dictionary = o.get_meta("jato")
+   var estado: String = o.get_meta("estado_jato", "safe")
+   var tamanho_jato := Vector2(float(c.hazardWidth), float(c.hazardHeight)) * t
+   var area := Rect2(centro - Vector2(tamanho_jato.x / 2, tamanho_jato.y), tamanho_jato)
+   if estado == "active":
+    $Sinais.draw_rect(area, Color(0.26, 0.83, 0.95, 0.65))
+    for i in range(1, 6):
+     var x := area.position.x + tamanho_jato.x * i / 6
+     $Sinais.draw_line(Vector2(x, centro.y), Vector2(x, area.position.y), Color("#c6f9ff"), t * 0.035)
+   elif estado == "warning":
+    $Sinais.draw_rect(area, Color("#ffd176"), false, t * 0.035)
+   etiqueta(centro - Vector2(0, tamanho_jato.y + t * 0.15), "BLOQUEADO" if estado == "disabled" else ("ATENÇÃO" if estado == "warning" else ("JATO" if estado == "active" else str(ceili(float(c.hazardSafe) - float(o.get_meta("relogio", 0.0)))) + " s")), Color("#6df3bc") if estado == "disabled" else Color("#ffd176"))
   elif tipo in ["cv_shutter", "cv_moving"]:
    var r: Dictionary = o.get_meta("estado_sinais", {})
    var combinada: bool = not r.is_empty() and r.canais.size() > 1 and (tipo == "cv_shutter" or not o.automatico)

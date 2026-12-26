@@ -57,6 +57,19 @@ O circuito possui uma grade E com um sinal permanente e um temporizado, uma plat
 
 O pacote ZIP estático da biblioteca é de uma versão anterior. Para usar as mecânicas atuais no Godot, abra cada fase em **Editar fase** e gere o ZIP F5 pelo exportador.
 
+### Interações ambientais e preparação do Mundo 1
+
+[Experimente o Circuito Ambiental](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=ambiente). No editor, os dois novos objetos estão na paleta **Ferramentas e mecanismos**:
+
+- **Placa de pressão:** configure quem aciona (protagonista, siri ou ambos), canal e retenção de 0–8 s após sair. Um siri vivo pode pisar na placa, inclusive após investigar o impacto de uma pedra. Placas sem retenção emitem apenas enquanto ocupadas; a morte de um siri deixa de sustentar a placa.
+- **Jato de maré temporizado:** configure largura, altura, intervalo seguro, aviso e atividade. Apenas o estado ativo causa dano; no navegador, Nilo absorve um impacto quando disponível. Um jato pode ser bloqueado por uma condição E, OU ou N de M. Quando o sinal acaba, o ciclo recomeça seguro.
+- A vista de colisões exibe a área configurada do jato selecionado; os vínculos por canal ligam placas, interruptores e receptores. A Travessia e o protótipo da Gruta têm uma placa para o siri na área dos deques; o Farol tem uma placa do protagonista que bloqueia um jato perto do primeiro cristal.
+- O F5 exporta esses parâmetros e reproduz sinal, distração, jato e retorno ao checkpoint. O controlador F5 continua sendo um teste de física, sem a reprodução integral do dano e inventário do jogo web.
+
+Valide a estrutura dos mapas com `node qa/validar-fase.cjs`. Passe o JSON de uma fase e `--rota` para executar a análise de percurso e tentativa do agente (rotas que exigem ferramentas precisam também de testes de interação específicos). Testes dirigidos: `node experiments/w1_visual/ambiente.cjs`; no pacote F5 do circuito, copie `qa/ambiente-godot.gd` para a raiz e execute `godot --headless --path . -s ambiente-godot.gd`.
+
+[Plano de produção do Mundo 1 — oito fases e um chefe](docs/mundo-1-campanha.md). Os mapas existentes são protótipos e o encontro de chefe ainda será definido no design.
+
 ### Testar a fase que você está editando no Godot
 
 1. Na Biblioteca, abra a Travessia da Enseada ou O Caminho do Farol em **Editar fase**. Salve uma cópia JSON antes de abrir outro exemplo.
