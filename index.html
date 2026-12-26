@@ -2502,13 +2502,13 @@ function getParallax(lv=cur()){
  // Mirror a single painted span so horizontal repetition has no hard seam.
  if(K0.cfg.slug==='m1_1_7'&&themeKey()==='w1'&&BGI['w1:encosta']){
   const im=BGI['w1:encosta'],canvas=document.createElement('canvas');
-  canvas.height=Math.round(K0.T*6.3);
+  canvas.height=Math.round(K0.T*5.4);
   const span=Math.round(canvas.height*im.naturalWidth/im.naturalHeight);
   canvas.width=span*2;
   const g=canvas.getContext('2d');g.imageSmoothingQuality='high';
   g.drawImage(im,0,0,span,canvas.height);
   g.save();g.translate(canvas.width,0);g.scale(-1,1);g.drawImage(im,0,0,span,canvas.height);g.restore();
-  PAR={key,layers:[{canvas,sp:{t:'img',name:'encosta',top:1,sp:.23,sy:.15}}]};return PAR
+  PAR={key,layers:[{canvas,sp:{t:'img',name:'encosta',top:1,sp:.23,sy:.23}}]};return PAR
  }
  if(K0.cfg.farol&&BGI['w1:poente']){
   const canvas=document.createElement('canvas');
