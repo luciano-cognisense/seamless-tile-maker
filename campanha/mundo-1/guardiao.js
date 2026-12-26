@@ -26,6 +26,8 @@ function create(objects,s,W,tell){
  b.step=dt=>{
   b.flash=Math.max(0,b.flash-dt);
   if(!b.hp)return;
+  // Opening the web page is not the start signal. Give the player time to read.
+  if(b.state==='intro'&&!s.tools?.has('stone'))return;
   b.left-=dt;if(b.left>1e-7)return;
   if(['intro','recover','vulnerable'].includes(b.state))warn();
   else if(b.state==='warning')enter('attack',1.05);

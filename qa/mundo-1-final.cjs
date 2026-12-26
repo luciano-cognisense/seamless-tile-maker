@@ -14,10 +14,10 @@ assert.equal(C.stages.filter(s=>s.revision).length,9);assert.equal(C.next('1-7')
 }
 {
  const r=P.create(phase('1-chefe')),b=r.boss,s=r.s;
- assert.equal(b.hp,3);place(r,14.5,7);tick(r,1);assert.ok(!s.won);
+ assert.equal(b.hp,3);tick(r,600);assert.equal(b.state,'intro');assert.equal(s.deaths,0);place(r,14.5,7);tick(r,1);assert.ok(!s.won);
  place(r,2.65,7);tick(r,2);place(r,6.9,7);tick(r,1,{throw:true});tick(r,25);assert.equal(b.hp,3,'armour rejects early hit');
  // Explicit failure check: an active zone hurts, then a death resets boss.
- while(b.state!=='warning')tick(r,1);assert.ok(b.zones.length===1);for(let i=0;i<120&&!s.deaths;i++)tick(r,1);assert.equal(s.deaths,1);assert.equal(b.hp,3);assert.equal(b.state,'intro');
+ while(b.state!=='warning')tick(r,1);assert.ok(b.zones.length===1);for(let i=0;i<900&&!s.deaths;i++)tick(r,1);assert.equal(s.deaths,1);assert.equal(b.hp,3);assert.equal(b.state,'intro');
 }
 {
  // Complete live-input fight: no teleport, direct damage, invulnerability,

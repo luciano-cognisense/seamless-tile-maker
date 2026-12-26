@@ -112,7 +112,8 @@ Cada padrão anuncia a área de dano em laranja antes de ativar; ela não segue 
 ### QA R4
 - `node qa/validar-fase.cjs campanha/mundo-1/1-8.json --rota`: bandeira alcançada em 1318 quadros.
 - `node qa/validar-fase.cjs campanha/mundo-1/1-chefe.json`: estrutura aprovada. O solver de plataforma não é um agente de combate; a vitória é testada por roteiro de controle separado.
-- `node qa/mundo-1-final.cjs`: barreira, jato, checkpoint e circuito E de 1-8; núcleo protegido, dano e retorno; combate integral a partir do início com comandos reais (868 quadros, três padrões e zero mortes), liberação da saída após os três impactos.
+- `node qa/mundo-1-final.cjs`: barreira, jato, checkpoint e circuito E de 1-8; núcleo protegido, dano e retorno; combate integral a partir do início com comandos reais (879 quadros, três padrões e zero mortes), liberação da saída após os três impactos.
 - Geradores: `node campanha/mundo-1/gerar-1-8.cjs` e `node campanha/mundo-1/gerar-1-chefe.cjs`.
 - Catálogo: oito fases e chefe acessíveis; transição de 1-7 para 1-8 e 1-8 para o chefe, sem bloqueio e sem persistência.
 - Próxima campanha: rodada artística 02, teste manual em teclado e toque, curvas de dificuldade, arte definitiva do guardião, portabilidade Godot e persistência/seleção de mundos.
+- Inspeção publicada: Portão e arena abriram com HUD e controles; o chefe mantém arte procedural provisória e silhueta própria. Ajuste de entrada: o primeiro ciclo só começa após coletar as pedras; teste de 600 quadros parado no início confirma ausência de dano e a luta integral segue aprovada em 879 quadros.
