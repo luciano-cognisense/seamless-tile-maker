@@ -673,7 +673,7 @@ function finish(){
  const earned=runtime.s.broken.size===runtime.boxes.length;
  const label=document.createElement('span');
  const missing=runtime.boxes.length-runtime.s.broken.size;
- label.textContent=(summary.complete?'100% · ':root.campaign11Run?'Fase 1-1 concluída · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
+ label.textContent=(summary.complete?'100% · ':root.campaignRun?'Fase '+root.campaignRun.id+' concluída · ':root.toolsRun?'Treino concluído · ':farol?'Farol alcançado · ':'Enseada concluída · ')+(earned?'Diamante conquistado!':summary.diamond?'Diamante já obtido':missing===1?'Faltou 1 caixa para o diamante.':'Faltaram '+missing+' caixas para o diamante.');
  if(earned){
   const jewel=new Image();jewel.src='playassets/cv_diamond.webp';jewel.alt='';label.prepend(jewel);
  }
@@ -681,6 +681,10 @@ function finish(){
   if(storageFail)label.append(' Não foi possível salvar o inventário.');
   try{localStorage.setItem('cv:goals:v1:'+farol,JSON.stringify(summary))}catch{label.append(' Registro não salvo.')}
   const link=document.createElement('a');link.href=farol?'?jogar=travessia':'?jogar=farol';link.className='btn pri';link.textContent=farol?(runtime.s.inventory===1?'Visitar o inventor em 1-1':'Revisitar 1-1'):'Seguir para 1-2 →';
+  $('playWin').replaceChildren(label,link);
+ }else if(root.campaignRun&&!practice){
+  const next=root.CaveCampaign.next(root.campaignRun.id);
+  const link=document.createElement('a');link.className='btn pri';link.href=next?root.CaveCampaign.play(next):'./#campanha';link.textContent=next?'Seguir para '+next.id+' →':'Voltar à campanha';
   $('playWin').replaceChildren(label,link);
  }else $('playWin').replaceChildren(label);
 }
@@ -702,7 +706,7 @@ function setup(){
   }
  }
 }
-function close(){if(root.bayRun){location.replace(root.campaign11Run?'./#campanha':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
+function close(){if(root.bayRun){location.replace(root.campaignRun?'./#campanha':runtime.farol?'./#farol':'./#travessia');return}opened=false;cancelAnimationFrame(raf);keys=controls();$('playOverlay').hidden=true;oldFocus?.focus();}
 let practice=null;
 function newRuntime(){
  const L=root.__lvl;

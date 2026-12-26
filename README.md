@@ -2,7 +2,7 @@
 
 ## Campanha de produção — Costa dos Pescadores
 
-[**Jogar 1-1 · Travessia da Enseada (blockout 01)**](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-1) · [Planejamento e resultados](docs/mundo-1-producao.md) · [JSON editável](campanha/mundo-1/1-1.json). Os mapas e links experimentais abaixo continuam disponíveis, independentes da nova campanha.
+[**Biblioteca da campanha**](https://luciano-cognisense.github.io/seamless-tile-maker/#campanha) · [Planejamento e resultados](docs/mundo-1-producao.md). Primeira rodada: [1-1 Travessia](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-1&v=2), [1-2 Farol](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-2&v=1), [1-3 Oficina](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=1-3&v=1). Os mapas e links experimentais abaixo continuam disponíveis, independentes da nova campanha.
 
 [Editor de fases](https://luciano-cognisense.github.io/seamless-tile-maker/#travessia) · [Jogar a Travessia da Enseada](https://luciano-cognisense.github.io/seamless-tile-maker/?jogar=travessia) · [Projeto Godot anterior](https://luciano-cognisense.github.io/seamless-tile-maker/enseada/Travessia_Godot.zip)
 

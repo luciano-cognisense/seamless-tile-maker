@@ -44,3 +44,22 @@ Resultado do runtime web: 537 ensaios de salto; cinco transições da rota de re
 A rota automática não demonstra coleta completa nem dificuldade humana. As provas locais de salto não equivalem a uma execução integral de 100%.
 ### Próxima rodada
 Playtest humano no teclado/toque e export Godot F5, conferir contraste de cada setor em movimento, acabamento da composição, posições de objetos e trilha de moedas. Revisar a curva antes de iniciar o blockout 1-2. Não declarar a fase final sem isso.
+
+## R1 — sequência jogável antes de polimento final (decisão 26/12/2026)
+A prioridade passa a ser concluir uma única rodada por fase, com mapa jogável, composição artística, análise automatizada e publicação; depois revisar o Mundo 1 em conjunto. Não avançar para arte final ou novos sistemas antes de ter as oito fases e o chefe disponíveis. O catálogo reúne as nove posições, com link de jogo/edição/JSON apenas para as fases existentes. Conclusão oferece a próxima fase disponível; sem desbloqueio e sem persistência de inventário entre as novas fases nesta etapa.
+
+### 1-1 rodada artística 01
+Mantém o percurso e os resultados do blockout 01. 33 novas instâncias decorativas não atravessáveis: congregação de casa, cordas e amarras na vila; contraventamentos e redes no cais; bandeirolas e apoios sob o varal; fundação rochosa no mercado e Ponta do Farol; detalhes de vegetação e coral. As camadas atrás/meio preservam silhuetas dos objetivos e a separação entre colisão e arte. O pacote gráfico permanece o original do Studio. Reproduzir com `node campanha/mundo-1/gerar-1-1.cjs` seguido de `node campanha/mundo-1/arte-1-1.cjs`.
+
+### 1-2 Caminho do Farol · rodada 01
+72 × 25 tiles, seis setores, aproveitando o excelente blockout de falésias do protótipo: Vila do Poente, Guindaste da Falésia, Gruta de Cristal, Ponte dos Ciprestes, Mirante da Encosta e Lanterna do Farol. O mapa mantém a escalada e os dois montacargas, mas remove jato, placa exclusiva e circuito 2 de 3/OU. Há uma grade opcional abaixo do arco (um único interruptor permanente) e uma plataforma horizontal sempre ativa; o percurso superior não depende de pedra. Elevadores mais lentos, vigia final substituído por patrulha simples. Composição ao poente, contrastes quente/frio da gruta, mirante com farolete, decoração de cordas e ciprestes, três zonas de câmera (94–108%). O minério experimental foi retirado até desenharmos a missão de picareta e a persistência conjunta, evitando uma missão de retorno sem inventor na 1-1 de produção. Gerador: `campanha/mundo-1/gerar-1-2.cjs`.
+
+### 1-3 Oficina das Redes · rodada 01
+70 × 10 tiles, cinco setores próprios: Pátio da Oficina, Bancada das Redes, Depósito do Vigia, Cais de Reparos e Telhado dos Mestres. A primeira barreira de um impacto está no piso seguro; duas barreiras de dois impactos aparecem nas prateleiras opcionais. O siri vigia no depósito tem área de patrulha ampla, com espaço de arremesso antes da área de percepção; distrair com mira baixa, saltar ou superar são alternativas. Um barco e checkpoint conduzem ao telhado de recompensa e bandeira. Seis caixas, dois cristais; nenhuma condição de sinal obrigatória. Casa, guinchos, redes, travamentos, depósitos e banco de trabalho compõem a identidade sem confundir decoração com interação. Gerador: `campanha/mundo-1/gerar-1-3.cjs`.
+
+### QA R1
+- `node qa/validar-fase.cjs campanha/mundo-1/1-1.json campanha/mundo-1/1-2.json campanha/mundo-1/1-3.json --rota`: rotas completas com 942, 1121 e 905 quadros, respectivamente. Todas as três chegam à bandeira.
+- `node qa/mundo-1-1.cjs`: mantém os testes de saltos simples em barco, coleta, checkpoint e saltos opcionais.
+- `node qa/mundo-1-r1.cjs`: colisão idêntica antes/depois da arte da 1-1; catálogo; grade permanente, transporte vertical e plataforma horizontal na 1-2; quebra de barreiras de 1 e 2 impactos, distração sem matar o vigia e checkpoint na 1-3.
+- Critérios ainda pendentes na rodada conjunta: teste humano integral, toque/teclado, inspeção artística de todos os setores, exportação F5 em Godot, revisitação, persistência e chefe. Não são fases finais.
+- Próximo lote: 1-4 e 1-5, depois 1-6/1-7 e 1-8/chefe. Manter identidade e introduzir uma habilidade de cada vez.

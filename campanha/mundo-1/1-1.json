@@ -21,7 +21,7 @@
    "#167ad4",
    "#025693"
   ],
-  "desc": "Travessia da Enseada — versão de produção, blockout 01",
+  "desc": "Travessia da Enseada — rodada artística 01",
   "A": {
    "mat": "import",
    "pal": {
@@ -971,6 +971,270 @@
      "y": 8.52,
      "z": "meio",
      "f": 0
+    },
+    {
+     "id": "enseada_folhas",
+     "x": 0.55,
+     "y": 6.09,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_cunho",
+     "x": 10.15,
+     "y": 6.06,
+     "z": "meio",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 4.55,
+     "y": 3.16,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_flutuador",
+     "x": 9.28,
+     "y": 6.16,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_carga",
+     "x": 8.36,
+     "y": 6.09,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_trava",
+     "x": 14.8,
+     "y": 5.15,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_folhas",
+     "x": 13.05,
+     "y": 5.12,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 16.2,
+     "y": 5.18,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_amarra",
+     "x": 20.6,
+     "y": 5.02,
+     "z": "meio",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_flutuador",
+     "x": 15.6,
+     "y": 5.18,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_trava",
+     "x": 24.55,
+     "y": 3.2,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_trava",
+     "x": 28.55,
+     "y": 3.19,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 27.4,
+     "y": 3.17,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_folhas",
+     "x": 23.2,
+     "y": 6.12,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_amarra",
+     "x": 29.8,
+     "y": 6.08,
+     "z": "meio",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_arco",
+     "x": 30.3,
+     "y": 9.93,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_costa",
+     "x": 44.2,
+     "y": 9.5,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_palma",
+     "x": 38.9,
+     "y": 6.12,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_flutuador",
+     "x": 37.6,
+     "y": 6.2,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_peixes",
+     "x": 41.85,
+     "y": 6.12,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 43.15,
+     "y": 6.24,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_cunho",
+     "x": 45.5,
+     "y": 6.08,
+     "z": "meio",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 53.05,
+     "y": 2.17,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_trava",
+     "x": 54.22,
+     "y": 2.18,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_folhas",
+     "x": 47.55,
+     "y": 5.14,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_carga",
+     "x": 55.25,
+     "y": 5.14,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_amarra",
+     "x": 57.65,
+     "y": 5.08,
+     "z": "meio",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_recife",
+     "x": 59,
+     "y": 9.38,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_costa",
+     "x": 71.05,
+     "y": 9.65,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_trava",
+     "x": 65.52,
+     "y": 6.18,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_festao",
+     "x": 70.2,
+     "y": 6.13,
+     "z": "atras",
+     "f": 1,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_folhas",
+     "x": 73.15,
+     "y": 6.19,
+     "z": "atras",
+     "f": 0,
+     "artPass": "m1-1-r1"
+    },
+    {
+     "id": "enseada_cunho",
+     "x": 73.33,
+     "y": 6.07,
+     "z": "meio",
+     "f": 1,
+     "artPass": "m1-1-r1"
     }
    ],
    "camera": {
