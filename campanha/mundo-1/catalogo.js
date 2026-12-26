@@ -8,8 +8,8 @@ const stages=[
  {id:'1-3',nome:'Oficina das Redes',descr:'Depósito, barreiras frágeis e distração de siris',revision:2,dim:'70 × 10',farol:false},
  {id:'1-4',nome:'Baía das Marés',descr:'Jatos de maré, balsa móvel e ilhas',revision:1,dim:'80 × 10',farol:false},
  {id:'1-5',nome:'Gruta das Marés',descr:'Minério, picareta, placa e câmara secreta',revision:2,dim:'76 × 12',farol:false},
- {id:'1-6',nome:'Cais da Correnteza',descr:'Interruptores temporizados e alternados'},
- {id:'1-7',nome:'Encosta dos Ventos',descr:'Combinações de sinais e plataformas'},
+ {id:'1-6',nome:'Cais da Correnteza',descr:'Comportas, balsa alternada e jato temporizado',revision:1,dim:'86 × 10',farol:false},
+ {id:'1-7',nome:'Encosta dos Ventos',descr:'Escalada, mecanismos E, OU e 2 de 3',revision:1,dim:'78 × 21',farol:false},
  {id:'1-8',nome:'Portão das Marés',descr:'Síntese do Mundo 1'},
  {id:'1-chefe',nome:'Guardião das Marés',descr:'Encontro final'}
 ];

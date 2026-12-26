@@ -78,3 +78,18 @@ Mantém o percurso e os resultados do blockout 01. 33 novas instâncias decorati
 - Geradores determinísticos: `node campanha/mundo-1/gerar-1-4.cjs` e `node campanha/mundo-1/gerar-1-5.cjs`. Regerar sobrescreve os mapas JSON.
 - Revisão humana, Godot e equilíbrio geral aguardam a rodada conjunta; próximo lote 1-6 e 1-7.
 - Revisão visual da abertura publicada: 1-4 abriu com composição de cais, água e jato legível; na 1-5, substituídos pisos de bloco A por maciços do bloco B até a base e acrescentados arcos de gruta decorativos nas galerias. A rota continua em 821 quadros e as provas da câmara continuam aprovadas. Revisão 2 da 1-5, sem mudança de objetivos.
+
+## R3 — Cais da Correnteza e Encosta dos Ventos
+
+### 1-6 Cais da Correnteza · rodada artística 01
+86 × 10 tiles, seis setores. Comporta do Armazém (sinal temporizado de 4 s, grade e atalho alto); Balsa de Carga (alternado para iniciar ou parar a travessia, barco baixo de recuperação); Pátio dos Guindastes (checkpoint); Válvula da Correnteza (temporizado de 5 s desativa o jato); Guincho das Redes (alternado movimenta plataforma vertical, recompensa superior); Cais de Vigia (siri e bandeira). Identidade de porto de trabalho, cordas, cargas, guindastes e estruturas de madeira; canais legíveis com a arte dos mecanismos existente. Câmeras 94–100%. A rota principal permite alternativas de salto, inclusive no caso de um mecanismo desligado; sem perder o inventário por reinício de sinal.
+
+### 1-7 Encosta dos Ventos · rodada artística 01
+78 × 21 tiles, seis setores, subida de 16 para 6 tiles, com terraços rochosos e pequenas passarelas. Terraço dos Dois Sinais (E de impacto permanente e placa do protagonista com retenção de 8 s); Varanda do Poente e Ponte dos Ventos (OU de dois interruptores alternados, um por margem, acionam a plataforma); Mirante do Nascente (checkpoint); Galeria das Três Rajadas (2 de 3, com fontes permanente, alternada e temporizada de 7 s); Cume das Velas (patrulha e bandeira). Vegetação, torres, bandeirolas e blocos rochosos articulam o percurso ascendente. Câmeras 93–103%. Os circuitos facilitam travessias e acesso a caixas, mas as rotas por salto permitem terminar sem todos os sinais ativos. O design não introduz mecânicas novas nem dependência de progresso persistente.
+
+### QA R3
+- `node qa/validar-fase.cjs campanha/mundo-1/1-6.json campanha/mundo-1/1-7.json --rota`: estrutura aprovada e bandeiras alcançadas em 1211 e 1197 quadros.
+- `node qa/mundo-1-r3.cjs`: arremessos reais ativam os canais, grade temporizada expira, balsa transporta e congela, jato desativa e volta, guincho vertical é acionado; E por interruptor/placa, OU por ambas as margens, 2 de 3 e expiração, checkpoints; catálogo conecta 1-5 → 1-6 → 1-7.
+- Os testes locais posicionam o protagonista em pisos válidos para exercitar cada interação. Não substituem a experiência humana de resolver o percurso completo.
+- Geradores: `node campanha/mundo-1/gerar-1-6.cjs` e `node campanha/mundo-1/gerar-1-7.cjs`; sobrescrevem os JSON correspondentes.
+- Próximo lote: 1-8 e chefe; depois revisitar arte, contraste, balanceamento e validação Godot do mundo inteiro.

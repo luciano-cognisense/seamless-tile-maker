@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),P=require('../playtest.js'),Catalogue=require('../campanha/mundo-1/catalogo.js');
 const phase=id=>structuredClone(require('../campanha/mundo-1/'+id+'.json').fases[0]),tick=(r,n,keys={})=>{for(let i=0;i<n;i++)r.step(1/60,keys);};
-assert.equal(Catalogue.stages.length,9);assert.equal(Catalogue.next('1-1').id,'1-2');assert.equal(Catalogue.next('1-2').id,'1-3');assert.equal(Catalogue.next('1-3').id,'1-4');assert.equal(Catalogue.next('1-4').id,'1-5');assert.equal(Catalogue.next('1-5'),null);assert.equal(Catalogue.find('1-6'),null);
+assert.equal(Catalogue.stages.length,9);assert.equal(Catalogue.next('1-1').id,'1-2');assert.equal(Catalogue.next('1-2').id,'1-3');assert.equal(Catalogue.next('1-3').id,'1-4');assert.equal(Catalogue.next('1-4').id,'1-5');assert.equal(Catalogue.next('1-5').id,'1-6');
 {
  const p=phase('1-1'),art=p.objetos.filter(o=>o.artPass==='m1-1-r1');
  assert.equal(art.length,33);assert.ok(art.every(o=>!o.hit&&o.id.startsWith('enseada_')&&o.id!=='enseada_siri'));
